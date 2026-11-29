@@ -29,6 +29,7 @@ import {
   AGENT_UPLOAD_PATH_PREFIX,
   AUTHORIZATION_SERVER_METADATA_PATH,
   CONSENT_PAGE_PATH,
+  MCP_HOST_PATH,
   MCP_SIGNED_IN_PATH,
   OAUTH_AUTHORIZE_PATH,
   OAUTH_REGISTER_PATH,
@@ -41,6 +42,7 @@ import {
   parseScopeParam,
   protectedResourceMetadata,
   redirectUriMatches,
+  signedInMcpPath,
   scopeParam,
 } from "@openproduct/contracts";
 
@@ -50,11 +52,18 @@ import { anonKey, networkKey, takeToken, withRetryAfter } from "./ratelimit.js";
 
 const CLIENT_READ_RE = /^\/v1\/openproduct\/oauth\/clients\/(ocl_[A-Za-z0-9_-]{1,64})$/;
 
+/** MC9 — is this request on the MCP server's own hostname? */
+export function onMcpHost(request: Request, env: Env): boolean {
+  const host = (env.MCP_HOST ?? "").trim().toLowerCase();
+  return host.length > 0 && new URL(request.url).hostname.toLowerCase() === host;
+}
+
 /** Every path this file answers. */
 export function isOAuthPath(pathname: string): boolean {
   return (
     pathname === PROTECTED_RESOURCE_METADATA_PATH ||
     pathname === `${PROTECTED_RESOURCE_METADATA_PATH}${MCP_SIGNED_IN_PATH}` ||
+    pathname === `${PROTECTED_RESOURCE_METADATA_PATH}${MCP_HOST_PATH}` ||
     pathname === AUTHORIZATION_SERVER_METADATA_PATH ||
     pathname === OAUTH_REGISTER_PATH ||
     pathname === OAUTH_AUTHORIZE_PATH ||
@@ -69,6 +78,7 @@ export function isOpenCorsPath(pathname: string): boolean {
   return (
     (isOAuthPath(pathname) && pathname !== OAUTH_AUTHORIZE_PATH && !CLIENT_READ_RE.test(pathname)) ||
     pathname === MCP_SIGNED_IN_PATH ||
+    pathname === MCP_HOST_PATH ||
     // MC4 — a one-time upload address reads no cookie either: the ticket is the authority.
     pathname.startsWith(AGENT_UPLOAD_PATH_PREFIX)
   );
@@ -191,9 +201,14 @@ export async function handleOAuth(request: Request, env: Env, requestId: string)
   const origin = apiOriginOf(request, env);
 
   // ── discovery: pure documents, no core ──
-  if (pathname === PROTECTED_RESOURCE_METADATA_PATH || pathname === `${PROTECTED_RESOURCE_METADATA_PATH}${MCP_SIGNED_IN_PATH}`) {
+  const resourcePath = signedInMcpPath(onMcpHost(request, env));
+  if (
+    pathname === PROTECTED_RESOURCE_METADATA_PATH ||
+    pathname === `${PROTECTED_RESOURCE_METADATA_PATH}${MCP_SIGNED_IN_PATH}` ||
+    pathname === `${PROTECTED_RESOURCE_METADATA_PATH}${MCP_HOST_PATH}`
+  ) {
     if (request.method !== "GET" && request.method !== "HEAD") return oauthErrorResponse("invalid_request", "GET only.", 405);
-    return openJson(protectedResourceMetadata(origin), 200, { "cache-control": "public, max-age=3600" });
+    return openJson(protectedResourceMetadata(origin, resourcePath), 200, { "cache-control": "public, max-age=3600" });
   }
   if (pathname === AUTHORIZATION_SERVER_METADATA_PATH) {
     if (request.method !== "GET" && request.method !== "HEAD") return oauthErrorResponse("invalid_request", "GET only.", 405);
@@ -274,8 +289,9 @@ export async function handleOAuth(request: Request, env: Env, requestId: string)
       return authorizeRefusal("This app did not protect its sign-in with PKCE (S256), which openproduct requires.");
     }
     const resource = q.get("resource");
-    if (resource !== null && resource.replace(/\/+$/, "") !== `${origin}${MCP_SIGNED_IN_PATH}` && resource.replace(/\/+$/, "") !== origin) {
-      return authorizeRefusal(`This app asked for a token for another server. openproduct issues tokens for ${origin}${MCP_SIGNED_IN_PATH}.`);
+    const asked = resource?.replace(/\/+$/, "") ?? null;
+    if (asked !== null && asked !== `${origin}${resourcePath}` && asked !== `${origin}${MCP_SIGNED_IN_PATH}` && asked !== origin) {
+      return authorizeRefusal(`This app asked for a token for another server. openproduct issues tokens for ${origin}${resourcePath}.`);
     }
     const scopes = parseScopeParam(q.get("scope"));
     if ("error" in scopes) return authorizeRefusal(scopes.error);

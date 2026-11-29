@@ -11,14 +11,13 @@ import {
   AGENT_TOOLS,
   AGENT_UPLOAD_TICKET_TTL_SECONDS,
   MCP_DOCS_PATH,
-  MCP_SIGNED_IN_PATH,
   OAUTH_ACCESS_TTL_SECONDS,
   OAUTH_REFRESH_TTL_SECONDS,
   PERSONAL_TOKEN_LIFETIMES,
   type AgentScope,
 } from "@openproduct/contracts";
 
-import { openproductApiBase } from "@/lib/platform";
+import { mcpEndpoint } from "@/lib/platform";
 
 import { publicApexOrigin } from "../../public-api";
 import { PAGE_NARROW, PAGE_TITLE } from "../../ui/design";
@@ -73,7 +72,7 @@ function days(seconds: number): string {
 }
 
 export default function McpDocsPage() {
-  const base = openproductApiBase();
+  const endpoint = mcpEndpoint();
   const lifetimes = PERSONAL_TOKEN_LIFETIMES.map((d) => (d === null ? "no expiry" : `${d} days`)).join(", ");
   return (
     <main className={PAGE_NARROW}>
@@ -88,12 +87,13 @@ export default function McpDocsPage() {
         <section id="endpoints">
           <h2 className={DOC_H2}>Two endpoints</h2>
           <p className={DOC_BODY}>
-            <span className="font-mono text-[14px]">/mcp</span> is anonymous and serves the catalogue. <span className="font-mono text-[14px]">{MCP_SIGNED_IN_PATH}</span>{" "}
-            is the one to connect: it answers 401 with a <span className="font-mono text-[14px]">WWW-Authenticate</span> header until it has an
+            The address below is the one to connect: it answers 401 with a <span className="font-mono text-[14px]">WWW-Authenticate</span> header until it has an
             agent&rsquo;s own credential, which is how an MCP client knows to start signing in. A person&rsquo;s browser session is never
-            accepted there, and an agent&rsquo;s credential is accepted nowhere else.
+            accepted there, and an agent&rsquo;s credential is accepted nowhere else. The API&rsquo;s anonymous{" "}
+            <span className="font-mono text-[14px]">/mcp</span> serves the catalogue alone, to anybody. Connect and manage agents in
+            Settings → Agents &amp; MCP.
           </p>
-          {base ? <pre className={DOC_PRE}>{`${base}${MCP_SIGNED_IN_PATH}`}</pre> : null}
+          <pre className={DOC_PRE}>{endpoint}</pre>
         </section>
 
         <section id="connect">
@@ -105,7 +105,7 @@ export default function McpDocsPage() {
             minutes and refresh for {days(OAUTH_REFRESH_TTL_SECONDS)}; a refresh token used twice ends the connection.
           </p>
           <p className={DOC_BODY}>
-            For a script or a CLI, make a personal token in Settings → Connected agents ({lifetimes}) and send it as{" "}
+            For a script or a CLI, make a personal token in Settings → Agents &amp; MCP ({lifetimes}) and send it as{" "}
             <span className="font-mono text-[14px]">Authorization: Bearer …</span>. Every connection can be revoked there; a revocation
             takes effect within {Math.round(AGENT_RESOLVE_CACHE_SECONDS / 60)} minute.
           </p>

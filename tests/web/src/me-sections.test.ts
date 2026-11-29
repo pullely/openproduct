@@ -346,10 +346,13 @@ describe("settings holds the settings that existed", () => {
     for (const absent of ["Change photo", "Headline", "Invite to crew", "New followers", "Seat requests", "Reactions"]) {
       expect(src).not.toContain(absent);
     }
-    // The sections that are there, in the board's order.
+    // The sections that are there, in the board's order. MC9 (openproduct-mcp)
+    // added Agents & MCP before Account: a setting the product has, since
+    // connected agents and personal tokens shipped at MC1.
     expect([...src.matchAll(/\{ id: "(\w+)", label: "/g)].map((m) => m[1])).toEqual([
       "profile",
       "notifications",
+      "agents",
       "account",
     ]);
     expect(src).toContain('href="/auth/signout"');

@@ -383,6 +383,20 @@ export function agentCredentialUsable(
  */
 export const MCP_SIGNED_IN_PATH = "/mcp/me";
 
+/**
+ * MC9 — THE MCP HOST. On its own hostname (prod: `mcp.openproduct.live`) the
+ * signed-in endpoint is simply `/mcp`: there is no anonymous catalogue to tell
+ * it apart from there, so the address a person types is the short one. The
+ * gateway learns the host from its `MCP_HOST` var; every other host keeps
+ * `/mcp` anonymous and `/mcp/me` signed in.
+ */
+export const MCP_HOST_PATH = "/mcp";
+
+/** The signed-in endpoint's path on a host: `/mcp` on the MCP host, `/mcp/me` elsewhere. */
+export function signedInMcpPath(onMcpHost: boolean): string {
+  return onMcpHost ? MCP_HOST_PATH : MCP_SIGNED_IN_PATH;
+}
+
 export const OAUTH_AUTHORIZE_PATH = "/oauth/authorize";
 export const OAUTH_TOKEN_PATH = "/oauth/token";
 export const OAUTH_REGISTER_PATH = "/oauth/register";
@@ -401,10 +415,10 @@ function trimOrigin(origin: string): string {
 }
 
 /** RFC 9728 — what `/mcp/me` is and who issues tokens for it. */
-export function protectedResourceMetadata(apiOrigin: string): Record<string, unknown> {
+export function protectedResourceMetadata(apiOrigin: string, resourcePath: string = MCP_SIGNED_IN_PATH): Record<string, unknown> {
   const origin = trimOrigin(apiOrigin);
   return {
-    resource: `${origin}${MCP_SIGNED_IN_PATH}`,
+    resource: `${origin}${resourcePath}`,
     authorization_servers: [origin],
     scopes_supported: [...AGENT_SCOPES],
     bearer_methods_supported: ["header"],

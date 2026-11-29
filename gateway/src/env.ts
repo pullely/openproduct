@@ -53,6 +53,13 @@ export interface Env {
    * that names the wrong host is worse than one that names none.
    */
   PUBLIC_API_ORIGIN?: string;
+  /**
+   * MC9 — the hostname that is the MCP server's own (prod:
+   * `mcp.openproduct.live`, a Workers Custom Domain on this worker). On it,
+   * `/mcp` is the signed-in endpoint. Absent: no host is special, and the
+   * endpoint is `/mcp/me` on whichever host the request came in on.
+   */
+  MCP_HOST?: string;
   /** Deploy environment name ("dev" | "stage" | "prod" | "local"). */
   ENVIRONMENT: string;
   /**

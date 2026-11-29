@@ -84,3 +84,18 @@ export function siteOrigin(): string | null {
   const value = (process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "").trim();
   return value.length > 0 ? value : null;
 }
+
+/**
+ * MC9 (openproduct-mcp) — the address an agent connects to.
+ *
+ * `NEXT_PUBLIC_MCP_URL` where the MCP server has a hostname of its own (prod:
+ * `https://mcp.openproduct.live/mcp`, a Custom Domain on the gateway), and the
+ * gateway's own `/mcp/me` everywhere else. Text on a page, never fetched: a
+ * wrong value here is a wrong instruction, not an outage, but it is still only
+ * set where the hostname exists (web/component.yaml).
+ */
+export function mcpEndpoint(): string {
+  const explicit = (process.env.NEXT_PUBLIC_MCP_URL ?? "").trim();
+  if (explicit.length > 0) return explicit;
+  return `${openproductApiBase()}/mcp/me`;
+}
