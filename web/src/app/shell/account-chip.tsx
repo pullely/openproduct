@@ -13,13 +13,14 @@ import { publishVisitor } from "../ui/visitor";
 
 import {
   ACCOUNT_MENU_ITEMS,
+  ACCOUNT_SETTINGS_ITEMS,
   COUNT_PLACEHOLDER,
   initialsOf,
   signInHref,
   type OverlayCountKey,
 } from "./shell";
 
-import { PersonIcon as ProfileIcon } from "../ui/icons";
+import { GearIcon, MailIcon, PersonIcon as ProfileIcon, PlugIcon } from "../ui/icons";
 import { AppLink } from "../ui/link";
 import { ThemeToggle } from "../ui/theme-toggle";
 
@@ -288,6 +289,16 @@ export function AccountChip() {
             </MenuLink>
           ))}
 
+          {/* The account's own controls, in a section of their own under the
+              person (owner request, 2026-11-30): Settings, Agents & MCP, and
+              the digest switch. Not counted — they are controls. */}
+          <MenuSection label="Account" />
+          {ACCOUNT_SETTINGS_ITEMS.map((item) => (
+            <MenuLink key={item.id} href={item.href} icon={<SettingsGlyph icon={item.icon} />}>
+              {item.label}
+            </MenuLink>
+          ))}
+
           <div className="my-1.5 h-px bg-line" />
           {/* THE THEME, in the menu as well as the footer (OPR1). It is a
               preference stored in this browser and read by nobody else, so
@@ -319,6 +330,13 @@ export function AccountChip() {
       </div>
     </div>
   );
+}
+
+function SettingsGlyph({ icon }: { icon: (typeof ACCOUNT_SETTINGS_ITEMS)[number]["icon"] }) {
+  const className = "h-4 w-4 shrink-0 text-muted-foreground";
+  if (icon === "agents") return <PlugIcon className={className} />;
+  if (icon === "digest") return <MailIcon className={className} />;
+  return <GearIcon className={className} />;
 }
 
 function MenuSection({ label }: { label: string }) {
