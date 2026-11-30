@@ -96,7 +96,7 @@ describe("Open a build asks for the repo up front", () => {
 
 describe("the studio offers it, and saves nothing on its own", () => {
   it("prefills Details only while no repository is saved, and says where it came from", () => {
-    expect(code("studio/[org]/[profile]/details/page.tsx")).toContain(
+    expect(code("studio/[org]/[profile]/details/details-form.tsx")).toContain(
       "<RepoUrlField saved={profile.repoUrl ?? null} />",
     );
     const field = code("studio/[org]/[profile]/details/repo-url-field.tsx");
@@ -112,7 +112,9 @@ describe("the studio offers it, and saves nothing on its own", () => {
 
 describe("the studio's strip is the path to Publish", () => {
   it("leaves Launches out of the strip, and keeps its page addressable", () => {
-    expect(STRIP_STEPS.map((s) => s.id)).toEqual(["details", "media", "topics", "people"]);
+    // The single page (2026-11-30): Details, Media and Category and stack are
+    // edited in place on the listing's page, so People is the only step left.
+    expect(STRIP_STEPS.map((s) => s.id)).toEqual(["people"]);
     expect(LISTING_STEPS.find((s) => s.id === "schedule")?.segment).toBe("launches");
     expect(code("studio/[org]/[profile]/step-strip.tsx")).toContain("STRIP_STEPS.map");
     expect(code("studio/[org]/[profile]/step-strip.tsx")).not.toContain("LISTING_STEPS");

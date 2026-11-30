@@ -45,6 +45,10 @@ import { AppLink } from "../../../ui/link";
 /** Where the step that fills a field lives, so a gap is one click from its fix. */
 const STEP_SEGMENT = { details: "details", topics: "topics", people: "people" } as const;
 
+/** The single page's card each step opens in place (`in-place.tsx`). People
+ *  keeps its own page: inviting someone messages them. */
+const INPLACE_CARD = { details: "about", topics: "topics", people: null } as const;
+
 /**
  * The rail's first panel, at the design's measure: the heading and the count
  * on one baseline, the floor's sentence in a soft box, the checklist at
@@ -117,6 +121,9 @@ export function CompletenessPanel({
                   ) : (
                     <AppLink
                       href={`${base}/${STEP_SEGMENT[COMPLETENESS_STEP[field]]}`}
+                      {...(INPLACE_CARD[COMPLETENESS_STEP[field]]
+                        ? { "data-inplace": INPLACE_CARD[COMPLETENESS_STEP[field]] }
+                        : {})}
                       className="underline underline-offset-[3px]"
                     >
                       {COMPLETENESS_LABEL[field]}

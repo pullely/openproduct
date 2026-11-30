@@ -136,17 +136,34 @@ describe("openproduct repository — the publish gates", () => {
     expect(second!.reviewedAt).toBe(new Date(NOW).toISOString());
   });
 
-  // The CHECK is the backstop for the WHERE clause above: even a direct write
-  // that skipped publishProfile cannot leave a public row AMPLIFIED without a
-  // review. TS1 narrowed the rule from "public implies reviewed" (right for a
-  // catalog of fifteen, an outage at 1,284) to the one that is actually true:
-  // a published listing must have been read by a person OR must not be
-  // amplified. The dangerous state is still refused by the schema.
-  it("the schema itself refuses a public, INDEXED row with no review", async () => {
+  // 2320 — the ladder decides indexing, not a CHECK. TS1 publishes an
+  // ESTABLISHED maker's unreviewed listing indexed; 1370's CHECK refused that
+  // row, and the publish came back a bare 500 (2026-11-30, `freeploy`). This
+  // runs that publish through the real SQL, which the handler tests (a faked
+  // repository) never did.
+  it("publishes an established maker's UNREVIEWED listing, indexed (TS1)", async () => {
     await seedDraft();
-    await expect(
-      db.query(`UPDATE openproduct.profiles SET visibility = 'public' WHERE id = $1`, [PROFILE]),
-    ).rejects.toThrow(/profiles_indexable_requires_review/);
+    const published = await repo.publishProfile(ORG, PROFILE, NOW, ACTOR, {
+      allowWithoutReview: true,
+      indexable: true,
+    });
+    expect(published).not.toBeNull();
+    expect(published!.visibility).toBe("public");
+    expect(published!.reviewedAt).toBeNull();
+    expect((await repo.getPublicProfile("acme-thing"))?.indexable).toBe(true);
+  });
+
+  it("writes a new maker's unreviewed listing unindexed, as the ladder decides", async () => {
+    await seedDraft();
+    await repo.publishProfile(ORG, PROFILE, NOW, ACTOR, { allowWithoutReview: true, indexable: false });
+    expect((await repo.getPublicProfile("acme-thing"))?.indexable).toBe(false);
+  });
+
+  it("still refuses an unreviewed publish the ladder did not allow", async () => {
+    await seedDraft();
+    expect(
+      await repo.publishProfile(ORG, PROFILE, NOW, ACTOR, { allowWithoutReview: false, indexable: false }),
+    ).toBeNull();
   });
 
   it("...and permits a public, UNINDEXED row with no review — that is TS1's ladder", async () => {

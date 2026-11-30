@@ -26,8 +26,11 @@ const code = (file: string) =>
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 
 const LISTING = "studio/[org]/[profile]";
+// The steps' forms live beside their pages since the single page
+// (2026-11-30), which draws the same forms in place.
 const DETAILS = `${LISTING}/details/page.tsx`;
-const TOPICS = `${LISTING}/topics/page.tsx`;
+const DETAILS_FORM = `${LISTING}/details/details-form.tsx`;
+const TOPICS = `${LISTING}/topics/topics-form.tsx`;
 const PANEL = `${LISTING}/import-panel.tsx`;
 
 describe("the four fields, with where each came from", () => {
@@ -74,14 +77,16 @@ describe("editing flips the type, because the two are never merged", () => {
   it("fills a gap and never overwrites", () => {
     // `authored ?? observed`. The maintainer's sentence always wins; the
     // repository's only appears where there was nothing.
-    expect(code(DETAILS)).toContain("defaultValue={imported[1]!.value ?? \"\"}");
+    expect(code(DETAILS)).toContain("tagline={imported[1]!.value}");
+    expect(code(`${LISTING}/settings/page.tsx`)).toContain("tagline={imported[1]!.value}");
+    expect(code(DETAILS_FORM)).toContain('defaultValue={tagline ?? ""}');
     expect(code(TOPICS)).toContain('defaultValue={stack.value ?? ""}');
   });
 
   it("saves into the authored field, which is what makes it authored", () => {
     // There is no "use this" button, deliberately: adopting an observation
     // is editing the field, so there is ONE way a value becomes authored.
-    expect(code(DETAILS)).toContain('name="tagline"');
+    expect(code(DETAILS_FORM)).toContain('name="tagline"');
     expect(code(TOPICS)).toContain('name="stack"');
     expect(code(PANEL)).not.toContain("<form");
     expect(code(PANEL)).not.toContain("<button");

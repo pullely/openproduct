@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { FLOOR_FIELDS, STRIP_STEPS } from "@openproduct/contracts";
+import { FLOOR_FIELDS, LISTING_STEPS } from "@openproduct/contracts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APP_DIR = resolve(__dirname, "../../../web/src/app");
@@ -21,7 +21,7 @@ describe("the category is in reach from the studio", () => {
   });
 
   it("names the step after the category, in the strip and on its page", () => {
-    const step = STRIP_STEPS.find((s) => s.id === "topics");
+    const step = LISTING_STEPS.find((s) => s.id === "topics");
     expect(step?.label).toBe("Category and stack");
     expect(step?.holds).toContain("products list");
     expect(code("studio/[org]/[profile]/topics/page.tsx")).toContain('title="Category and stack"');
@@ -34,6 +34,6 @@ describe("the category is in reach from the studio", () => {
   });
 
   it("says beside the picker why the category matters", () => {
-    expect(code("studio/[org]/[profile]/topics/page.tsx")).toContain("Needed to appear on the products list.");
+    expect(code("studio/[org]/[profile]/topics/topics-form.tsx")).toContain("Needed to appear on the products list.");
   });
 });

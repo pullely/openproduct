@@ -19,6 +19,7 @@ import {
   THREAD_TAG_LABELS,
   galleryOf,
   heroOf,
+  labelOf,
   logoOf,
   type LaunchPolicy,
   type MaintainerProfile,
@@ -47,7 +48,7 @@ export function AboutCard({
   editing?: ReactNode;
 }) {
   return (
-    <SectionCard id="about" title="About" action={editing ? undefined : <Pencil href={hrefs.details} label="Edit about" />}>
+    <SectionCard id="about" title="About" action={editing ? undefined : <Pencil href={hrefs.details} label="Edit about" inplace="about" />}>
       {editing ?? (
         <>
           {profile.pitch ? (
@@ -55,7 +56,7 @@ export function AboutCard({
               {profile.pitch}
             </p>
           ) : (
-            <DashedAdd href={hrefs.details} className="mt-2">
+            <DashedAdd href={hrefs.details} inplace="about" className="mt-2">
               Add a pitch
             </DashedAdd>
           )}
@@ -68,8 +69,70 @@ export function AboutCard({
                 </code>
               </div>
             ) : (
-              <DashedAdd href={hrefs.details} className="mt-2">
+              <DashedAdd href={hrefs.details} inplace="about" className="mt-2">
                 Add an install command
+              </DashedAdd>
+            )}
+          </div>
+        </>
+      )}
+    </SectionCard>
+  );
+}
+
+// ─── Category and stack ─────────────────────────────────────────────────
+
+/**
+ * The facets and the stack, as they read (the single page, 2026-11-30). The
+ * hero already prints them in a line; this card is where they are edited, in
+ * place, so it states each one by name — and says which are not stated, since
+ * an unanswered facet is a real answer and not a default.
+ */
+export function TopicsCard({
+  profile,
+  hrefs,
+  editing,
+}: {
+  profile: Pick<MaintainerProfile, "category" | "hosting" | "pricing" | "stack">;
+  hrefs: StepHrefs;
+  editing?: ReactNode;
+}) {
+  const facets = [
+    ["category", "Category"],
+    ["pricing", "Pricing"],
+    ["hosting", "Hosting"],
+  ] as const;
+  return (
+    <SectionCard
+      id="topics"
+      title="Category and stack"
+      action={editing ? undefined : <Pencil href={hrefs.topics} label="Edit category and stack" inplace="topics" />}
+    >
+      {editing ?? (
+        <>
+          <dl className="m-0 mt-2 grid gap-3 grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
+            {facets.map(([id, label]) => (
+              <div key={id} className="min-w-0">
+                <dt className="text-[13px] font-medium text-muted-foreground">{label}</dt>
+                <dd className={`m-0 mt-0.5 text-[15px] ${profile[id] ? "text-foreground" : "text-faint"}`}>
+                  {profile[id] ? (labelOf(id, profile[id]) ?? profile[id]) : "Not stated"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className={CARD_RULE}>
+            <CardSubhead>Stack</CardSubhead>
+            {profile.stack.length > 0 ? (
+              <p className="m-0 mt-2 flex flex-wrap gap-1.5">
+                {profile.stack.map((entry) => (
+                  <span key={entry} className="rounded-full bg-secondary px-2.5 py-1 text-[13px] font-medium text-foreground">
+                    {entry}
+                  </span>
+                ))}
+              </p>
+            ) : (
+              <DashedAdd href={hrefs.topics} inplace="topics" className="mt-2">
+                Add the stack
               </DashedAdd>
             )}
           </div>

@@ -258,6 +258,11 @@ export function StudioLive({
           router.push(to);
           return;
         }
+        // The single page's in-place editors close on this (`in-place.tsx`).
+        // Only a save that landed with no refusal says it.
+        if (read.notice?.kind !== "refused" && read.blockers.length === 0) {
+          form.dispatchEvent(new CustomEvent("studio:saved", { bubbles: true }));
+        }
         // ─── THEN THE DERIVED HALF, WHICH NOBODY WAITS ON ────────────────
         //
         // The completeness panel, a new media row, the status line after a
