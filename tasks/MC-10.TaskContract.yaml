@@ -1,0 +1,26 @@
+# MC-10: milestone MC9, mcp.openproduct.live and a home for MCP in Settings.
+# The file is the contract; the task itself lives in Orunbase.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: MC-10
+  title: "MC9: mcp.openproduct.live and a home in Settings"
+spec:
+  goal: An agent connects at https://mcp.openproduct.live/mcp, and Settings has an Agents & MCP section that gives the address and the way to connect and manage agents.
+  affects:
+    - packages/**
+    - gateway/**
+    - web/**
+    - tests/**
+    - specs/epics/openproduct-mcp/**
+    - infra/mcp-domain/**
+    - intent.yaml
+    - tasks/**
+  deps:
+    - MC-9
+  doneWhen:
+    - On the gateway's MCP_HOST, /mcp is the signed-in endpoint and the discovery documents name it; every other host keeps /mcp anonymous
+    - Prod sets MCP_HOST to mcp.openproduct.live and the website shows https://mcp.openproduct.live/mcp wherever it names the address
+    - Settings has an Agents & MCP section with the address and a way to Agents & MCP; that page leads with how to connect
+    - infra/mcp-domain attaches mcp.openproduct.live to openproduct-gateway-prod as a Workers Custom Domain, and it answers 401 with WWW-Authenticate on /mcp
+  gates: []

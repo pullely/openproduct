@@ -57,7 +57,7 @@ import { verifySeamSignature } from "./seam.js";
 import { resolveAgent, resolveSubject, type ResolvedSubject } from "./subject.js";
 import type { SignedInContext } from "./agent-tools.js";
 import { handleMcp } from "./mcp.js";
-import { apiOriginOf, handleOAuth, isOAuthPath } from "./oauth.js";
+import { apiOriginOf, handleOAuth, isOAuthPath, onMcpHost } from "./oauth.js";
 import {
   handleMediaServe,
   handleMediaUpload,
@@ -1412,7 +1412,9 @@ export async function route(
   // credential: a 401 with WWW-Authenticate is how an MCP client learns to
   // start OAuth, and `/mcp` answering anonymously is why this is a second
   // address (contracts' MCP_SIGNED_IN_PATH). A person's session is refused.
-  if (pathname === MCP_SIGNED_IN_PATH) {
+  // MC9 — on the MCP host, `/mcp` is the signed-in endpoint (and `/mcp/me`
+  // still answers, for a client configured with the long address).
+  if (pathname === MCP_SIGNED_IN_PATH || (pathname === MCP_PATH && onMcpHost(request, env))) {
     if (!env.CORE) return errorResponse("internal_error", "Service unavailable", 503, requestId);
     const origin = apiOriginOf(request, env);
     const agent = await resolveAgent(request, env.CORE);

@@ -316,3 +316,63 @@ describe("MC1 — CORS on the open paths only", () => {
     expect(res.headers.get("access-control-expose-headers")).toContain("www-authenticate");
   });
 });
+
+describe("MC9 — the MCP server's own host", () => {
+  const MCP = "https://mcp.openproduct.test";
+  function mcpEnv(): Env {
+    const e = env();
+    delete e.PUBLIC_API_ORIGIN;
+    return { ...e, MCP_HOST: "mcp.openproduct.test" };
+  }
+
+  it("makes /mcp the signed-in endpoint there, and only there", async () => {
+    const onHost = await route(new Request(`${MCP}/mcp`, { method: "POST", body: "{}" }), mcpEnv());
+    expect(onHost.status).toBe(401);
+    expect(onHost.headers.get("www-authenticate")).toBe(`Bearer resource_metadata="${MCP}/.well-known/oauth-protected-resource"`);
+    // The API host keeps /mcp anonymous.
+    const offHost = await route(
+      new Request(`${API}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      }),
+      mcpEnv(),
+    );
+    expect(offHost.status).toBe(200);
+  });
+
+  it("names /mcp on the MCP host as the resource, with that host as its issuer", async () => {
+    const resource = (await (await route(new Request(`${MCP}/.well-known/oauth-protected-resource`), mcpEnv())).json()) as Record<string, unknown>;
+    expect(resource).toMatchObject({ resource: `${MCP}/mcp`, authorization_servers: [MCP] });
+    const inserted = await route(new Request(`${MCP}/.well-known/oauth-protected-resource/mcp`), mcpEnv());
+    expect(inserted.status).toBe(200);
+    const server = (await (await route(new Request(`${MCP}/.well-known/oauth-authorization-server`), mcpEnv())).json()) as Record<string, unknown>;
+    expect(server.issuer).toBe(MCP);
+    expect(server.token_endpoint).toBe(`${MCP}/oauth/token`);
+  });
+
+  it("serves a connected agent at /mcp on the MCP host", async () => {
+    const res = await route(
+      new Request(`${MCP}/mcp`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${AGENT_TOKEN}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      }),
+      mcpEnv(),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it("accepts the MCP host's own resource indicator at authorize", async () => {
+    const q = new URLSearchParams({
+      response_type: "code",
+      client_id: CLIENT,
+      redirect_uri: REDIRECT,
+      code_challenge: await pkceChallengeFor("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+      code_challenge_method: "S256",
+      resource: `${MCP}/mcp`,
+    });
+    const res = await route(new Request(`${MCP}/oauth/authorize?${q}`), mcpEnv());
+    expect(res.status).toBe(302);
+  });
+});

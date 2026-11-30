@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { consoleOrigin } from "@/lib/platform";
+import { consoleOrigin, mcpEndpoint } from "@/lib/platform";
 
 import { readSession } from "../../auth/session-server";
 import { BOARD_CARD_TITLE, BTN_SOFT, EYEBROW, NOTICE_WARN, PAGE_TITLE } from "../../ui/design";
 import { AppLink } from "../../ui/link";
-import { GLYPH_BACK, GLYPH_BELL, GLYPH_LOCK, GLYPH_OUT, GLYPH_PERSON, Glyph } from "../glyph";
+import { GLYPH_BACK, GLYPH_BELL, GLYPH_LOCK, GLYPH_OUT, GLYPH_PERSON, GLYPH_PLUG, Glyph } from "../glyph";
+import { fetchAgentCredentials } from "../agents-api";
+import { CopyField } from "./agents/copy-field";
 import { fetchDigestStanding, fetchMe } from "../me-api";
 import { SETTINGS_MAIN } from "../nav";
 import { signInFor } from "../section";
@@ -55,6 +57,8 @@ const MAX_REASON = 240;
 const SECTIONS = [
   { id: "profile", label: "Profile", glyph: GLYPH_PERSON, tile: "bg-amber-soft text-amber-ink" },
   { id: "notifications", label: "Notifications", glyph: GLYPH_BELL, tile: "bg-version-soft text-version" },
+  // MC9 — agents over MCP: the address, how many are connected, the way in.
+  { id: "agents", label: "Agents & MCP", glyph: GLYPH_PLUG, tile: "bg-sunken text-foreground" },
   { id: "account", label: "Account", glyph: GLYPH_LOCK, tile: "bg-sunken text-foreground" },
 ] as const;
 
@@ -129,10 +133,13 @@ export default async function SettingsPage(props: {
   // "never asked" state rather than taking the page down — the standing is a
   // preference, and being unable to read it is not a reason to lose the
   // profile somebody came here to edit.
-  const [result, digest] = await Promise.all([
+  const [result, digest, agents] = await Promise.all([
     fetchMe(session.accessToken),
     fetchDigestStanding(session.accessToken),
+    fetchAgentCredentials(session.accessToken),
   ]);
+  // A failed agents read draws the section without a count, never takes the page down.
+  const agentCount = agents.kind === "ok" ? agents.data.credentials.length : null;
   // A dead token (expired mid-session, revoked from the console) reads as
   // signed out; a service failure renders as one, never as a redirect loop.
   if (result.kind === "unauthorized") redirect(signInFor(HERE));
@@ -348,6 +355,31 @@ export default async function SettingsPage(props: {
           </section>
 
           <section
+            id="agents"
+            aria-labelledby="h-agents"
+            className={`${CARD} flex flex-col gap-[14px] max-sm:gap-2.5`}
+          >
+            <h2 id="h-agents" className={BOARD_CARD_TITLE}>
+              Agents &amp; MCP
+            </h2>
+            <p className="m-0 text-[14px] text-muted-foreground">
+              Let an agent such as Claude work on openproduct for you — edit your listings, add images, post — with only what you
+              allow. Add this address to it as an MCP connector:
+            </p>
+            <CopyField value={mcpEndpoint()} label="The MCP address" />
+            <div className="flex flex-wrap items-center gap-2.5 border-t border-line pt-[14px] max-sm:flex-col max-sm:items-stretch max-sm:pt-2.5">
+              <a href="/me/settings/agents" data-me-agents className={BTN_SOFT}>
+                {agentCount === null || agentCount === 0 ? "Connect an agent" : "Manage connected agents"}
+              </a>
+              {agentCount !== null ? (
+                <span className="text-[13px] text-muted-foreground" data-me-agents-count>
+                  {agentCount === 0 ? "None connected" : `${agentCount} connected`}
+                </span>
+              ) : null}
+            </div>
+          </section>
+
+          <section
             id="account"
             aria-labelledby="h-account"
             className={`${CARD} flex flex-col gap-[18px] max-sm:gap-2.5`}
@@ -395,11 +427,7 @@ export default async function SettingsPage(props: {
                 Download your data
                 <span className="text-[13px] font-normal text-muted-foreground">JSON</span>
               </a>
-              {/* MC1 — the agents this person connected over MCP, and their
-                  personal tokens: see them, revoke them, mint one. */}
-              <a href="/me/settings/agents" data-me-agents className={BTN_SOFT}>
-                Connected agents
-              </a>
+
             </div>
           </section>
         </div>

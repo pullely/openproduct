@@ -70,4 +70,6 @@ export const GLYPH_PERSON = "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1.5-4 4.5-6 8-
 /** Settings · Notifications: a bell. */
 export const GLYPH_BELL = "M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4";
 /** Settings · Account: a lock. */
+/** MC9 — a plug: an agent connected over MCP. */
+export const GLYPH_PLUG = "M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4";
 export const GLYPH_LOCK = "M5 11h14v10H5zM8 11V7a4 4 0 018 0v4";

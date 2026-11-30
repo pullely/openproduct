@@ -6,13 +6,13 @@ import {
   AGENT_RESOLVE_CACHE_SECONDS,
   AGENT_SCOPES,
   AGENT_SCOPE_WORDS,
-  MCP_SIGNED_IN_PATH,
   PERSONAL_TOKEN_NAME_MAX,
   type AgentCredentialSummary,
 } from "@openproduct/contracts";
 
+import { mcpEndpoint } from "@/lib/platform";
+
 import { readSession } from "../../../auth/session-server";
-import { publicApiBase } from "../../../public-api";
 import {
   BOARD_CARD,
   BOARD_CARD_TITLE,
@@ -28,6 +28,7 @@ import {
 import { fetchAgentCredentials } from "../../agents-api";
 import { signInFor } from "../../section";
 import { MeUnavailable } from "../../unavailable";
+import { ConnectSteps } from "./connect-card";
 import { ForgetNewToken } from "./forget-new-token";
 import { NEW_TOKEN_COOKIE, readNewToken } from "./new-token";
 
@@ -45,7 +46,7 @@ import { NEW_TOKEN_COOKIE, readNewToken } from "./new-token";
  */
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Connected agents", robots: { index: false } };
+export const metadata: Metadata = { title: "Agents & MCP", robots: { index: false } };
 
 const HERE = "/me/settings/agents";
 
@@ -103,7 +104,7 @@ export default async function ConnectedAgentsPage(props: {
   const credentials = result.data.credentials;
   const jar = await cookies();
   const fresh = q.minted ? readNewToken(jar.get(NEW_TOKEN_COOKIE)?.value) : null;
-  const endpoint = `${publicApiBase()}${MCP_SIGNED_IN_PATH}`;
+  const endpoint = mcpEndpoint();
 
   return (
     <main className={PAGE_NARROW}>
@@ -112,12 +113,19 @@ export default async function ConnectedAgentsPage(props: {
           <a href="/me/settings" className="text-[14px] text-muted-foreground no-underline hover:text-foreground">
             ← Settings
           </a>
-          <h1 className={PAGE_TITLE}>Connected agents</h1>
+          <h1 className={PAGE_TITLE}>Agents &amp; MCP</h1>
           <p className="m-0 text-[15px] text-muted-foreground">
-            Agents act as you over MCP at <span className="break-all font-mono text-foreground">{endpoint}</span>, with only
-            what you allowed. Revoking one takes effect within {Math.round(AGENT_RESOLVE_CACHE_SECONDS / 60)} minute.
+            Let an agent work on openproduct for you over MCP — edit your listings, add images, post, reply — with only what
+            you allow. Revoking one takes effect within {Math.round(AGENT_RESOLVE_CACHE_SECONDS / 60)} minute.
           </p>
         </header>
+
+        <section aria-labelledby="h-connect" className={`${BOARD_CARD} flex flex-col gap-3`}>
+          <h2 id="h-connect" className={BOARD_CARD_TITLE}>
+            Connect an agent
+          </h2>
+          <ConnectSteps />
+        </section>
 
         {q.error && AGENT_ERRORS[q.error] ? (
           <p role="alert" className={NOTICE_WARN}>
@@ -132,7 +140,7 @@ export default async function ConnectedAgentsPage(props: {
           </h2>
           {credentials.length === 0 ? (
             <p className="m-0 py-2 text-[14px] text-muted-foreground">
-              No agent is connected. Add openproduct to an MCP client with the address above, or make a personal token below.
+              No agent is connected yet. Connect one with the address above, or make a personal token below.
             </p>
           ) : (
             <ul className="m-0 list-none p-0">

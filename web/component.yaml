@@ -89,6 +89,9 @@ spec:
         env:
           NEXT_PUBLIC_CONSOLE_ORIGIN: https://app.orunbase.com
           NEXT_PUBLIC_SITE_ORIGIN: https://openproduct.live
+          # MC9 — the MCP server's own address, a Custom Domain on the gateway
+          # (gateway/wrangler.jsonc MCP_HOST). Shown on pages, never fetched.
+          NEXT_PUBLIC_MCP_URL: https://mcp.openproduct.live/mcp
         profileRules:
           - profile: deploy
             when:

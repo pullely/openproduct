@@ -290,6 +290,11 @@
         // only CORS origin (cors.ts), so the site's own workers.dev host is
         // no longer one.
         "SITE_ORIGIN": "https://openproduct.live",
+        // MC9 — the MCP server's own hostname, a Workers Custom Domain on this
+        // worker attached in the dashboard like api.openproduct.live (intent.yaml
+        // explains why no deploy attaches one). On it, `/mcp` is the signed-in
+        // endpoint. Until the domain is attached this matches nothing.
+        "MCP_HOST": "mcp.openproduct.live",
         // MD1 — "true" only where Cloudflare Image Resizing is enabled on
         // the zone. A zone feature this file cannot see, so it is stated
         // rather than assumed; "false" serves the original at every width.

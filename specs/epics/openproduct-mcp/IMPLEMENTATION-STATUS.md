@@ -11,6 +11,7 @@
 | MC6 — seats, crew and the product's discussions | MC-7 | Done | #46 |
 | MC7 — the contributor's side | MC-8 | Done | #47 |
 | MC8 — documented and connectable | MC-9 | Done | #48 |
+| MC9 — mcp.openproduct.live and a home in Settings | MC-10 | In review | this PR |
 
 **The epic is complete** (2026-11-28): every milestone has landed, #40 to
 #48. Left outside this repository: the owner's recorded connector run on
@@ -356,3 +357,35 @@ Departures from the design, said plainly:
 
 **The epic is complete when MC8 lands**, apart from that check and, in the
 console, creating EP-7 and its tasks in Orunbase.
+
+## From MC9
+
+The owner asked on 2026-11-29 for the MCP server at its own address and a
+home for it in Settings.
+
+What landed:
+
+- **`https://mcp.openproduct.live/mcp`.** The gateway learns its MCP host
+  from `MCP_HOST` (prod: `mcp.openproduct.live`). On that host `/mcp` is the
+  signed-in endpoint — there is no anonymous catalogue to tell it apart from
+  there — and the protected-resource document names `/mcp` on it, with that
+  host as the OAuth issuer. `/mcp/me` still answers there, and every other
+  host is unchanged: `/mcp` anonymous, `/mcp/me` signed in.
+- **One address on every page**, from `mcpEndpoint()`: prod's web build sets
+  `NEXT_PUBLIC_MCP_URL=https://mcp.openproduct.live/mcp`; elsewhere it is the
+  gateway's own `/mcp/me`.
+- **A home in Settings**: an Agents & MCP section (between Notifications and
+  Account) with the address to copy, how many agents are connected, and the
+  way to `/me/settings/agents`, which is now titled Agents & MCP and leads
+  with how to connect — an app that speaks MCP, Claude Code, or a token.
+
+Departures, said plainly:
+
+- **The hostname is attached in code** (owner, 2026-11-30): a new discovered
+  Terraform component, `infra/mcp-domain` (`openproduct-mcp-domain`, prod
+  only, platform state), attaches `mcp.openproduct.live` to
+  `openproduct-gateway-prod` as a Workers Custom Domain with the brokered
+  deploy token; Cloudflare makes the DNS record. It depends on the gateway and
+  nothing depends on it, so a late hostname never fails the website's build.
+- **Settings rather than the profile page**: a connection is the person's
+  own setting and a secret's neighbour, and the profile is a public page.

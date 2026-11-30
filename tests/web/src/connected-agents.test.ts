@@ -110,3 +110,19 @@ describe("MC1 — the website's client", () => {
     expect(called).toBe(0);
   });
 });
+
+describe("MC9 — a home for MCP in Settings", () => {
+  it("shows the MCP address and the way to Agents & MCP on Settings", () => {
+    const settings = read("src/app/me/settings/page.tsx");
+    expect(settings).toContain('id="agents"');
+    expect(settings).toContain("<CopyField value={mcpEndpoint()}");
+    expect(settings).toContain('href="/me/settings/agents"');
+  });
+
+  it("names one address everywhere, from one function", () => {
+    for (const file of ["src/app/me/settings/agents/connect-card.tsx", "src/app/me/settings/agents/page.tsx", "src/app/docs/mcp/page.tsx", "src/app/me/settings/page.tsx"]) {
+      expect([file, read(file).includes("mcpEndpoint()")]).toEqual([file, true]);
+    }
+    expect(read("component.yaml")).toContain("NEXT_PUBLIC_MCP_URL: https://mcp.openproduct.live/mcp");
+  });
+});

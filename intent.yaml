@@ -48,6 +48,9 @@ discovery:
     - infra/hyperdrive/
     - infra/db-migrate/
     - infra/media/
+    # MC9 (openproduct-mcp) — mcp.openproduct.live, a Workers Custom Domain on
+    # the gateway, applied by the brokered deploy token on platform state.
+    - infra/mcp-domain/
     # NOT DISCOVERED, ON PURPOSE: infra/api-domain and infra/domain.
     # At the prod switch (OPN-10) openproduct.live and api.openproduct.live
     # became Workers Custom Domains, attached in the openproduct account's

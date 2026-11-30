@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Epic | `openproduct-mcp` (EP-7) |
-| Status | Complete: MC0 to MC8, #40 to #48 |
+| Status | MC0 to MC8 complete (#40 to #48); MC9 in review |
 | Came from | Owner request on 2026-11-28: "everything should be available as MCP" |
 | Design | `design.md`; no board yet (two screens to draw, design §6) |
 
@@ -33,6 +33,7 @@ exclusion, so "everything" stays true after this epic ends.
 | MC6 — seats, crew and the product's discussions | MC-7 | Role openings, the applications the crew can see, crew roles, moderation and resolving |
 | MC7 — the contributor's side | MC-8 | Comments, threads, replies, votes, reactions, follows, saves, endorsements, collections, your applications, notifications, your own profile |
 | MC8 — documented and connectable | MC-9 | `/docs/mcp`, the tool list in the API changelog, a verified Claude connector, the "not yet" list empty |
+| MC9 — mcp.openproduct.live and a home in Settings | MC-10 | The MCP server at its own address, `https://mcp.openproduct.live/mcp`, and an Agents & MCP section in Settings (owner request, 2026-11-29) |
 
 The epic is done when the parity test's "not yet" list is empty, every
 exclusion left is one design §5 names, and a person can connect Claude to
