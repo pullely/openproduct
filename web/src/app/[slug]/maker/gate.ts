@@ -25,6 +25,10 @@ export const VIEW_MODE_LABELS: Record<ViewMode, string> = {
   visitor: "Visitor",
 };
 
+/** The header's one control for the crew since the product page stopped
+ *  being a second editor (2026-11-30): a link to the studio. */
+export const STUDIO_LINK_LABEL = "Studio";
+
 /** The switch's accessible name (boards `Product`, `PhoneProduct`). */
 export const VIEW_SWITCH_LABEL = "View this page as";
 

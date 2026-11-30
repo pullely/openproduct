@@ -22,7 +22,9 @@ import { ResolveControl } from "./resolve-control";
  * and the browser's first render are the same text.
  */
 export function ThreadActions({ slug, thread }: { slug: string; thread: TalkThread }) {
-  const { managing } = useMaker(slug);
+  // The crew who write, wherever they read: answering a thread is not
+  // editing the listing, so it does not wait for the studio (2026-11-30).
+  const { writes: managing } = useMaker(slug);
   const answer = managing && thread.postCount === 0;
   return (
     <div className="flex flex-wrap items-center gap-1.5">

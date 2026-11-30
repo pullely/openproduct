@@ -26,6 +26,8 @@ import { chromium } from "playwright";
 
 import {
   ABSENT,
+  CREW_ORG,
+  CREW_PROFILE,
   CREW_SLUG,
   PRIVATE_MARKER,
   PRIVATE_MARKERS,
@@ -411,8 +413,9 @@ export async function runTalk(base, gateway) {
     await block('the crew', async () => {
       const context = await as(browser, base, "ada");
       const page = await context.newPage();
-      // "Needs you" is on the product's own page (the Updates tab).
-      await page.goto(`${base}/${CREW_SLUG}`, { waitUntil: "networkidle" });
+      // "Needs you" is in the studio since the product page stopped being a
+      // second editor (2026-11-30): the listing's single page hosts it.
+      await page.goto(`${base}/studio/${CREW_ORG}/${CREW_PROFILE}/settings`, { waitUntil: "networkidle" });
       await page.waitForSelector("[data-needs-you-thread]", { timeout: 15000 });
       const needs = (await page.locator("[data-needs-you-thread]").first().innerText()).replace(/\s+/g, " ");
       const open = await page.locator("[data-needs-you-thread] a", { hasText: "Open" }).first().getAttribute("href");

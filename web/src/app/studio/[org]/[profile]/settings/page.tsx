@@ -61,6 +61,7 @@ import { ImportPanel } from "../import-panel";
 import { loadListing, readMedia } from "../listing-shell";
 import { DetailsForm } from "../details/details-form";
 import { InPlace } from "../in-place";
+import { ProductTools } from "../product-tools";
 import { MediaIsland } from "../media/media-island";
 import { AboutCard, DiscussionsCard, LaunchesCard, MediaCard, PeopleCard, TopicsCard } from "../sections";
 import { TopicsForm } from "../topics/topics-form";
@@ -263,6 +264,9 @@ export default async function StudioListingOverviewPage(props: {
             hrefs={hrefs}
           />
         </MediaIsland>
+        {/* The product page's stage, posts and milestones: the product page
+            is not an editor any more (2026-11-30), so they live here. */}
+        <ProductTools profile={profile} />
         <PeopleCard profile={profile} hrefs={hrefs} />
         <LaunchesCard
           read={launchesRead.kind === "ok" ? launchesRead.data : null}

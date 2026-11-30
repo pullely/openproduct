@@ -6,7 +6,7 @@ import { crewRoleLeads, crewRoleWrites, type OverlayCrew } from "@openproduct/co
 
 import { useCrewOf } from "../../ui/use-overlay";
 
-import { isManaging, viewModeKey, viewModeOf, type ViewMode } from "./gate";
+import { isManaging, type ViewMode } from "./gate";
 
 /**
  * The maker view's one gate (openproduct-redesign OPR-3, design §4).
@@ -32,7 +32,6 @@ import { isManaging, viewModeKey, viewModeOf, type ViewMode } from "./gate";
  */
 const listeners = new Set<() => void>();
 let version = 0;
-const modes = new Map<string, ViewMode>();
 const editing = new Set<string>();
 const savedTaglines = new Map<string, string | null>();
 const seatForms = new Map<string, string>();
@@ -61,36 +60,6 @@ function subscribe(listener: () => void): () => void {
 const clientSnapshot = (): number => version;
 const serverSnapshot = (): number => 0;
 
-function storedMode(slug: string): ViewMode {
-  const known = modes.get(slug);
-  if (known) return known;
-  let stored: string | null = null;
-  try {
-    stored = window.sessionStorage.getItem(viewModeKey(slug));
-  } catch {
-    // Storage can be blocked; the choice then lasts as long as the page does.
-  }
-  const mode = viewModeOf(stored);
-  modes.set(slug, mode);
-  return mode;
-}
-
-/** Choose Manage or Visitor for this product, for the rest of the session. */
-export function setViewMode(slug: string, mode: ViewMode): void {
-  modes.set(slug, mode);
-  // Leaving Manage closes the form: "Visitor" shows the public page.
-  if (mode === "visitor") {
-    editing.delete(slug);
-    seatForms.delete(slug);
-  }
-  try {
-    window.sessionStorage.setItem(viewModeKey(slug), mode);
-  } catch {
-    // See `storedMode`.
-  }
-  emit();
-}
-
 /** Open or close the "Edit details" form. */
 export function setEditing(slug: string, open: boolean): void {
   if (open) editing.add(slug);
@@ -102,6 +71,14 @@ export function setEditing(slug: string, open: boolean): void {
 export function rememberTagline(slug: string, tagline: string | null): void {
   savedTaglines.set(slug, tagline);
   emit();
+}
+
+const MakerStudioContext = React.createContext(false);
+
+/** The studio's frame for the maker controls it hosts (stage, posts,
+ *  milestones, "needs you"). Outside it they never draw. */
+export function MakerStudio({ children }: { children: React.ReactNode }) {
+  return React.createElement(MakerStudioContext.Provider, { value: true }, children);
 }
 
 export interface MakerView {
@@ -131,7 +108,12 @@ export function useMaker(slug: string): MakerView {
   // that — on the server, during hydration, for everybody else — nothing
   // here touches the browser and the answer is the visitor's page.
   // A Member has no switch (SC-3), so for them it is always Manage.
-  const mode: ViewMode = crew === null || !crewRoleWrites(crew.role) ? "manage" : storedMode(slug);
+  // ONE EDITING PLACE (owner request, 2026-11-30): the studio. The maker's
+  // controls draw only inside it (`MakerStudio`); the product page is the
+  // page everybody gets, and its header offers the crew a "Studio" link
+  // where the Manage / Visitor switch was.
+  const inStudio = React.useContext(MakerStudioContext);
+  const mode: ViewMode = inStudio ? "manage" : "visitor";
   const managing = isManaging(crew, mode);
   return {
     crew,
