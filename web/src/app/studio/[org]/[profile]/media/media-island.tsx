@@ -79,6 +79,14 @@ export function MediaIsland({
 
   // The page's truth, from the server once and from each act's answer after.
   const [rows, setRows] = useState<MediaFact[]>(() => [...media]);
+  // A refresh re-renders the page with the server's rows; take them. On the
+  // media step they only ever agreed with the act's answer, but on the
+  // listing's single page (2026-11-30) the island is the card a refresh
+  // after any act must redraw (web-perf's `refresh` lane reads it).
+  const serverRows = JSON.stringify(media);
+  useEffect(() => {
+    setRows(JSON.parse(serverRows) as MediaFact[]);
+  }, [serverRows]);
   const [queue, setQueue] = useState<Queued[]>([]);
   const [over, setOver] = useState(false);
   const [notice, setNotice] = useState<{ kind: "said" | "refused"; message: string } | null>(null);
