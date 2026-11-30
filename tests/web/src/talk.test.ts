@@ -222,7 +222,9 @@ describe("a public page never reads a private thread (I6, design §4)", () => {
   it("the crew's controls are drawn in the crew's browser: the server render is the visitor's", () => {
     const control = code("talk/resolve-control.tsx");
     expect(control).toContain('"use client"');
-    expect(control).toContain("const { managing } = useMaker(slug ?? \"\");");
+    // The crew who write, wherever they read (2026-11-30): resolving is not
+    // editing the listing, so it does not wait for the studio.
+    expect(control).toContain("const { writes: managing } = useMaker(slug ?? \"\");");
     expect(control).toContain("if (slug !== null && canResolve(thread, managing))");
     const actions = code("talk/thread-actions.tsx");
     expect(actions).toContain("const answer = managing && thread.postCount === 0;");

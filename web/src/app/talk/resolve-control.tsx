@@ -34,7 +34,9 @@ export function ResolveControl({
   slug: string | null;
   thread: Pick<TalkThread, "id" | "kind" | "state" | "resolvedAt">;
 }) {
-  const { managing } = useMaker(slug ?? "");
+  // The crew who write, wherever they read: resolving an issue is not
+  // editing the listing, so it does not wait for the studio (2026-11-30).
+  const { writes: managing } = useMaker(slug ?? "");
   const [resolved, setResolved] = React.useState(isResolved(thread));
   const [busy, setBusy] = React.useState(false);
 
