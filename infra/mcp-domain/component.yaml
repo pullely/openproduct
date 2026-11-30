@@ -1,0 +1,63 @@
+apiVersion: sourceplane.io/v1
+kind: Component
+
+metadata:
+  name: openproduct-mcp-domain
+  title: openproduct MCP domain
+  description: Terraform that attaches mcp.openproduct.live to the openproduct-gateway Worker as a Workers Custom Domain (Cloudflare makes its DNS record), prod only.
+  labels:
+    domain: infra
+    scope: dns-and-custom-domains
+    surface: openproduct
+
+spec:
+  type: terraform
+  lifecycle: production
+  owner: platform
+  domain: infra
+  system: openproduct
+  docs:
+    overview: README.md
+  links:
+    - title: Production
+      url: https://mcp.openproduct.live/mcp
+      icon: web
+
+  parameters:
+    orgName: sourceplane
+    owner: pullely
+    repo: openproduct
+    stackName: openproduct-mcp-domain
+    terraformDir: terraform
+    terraformVersion: "1.15.3"
+
+  # From the project/<env> rung, brokered from the openproduct Cloudflare
+  # connection (int_7fbdaafa…): the deploy token, which carries the zone's DNS
+  # permission a Custom Domain needs (owner, 2026-11-30).
+  secretEnv:
+    CLOUDFLARE_API_TOKEN: "secret://ws_VTNEQKAP/openproduct/{{ .environment }}/CLOUDFLARE_API_TOKEN"
+    CLOUDFLARE_ACCOUNT_ID: "secret://ws_VTNEQKAP/openproduct/{{ .environment }}/CLOUDFLARE_ACCOUNT_ID"
+    TF_VAR_cloudflare_account_id: "secret://ws_VTNEQKAP/openproduct/{{ .environment }}/CLOUDFLARE_ACCOUNT_ID"
+
+  dependsOn:
+    # A Custom Domain attaches to a Worker by name, so the gateway must exist.
+    # Nothing waits on this component: the website only prints the address.
+    - component: openproduct-gateway
+
+  subscribe:
+    # PROD ONLY: the hostname is prod's. Stage keeps the gateway's workers.dev
+    # address (`/mcp/me`), which is what its website names.
+    environments:
+      - name: prod
+        dependencyRules: # PRs don't wait on other lanes (intent.yaml, environments)
+          - mode: advisory
+            when:
+              triggerRef: github-pull-request
+        profile: plan-only
+        profileRules:
+          - profile: apply
+            when:
+              triggerRef: github-push-main
+          - profile: apply # manual runs from Orunbase
+            when:
+              triggerRef: github-dispatch

@@ -381,12 +381,11 @@ What landed:
 
 Departures, said plainly:
 
-- **The hostname is attached by hand**, like `api.openproduct.live`
-  (intent.yaml, OPN-10): no Cloudflare token the workspace can broker may
-  attach a Workers Custom Domain, so neither a deploy nor the infra
-  components can. Until it is attached in the dashboard
-  (openproduct-gateway-prod → Settings → Domains & Routes → Add → Custom
-  domain → `mcp.openproduct.live`), the pages name an address that does not
-  answer yet.
+- **The hostname is attached in code** (owner, 2026-11-30): a new discovered
+  Terraform component, `infra/mcp-domain` (`openproduct-mcp-domain`, prod
+  only, platform state), attaches `mcp.openproduct.live` to
+  `openproduct-gateway-prod` as a Workers Custom Domain with the brokered
+  deploy token; Cloudflare makes the DNS record. It depends on the gateway and
+  nothing depends on it, so a late hostname never fails the website's build.
 - **Settings rather than the profile page**: a connection is the person's
   own setting and a secret's neighbour, and the profile is a public page.

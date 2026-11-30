@@ -13,6 +13,8 @@ spec:
     - web/**
     - tests/**
     - specs/epics/openproduct-mcp/**
+    - infra/mcp-domain/**
+    - intent.yaml
     - tasks/**
   deps:
     - MC-9
@@ -20,5 +22,5 @@ spec:
     - On the gateway's MCP_HOST, /mcp is the signed-in endpoint and the discovery documents name it; every other host keeps /mcp anonymous
     - Prod sets MCP_HOST to mcp.openproduct.live and the website shows https://mcp.openproduct.live/mcp wherever it names the address
     - Settings has an Agents & MCP section with the address and a way to Agents & MCP; that page leads with how to connect
-    - mcp.openproduct.live is attached to openproduct-gateway-prod as a Custom Domain and answers 401 with WWW-Authenticate on /mcp
+    - infra/mcp-domain attaches mcp.openproduct.live to openproduct-gateway-prod as a Workers Custom Domain, and it answers 401 with WWW-Authenticate on /mcp
   gates: []
