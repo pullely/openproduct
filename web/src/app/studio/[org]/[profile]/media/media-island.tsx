@@ -84,6 +84,25 @@ export function MediaIsland({
   const [notice, setNotice] = useState<{ kind: "said" | "refused"; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  // The single page (2026-11-30): "Change background" on the hero's band
+  // (`../cover-control.tsx`) hands its click here, and the next file chosen
+  // is the HERO whatever its shape would have suggested.
+  const forcedKind = useRef<AuthoredMediaKind | null>(null);
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const link = (event.target as Element | null)?.closest?.("[data-add-media]");
+      const kind = link?.getAttribute("data-add-media");
+      if (kind !== "hero" && kind !== "gallery" && kind !== "logo") return;
+      event.preventDefault();
+      event.stopPropagation();
+      forcedKind.current = kind;
+      input.current?.click();
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
 
   const [landed, setLanded] = useState(0);
   useEffect(() => {
@@ -139,14 +158,17 @@ export function MediaIsland({
       // gallery while it has room. A near-square picture is offered as the
       // logo if there is none. The maker can change any of these.
       const squareish = mediaShapeRefusal("logo", dims.width, dims.height) === null;
-      let kind: AuthoredMediaKind =
-        !logo && squareish && !queue.some((q) => q.kind === "logo") && !next.some((q) => q.kind === "logo")
+      const forced = forcedKind.current;
+      forcedKind.current = null;
+      let kind: AuthoredMediaKind = forced
+        ? forced
+        : !logo && squareish && !queue.some((q) => q.kind === "logo") && !next.some((q) => q.kind === "logo")
           ? "logo"
           : !heroTaken
             ? "hero"
             : "gallery";
       if (kind === "hero") heroTaken = true;
-      if (kind === "gallery") {
+      if (kind === "gallery" && !forced) {
         if (room <= 0) kind = "hero";
         else room -= 1;
       }
@@ -164,6 +186,9 @@ export function MediaIsland({
       });
     }
     setQueue((q) => [...q, ...next]);
+    // Chosen from the hero's band, far above: bring the queue, where its
+    // sentence is written, into view.
+    if (next.length > 0) card.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
 
   const patch = (key: string, change: Partial<Queued>) =>
@@ -309,7 +334,7 @@ export function MediaIsland({
   const ready = queue.filter((q) => q.state === "ready").length;
 
   return (
-    <section id="media" aria-labelledby="media-heading" className={STEP_CARD}>
+    <section ref={card} id="media" aria-labelledby="media-heading" className={`${STEP_CARD} scroll-mt-24`}>
       <div className="flex min-h-[32px] items-center justify-between gap-3">
         <h2 id="media-heading" className={H2}>
           Media

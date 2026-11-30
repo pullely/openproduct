@@ -60,9 +60,9 @@ const code = (file: string) =>
 const KEPT: readonly { page: string; why: string; proof: readonly [file: string, needle: string] }[] = [
   { page: "studio/[org]/[profile]/settings/page.tsx", why: "publish", proof: ["studio/[org]/[profile]/settings/page.tsx", 'name="intent" value="publish"'] },
   { page: "studio/[org]/[profile]/settings/page.tsx", why: "repository check", proof: ["studio/[org]/[profile]/settings/page.tsx", 'name="intent" value="repo-check"'] },
-  { page: "studio/[org]/[profile]/details/page.tsx", why: "the live address and install line", proof: ["studio/[org]/[profile]/details/page.tsx", 'name="installLine"'] },
+  { page: "studio/[org]/[profile]/details/page.tsx", why: "the live address and install line", proof: ["studio/[org]/[profile]/details/details-form.tsx", 'name="installLine"'] },
   { page: "studio/[org]/[profile]/media/page.tsx", why: "media upload", proof: ["studio/[org]/[profile]/media/page.tsx", 'name="intent" value="upload-media"'] },
-  { page: "studio/[org]/[profile]/topics/page.tsx", why: "topics", proof: ["studio/[org]/[profile]/topics/page.tsx", 'name="intent" value="update-topics"'] },
+  { page: "studio/[org]/[profile]/topics/page.tsx", why: "topics", proof: ["studio/[org]/[profile]/topics/topics-form.tsx", 'name="intent" value="update-topics"'] },
   { page: "studio/[org]/[profile]/people/page.tsx", why: "the roster", proof: ["studio/[org]/[profile]/people/page.tsx", 'name="intent" value="maintainers"'] },
   { page: "studio/[org]/[profile]/people/page.tsx", why: "role openings", proof: ["studio/[org]/[profile]/people/page.tsx", 'name="intent" value="opening-save"'] },
   { page: "studio/[org]/[profile]/launches/page.tsx", why: "scheduling a launch", proof: ["studio/[org]/[profile]/launches/page.tsx", 'name="intent" value="schedule"'] },

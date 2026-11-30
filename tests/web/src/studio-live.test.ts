@@ -72,7 +72,15 @@ const PAGES = STUDIO_FILES.filter((f) => f.endsWith("page.tsx"));
 /** The pages, plus the two files the editor's cards and rows live in
  *  (openproduct redesign): a Remove under an image and the lock on a thread
  *  are drawn once there and rendered by the overview and the step alike. */
-const FORM_FILES = [...PAGES, "[org]/[profile]/sections.tsx", "[org]/[profile]/editor.tsx"];
+// The single page (2026-11-30) draws the Details and Topics forms in place,
+// so they live in their own files beside their step pages.
+const FORM_FILES = [
+  ...PAGES,
+  "[org]/[profile]/sections.tsx",
+  "[org]/[profile]/editor.tsx",
+  "[org]/[profile]/details/details-form.tsx",
+  "[org]/[profile]/topics/topics-form.tsx",
+];
 
 describe("one decision, two transports", () => {
   it("finds every studio act route — six of them, and the census is the point", () => {
@@ -301,10 +309,10 @@ describe("the forms did not change", () => {
     }
     expect(stays.sort()).toEqual(
       [
-        "[org]/[profile]/details/page.tsx",
+        "[org]/[profile]/details/details-form.tsx",
         "[org]/[profile]/people/page.tsx",
         "[org]/[profile]/people/page.tsx",
-        "[org]/[profile]/topics/page.tsx",
+        "[org]/[profile]/topics/topics-form.tsx",
       ].sort(),
     );
   });

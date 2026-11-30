@@ -37,7 +37,8 @@ export function StepStrip({ org, profileId }: { org: string; profileId: string }
   const tabs = [
     {
       key: "overview",
-      label: "Settings",
+      // The listing's single page: everything it says, edited where it reads.
+      label: "Listing",
       href: listingSettingsPath(org, profileId),
       current: segment === LISTING_SETTINGS_SEGMENT,
     },

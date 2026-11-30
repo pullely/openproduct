@@ -59,7 +59,11 @@ import { CompletenessPanel } from "../completeness-panel";
 import { EditorColumns, stepHrefs } from "../editor";
 import { ImportPanel } from "../import-panel";
 import { loadListing, readMedia } from "../listing-shell";
-import { AboutCard, DiscussionsCard, LaunchesCard, MediaCard, PeopleCard } from "../sections";
+import { DetailsForm } from "../details/details-form";
+import { InPlace } from "../in-place";
+import { MediaIsland } from "../media/media-island";
+import { AboutCard, DiscussionsCard, LaunchesCard, MediaCard, PeopleCard, TopicsCard } from "../sections";
+import { TopicsForm } from "../topics/topics-form";
 
 export const dynamic = "force-dynamic";
 
@@ -220,14 +224,45 @@ export default async function StudioListingOverviewPage(props: {
           </>
         }
       >
-        <AboutCard profile={profile} hrefs={hrefs} />
-        <MediaCard
-          media={mediaRead.kind === "ok" ? mediaRead.data.media : []}
-          unreadable={mediaRead.kind !== "ok"}
-          apiBase={publicApiBase()}
-          action={action}
-          hrefs={hrefs}
+        {/* THE SINGLE PAGE (owner request, 2026-11-30). Each card reads as
+            the public page does and opens its own form in place; the hero's
+            pencil, "Add a category" and the checklist's rows open the same
+            cards. With no script every pencil is still a link to its step. */}
+        <InPlace
+          id="about"
+          read={<AboutCard profile={profile} hrefs={hrefs} />}
+          editor={
+            <AboutCard
+              profile={profile}
+              hrefs={hrefs}
+              editing={
+                <DetailsForm profile={profile} tagline={imported[1]!.value} action={action} cancelHref={here} />
+              }
+            />
+          }
         />
+        <InPlace
+          id="topics"
+          read={<TopicsCard profile={profile} hrefs={hrefs} />}
+          editor={
+            <TopicsCard
+              profile={profile}
+              hrefs={hrefs}
+              editing={<TopicsForm profile={profile} action={action} cancelHref={here} />}
+            />
+          }
+        />
+        {/* The media manager IS the card here: drop or choose images, say
+            what each shows, reorder, remove — all in place (OSD6's island). */}
+        <MediaIsland media={mediaRead.kind === "ok" ? mediaRead.data.media : []} action={action} apiBase={publicApiBase()}>
+          <MediaCard
+            media={mediaRead.kind === "ok" ? mediaRead.data.media : []}
+            unreadable={mediaRead.kind !== "ok"}
+            apiBase={publicApiBase()}
+            action={action}
+            hrefs={hrefs}
+          />
+        </MediaIsland>
         <PeopleCard profile={profile} hrefs={hrefs} />
         <LaunchesCard
           read={launchesRead.kind === "ok" ? launchesRead.data : null}

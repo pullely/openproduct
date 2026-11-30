@@ -192,7 +192,12 @@ export const LISTING_STEPS: readonly ListingStep[] = [
  * Its page stays at `/launches` for anyone holding the link (OSD7's address
  * rule), and it stays in `LISTING_STEPS` so that page still knows its name.
  */
-export const STRIP_STEPS: readonly ListingStep[] = LISTING_STEPS.filter((step) => step.id !== "schedule");
+// THE SINGLE PAGE (owner request, 2026-11-30): Details, Media and Category
+// and stack are edited in place on the listing's own page now, so they left
+// the strip as Launches did. Their pages stay addressable — every pencil is
+// still a link to one without script — and they stay in `LISTING_STEPS`.
+const ON_THE_LISTING_PAGE: readonly string[] = ["details", "media", "topics", "schedule"];
+export const STRIP_STEPS: readonly ListingStep[] = LISTING_STEPS.filter((step) => !ON_THE_LISTING_PAGE.includes(step.id));
 
 /** The listing's own base address — the overview, and the strip's home. */
 export function listingBasePath(org: string, profile: string): string {

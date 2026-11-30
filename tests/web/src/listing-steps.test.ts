@@ -92,7 +92,9 @@ describe("each step is addressable", () => {
     expect(strip).toContain("step.segment === segment");
     // The strip's home is the settings page (OPR-3): it is a segment like
     // the steps, so it is "current" by the same rule and not by `null`.
-    expect(strip).toMatch(/label: "Settings",\s*href: listingSettingsPath\(org, profileId\),\s*current: segment === LISTING_SETTINGS_SEGMENT,/);
+    // Labelled "Listing" since the single page (2026-11-30): it is where the
+    // listing is edited, in place.
+    expect(strip).toMatch(/label: "Listing",\s*href: listingSettingsPath\(org, profileId\),\s*current: segment === LISTING_SETTINGS_SEGMENT,/);
     expect(strip).toContain('"aria-current": "page"');
   });
 
@@ -138,8 +140,9 @@ describe("a step's save cannot clear another step's fields", () => {
   });
 
   it("posts each step's own intent from each step's own form", () => {
-    expect(code(STEP_PAGES.details)).toContain('value="update-details"');
-    expect(code(STEP_PAGES.topics)).toContain('value="update-topics"');
+    // The forms live beside their pages (the single page draws them in place).
+    expect(code(STEP_PAGES.details.replace("page.tsx", "details-form.tsx"))).toContain('value="update-details"');
+    expect(code(STEP_PAGES.topics.replace("page.tsx", "topics-form.tsx"))).toContain('value="update-topics"');
     expect(code(STEP_PAGES.people)).toContain('value="maintainers"');
   });
 });
@@ -168,7 +171,10 @@ describe("a save comes back to the step that made it", () => {
     for (const [id, page] of Object.entries(STEP_PAGES)) {
       if (id === "schedule") continue; // its own actions route, its own address
       const step = LISTING_STEPS.find((s) => s.id === id)!;
-      expect([id, code(page).includes(`name="from" value="${step.segment}"`)]).toEqual([id, true]);
+      // A page draws its form inline, or hands the extracted form its name.
+      const src = code(page);
+      const names = src.includes(`name="from" value="${step.segment}"`) || src.includes(`from="${step.segment}"`);
+      expect([id, names]).toEqual([id, true]);
     }
   });
 });

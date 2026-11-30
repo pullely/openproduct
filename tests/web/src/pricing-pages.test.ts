@@ -74,7 +74,7 @@ describe("the chip on a listing", () => {
 
 describe("the studio", () => {
   it("offers pricing as the third select, from the same vocabulary, and the action carries it", () => {
-    const form = code("studio/[org]/[profile]/topics/page.tsx");
+    const form = code("studio/[org]/[profile]/topics/topics-form.tsx");
     expect(form).toContain('["pricing", "Pricing"]');
     expect(form).toContain("defaultValue={profile[facetId] ?? \"\"}");
     const route = code("studio/[org]/[profile]/actions/route.ts");

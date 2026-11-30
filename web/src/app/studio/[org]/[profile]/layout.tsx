@@ -18,11 +18,14 @@
 
 import type { ReactNode } from "react";
 
-import { listingSettingsPath, logoOf, thumbnailOf } from "@openproduct/contracts";
+import { heroOf, listingSettingsPath, logoOf, thumbnailOf } from "@openproduct/contracts";
+
+import { imageSourceOf } from "../../../[slug]/media";
 
 import { publicApiBase } from "../../../public-api";
 import { EditorHead, ListingHero, stepHrefs } from "./editor";
 import { loadListing, readMedia, StepStrip } from "./listing-shell";
+import { CoverControl } from "./cover-control";
 import { LogoControl } from "./logo-control";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +52,9 @@ export default async function ListingLayout(props: {
   const logoRow = logoOf(media);
   const thumb = thumbnailOf(media);
   const logo = logoRow && thumb ? { ...thumb, id: logoRow.value.id } : null;
+  // The single page (2026-11-30): the hero image is the band behind the head.
+  const heroRow = heroOf(media);
+  const cover = heroRow ? imageSourceOf(heroRow.value, publicApiBase(), "1180px").src : null;
 
   return (
     <main className={EDITOR_MAIN}>
@@ -65,6 +71,8 @@ export default async function ListingLayout(props: {
           hrefs={hrefs}
           action={action}
           strip={<StepStrip org={org} profileId={profileId} />}
+          cover={cover}
+          coverControl={<CoverControl href={`${hrefs.overview}#media`} hasCover={cover !== null} />}
           tile={
             <LogoControl
               slug={profile.slug}

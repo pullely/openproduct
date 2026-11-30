@@ -146,10 +146,17 @@ export function ListingHero({
   action,
   strip,
   tile,
+  cover,
+  coverControl,
 }: {
   profile: MaintainerProfile;
   hrefs: StepHrefs;
   action: string;
+  /** The hero image's address, drawn as the band behind the head (the
+   *  single page, 2026-11-30); the slug's generated colour when there is none. */
+  cover?: string | null;
+  /** "Change background", on the band. */
+  coverControl?: ReactNode;
   /** The logo control (openproduct-studio OSD4) — or, where there is none,
    *  the monogram. */
   tile?: ReactNode;
@@ -165,7 +172,14 @@ export function ListingHero({
 
   return (
     <section aria-label="Listing" className={`-mt-3 ${TILE}`}>
-      <div aria-hidden="true" className="h-[96px] rounded-t-[16px]" style={{ background: coverOf(profile.slug) }} />
+      <div className="relative">
+        <div
+          aria-hidden="true"
+          className={`${cover ? "h-[160px] max-sm:h-[120px]" : "h-[96px]"} rounded-t-[16px] bg-cover bg-center`}
+          style={cover ? { backgroundImage: `url("${cover}")` } : { background: coverOf(profile.slug) }}
+        />
+        {coverControl ? <div className="absolute right-3 top-3">{coverControl}</div> : null}
+      </div>
       <div className="-mt-9 flex flex-wrap items-start gap-5 px-6 max-sm:px-4">
         {tile ?? (
           <LogoTile
@@ -197,6 +211,7 @@ export function ListingHero({
                   // LR9 — the gap that keeps a listing off the products list
                   // is one click from its fix, in the words the field uses.
                   <AppLink
+                    data-inplace="topics"
                     href={hrefs.topics}
                     className="font-medium text-warning-strong underline underline-offset-[3px] hover:text-foreground"
                   >
@@ -244,7 +259,7 @@ export function ListingHero({
                 ))}
               </div>
             </div>
-            <Pencil href={hrefs.details} label="Edit intro" />
+            <Pencil href={hrefs.details} label="Edit intro" inplace="about" />
           </div>
         </div>
       </div>
@@ -286,6 +301,7 @@ export function ListingHero({
         <AppLink
           prefetch="auto"
           href={hrefs.topics}
+          data-inplace="topics"
           className="tap inline-flex h-[28px] items-center gap-[5px] rounded-full border border-dashed border-border-strong pl-2 pr-2.5 text-[13px] font-medium text-muted-foreground no-underline hover:border-faint hover:text-foreground"
         >
           <Glyph d={GLYPH_PLUS} />
@@ -364,11 +380,12 @@ export function CardSubhead({ children }: { children: ReactNode }) {
 }
 
 /** The pencil: a 32px ghost button that is a link to the step editing this card. */
-export function Pencil({ href, label }: { href: string; label: string }) {
+export function Pencil({ href, label, inplace }: { href: string; label: string; inplace?: string }) {
   return (
     <AppLink
       prefetch="auto"
       href={href}
+      {...(inplace ? { "data-inplace": inplace } : {})}
       aria-label={label}
       title={label}
       className="tap inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground no-underline hover:bg-accent hover:text-foreground"
@@ -384,15 +401,19 @@ export function DashedAdd({
   href,
   children,
   className = "",
+  inplace,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
+  /** Open this card in place on the single page (`in-place.tsx`). */
+  inplace?: string;
 }) {
   return (
     <AppLink
       prefetch="auto"
       href={href}
+      {...(inplace ? { "data-inplace": inplace } : {})}
       className={`tap flex w-full items-center gap-2.5 px-3.5 py-3 text-left text-[15px] text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground ${INSET} ${className}`}
     >
       <Glyph d={GLYPH_PLUS} />
@@ -404,7 +425,9 @@ export function DashedAdd({
 /** The quiet "Cancel" beside a step's save: back to the overview. */
 export function CancelLink({ href }: { href: string }) {
   return (
-    <AppLink prefetch="auto" href={href} className={`${BTN_GHOST} no-underline`}>
+    // On the single page it closes the card it is in (`in-place.tsx`); on a
+    // step's own page, and without script, it is the way back.
+    <AppLink prefetch="auto" href={href} data-inplace-cancel="" className={`${BTN_GHOST} no-underline`}>
       Cancel
     </AppLink>
   );
