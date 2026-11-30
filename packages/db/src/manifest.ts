@@ -602,5 +602,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: agent_upload_tickets, one-time ten-minute tickets by hash naming the listing, kind, alt text and byte length of an image an agent will PUT, consumed by the one statement that reads them (openproduct-mcp MC4)",
     },
+    {
+      id: "2320_openproduct_ladder_decides_indexing",
+      context: "openproduct",
+      path: "2320_openproduct_ladder_decides_indexing/up.sql",
+      checksum:
+        "5d09363d25941766188038671f30a004ee9881bd271c5728f05c9cd180407819",
+      description:
+        "openproduct: drops profiles_indexable_requires_review, which refused the trust ladder's own decision that an established maker's unreviewed listing publishes indexed (TS1); the ladder writes indexable at publish",
+    },
   ],
 };
