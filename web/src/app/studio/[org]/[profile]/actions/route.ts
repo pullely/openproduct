@@ -13,6 +13,7 @@ import {
   LISTING_SETTINGS_SEGMENT,
   listingStepOf,
   normaliseInstallLine,
+  productLinksFromText,
   type AuthoredMediaKind,
   type MaintainerEntry,
 } from "@openproduct/contracts";
@@ -101,6 +102,11 @@ export async function POST(
         installLine,
         repoUrl: textOrNull(form?.get("repoUrl")),
         liveUrl: textOrNull(form?.get("liveUrl")),
+        // Since the product page stopped editing (2026-11-30): its "try it"
+        // address and its links. Only when the form sent them, so an older
+        // form cannot clear them.
+        ...(form?.has("tryUrl") ? { tryUrl: textOrNull(form.get("tryUrl")) } : {}),
+        ...(form?.has("links") ? { links: productLinksFromText(text(form.get("links"))) } : {}),
       });
       if (result.kind === "ok") return back("?notice=saved");
       if (result.kind === "refused" && result.status === 409) return back("?error=slug_taken");

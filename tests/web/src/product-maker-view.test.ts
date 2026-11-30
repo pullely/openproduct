@@ -44,9 +44,7 @@ import {
   PROFILE_FORM_FIELDS,
   SEAT_REQUEST_ACTION,
   TAGLINE_LIMIT,
-  VIEW_MODES,
-  VIEW_MODE_LABELS,
-  VIEW_SWITCH_LABEL,
+  STUDIO_LINK_LABEL,
   VIEW_SWITCH_SLOT_ID,
   canSaveDetails,
   continuePostPath,
@@ -75,8 +73,6 @@ import {
   seatFormPath,
   seatValuesOf,
   taglineCount,
-  viewModeKey,
-  viewModeOf,
 } from "@openproduct-web/app/[slug]/maker/model";
 import { consoleWorkspaceViewUrl } from "@openproduct-web/app/[slug]/workspace-view";
 import { MILESTONE_INTENTS } from "@openproduct-web/app/posts/crew-forms";
@@ -263,10 +259,12 @@ describe("no maker element is in any server render", () => {
     expect(read(`${MAKER_DIR}/use-maker.ts`).startsWith('"use client";')).toBe(true);
     expect(gate).toContain("const crew = useCrewOf(slug);");
     expect(gate).toContain("const managing = isManaging(crew, mode);");
-    // Nothing touches the browser's storage until the overlay has said
-    // "crew": the server and everybody else get the visitor's answer.
-    // A Member has no switch (SC-3): always Manage for them, too.
-    expect(gate).toContain('const mode: ViewMode = crew === null || !crewRoleWrites(crew.role) ? "manage" : storedMode(slug);');
+    // ONE EDITING PLACE (2026-11-30): the maker's controls draw only inside
+    // the studio's `MakerStudio`; on the product page the mode is always the
+    // visitor's, whoever is looking, and nothing reads the browser's storage.
+    expect(gate).toContain("const inStudio = React.useContext(MakerStudioContext);");
+    expect(gate).toContain('const mode: ViewMode = inStudio ? "manage" : "visitor";');
+    expect(gate).not.toContain("sessionStorage");
     for (const file of COMPONENTS) {
       expect([file, code(`${MAKER_DIR}/${file}`).includes("useCrewOf(")]).toEqual([file, false]);
     }
@@ -279,8 +277,8 @@ describe("no maker element is in any server render", () => {
 
   it("draws each maker element only when managing — and nothing otherwise", () => {
     const gates: Record<string, string[]> = {
-      // SC-3 — the switch is for the crew who write: a Member has none.
-      "view-switch.tsx": ["if (!writes || slot === null) return null;"],
+      // SC-3 — the Studio link is for the crew who write: a Member has none.
+      "view-switch.tsx": ["if (!writes || crew === null || slot === null) return null;"],
       // The roles card: the whole crew, on Manage; Edit crew a Lead's.
       "crew-roles.tsx": ["if (!visible || list === null) return null;", "{leads ? ("],
       "crew-dialog.tsx": ["if (!leads) return null;"],
@@ -408,63 +406,41 @@ describe("no maker element is in any server render", () => {
   });
 });
 
-describe("the Manage / Visitor switch", () => {
-  it("is two views, Manage first, and Manage is the crew's default", () => {
-    expect([...VIEW_MODES]).toEqual(["manage", "visitor"]);
-    expect(VIEW_MODE_LABELS).toEqual({ manage: "Manage", visitor: "Visitor" });
-    expect(VIEW_SWITCH_LABEL).toBe("View this page as");
-    expect(viewModeOf(null)).toBe("manage");
-    expect(viewModeOf("")).toBe("manage");
-    expect(viewModeOf("anything")).toBe("manage");
-    expect(viewModeOf("visitor")).toBe("visitor");
-  });
-
-  it("hides every maker element on Visitor: managing needs the crew AND Manage", () => {
+describe("the product page is not an editor: its header links to the studio", () => {
+  it("draws nothing for managing on the product page; only the studio's frame turns it on", () => {
     expect(isManaging(CREW, "manage")).toBe(true);
     expect(isManaging(CREW, "visitor")).toBe(false);
-    // Not on the crew: no view shows anything, whatever was stored.
     expect(isManaging(null, "manage")).toBe(false);
-    expect(isManaging(null, "visitor")).toBe(false);
-  });
-
-  it("remembers the choice per product, for the session", () => {
-    expect(viewModeKey("ackstack")).toBe("openproduct.view.ackstack");
-    expect(viewModeKey("beacon24")).not.toBe(viewModeKey("ackstack"));
     const gate = code(`${MAKER_DIR}/use-maker.ts`);
-    expect(gate).toContain("window.sessionStorage.getItem(viewModeKey(slug))");
-    expect(gate).toContain("window.sessionStorage.setItem(viewModeKey(slug), mode);");
-    expect(gate).not.toContain("localStorage");
-    // Leaving Manage closes the edit form: Visitor is the public page.
-    // …and the seat form with it.
-    expect(gate).toMatch(/if \(mode === "visitor"\) \{\s*editing\.delete\(slug\);\s*seatForms\.delete\(slug\);\s*\}/);
+    expect(gate).toContain("export function MakerStudio(");
+    // The studio's single page hosts the controls the product page had.
+    const tools = code("studio/[org]/[profile]/product-tools.tsx");
+    expect(tools).toContain("<MakerStudio>");
+    expect(tools).toContain("<StageRow");
+    expect(tools).toContain("<NewPostRow");
+    expect(tools).toContain("<MilestonesManager");
+    expect(code("studio/[org]/[profile]/settings/page.tsx")).toContain("<ProductTools profile={profile} />");
   });
 
-  it("is drawn into the header's one named slot, first on the bar's right, by the crew's browser", () => {
+  it("puts one Studio link in the header's slot, for the crew who write", () => {
     const panel = code("shell/top-panel.tsx");
     expect(VIEW_SWITCH_SLOT_ID).toBe("page-view-switch");
-    // The slot is empty and takes no room for everybody else.
     expect(panel).toContain(`<div id="${VIEW_SWITCH_SLOT_ID}" data-header-slot="view-switch" className="contents" />`);
-    // LR5: the search is the bar's centre, so the slot leads the right-hand
-    // group, before the theme control.
     expect(panel.indexOf(`id="${VIEW_SWITCH_SLOT_ID}"`)).toBeGreaterThan(panel.indexOf("<HeaderSearch />"));
     expect(panel.indexOf(`id="${VIEW_SWITCH_SLOT_ID}"`)).toBeLessThan(panel.indexOf("<ThemeButton />"));
-    // The header knows nothing about crews or products.
     expect(panel).not.toMatch(/useCrewOf|useMaker|ViewSwitch|\[slug\]/);
+    expect(STUDIO_LINK_LABEL).toBe("Studio");
     const view = code(`${MAKER_DIR}/view-switch.tsx`);
     expect(view).toContain("setSlot(document.getElementById(VIEW_SWITCH_SLOT_ID));");
     expect(view).toContain("return createPortal(");
-    expect(view).toContain("onClick={() => setViewMode(slug, option)}");
-    expect(view).toContain("aria-pressed={on}");
-  });
-
-  it("is a segmented control on desktop and two 44px icon buttons on a phone", () => {
-    const view = code(`${MAKER_DIR}/view-switch.tsx`);
+    expect(view).toContain("href={settingsHref(crew)}");
+    // No second mode to choose: no pressed state, no stored choice.
+    expect(view).not.toContain("aria-pressed");
+    expect(view).not.toContain("setViewMode");
+    // A word on desktop, a 44px pencil on a phone, and a name either way.
     expect(view).toContain("h-[34px]");
     expect(view).toContain("max-sm:h-[44px] max-sm:w-[44px]");
-    // The word on desktop, the glyph (a pencil, an eye) on a phone — and a
-    // name either way.
-    expect(view).toContain('<span className="max-sm:hidden">{VIEW_MODE_LABELS[option]}</span>');
-    expect(view).toContain('className="sm:hidden"');
+    expect(view).toContain('<span className="max-sm:hidden">{STUDIO_LINK_LABEL}</span>');
     expect(view).toContain("aria-label={");
   });
 });
