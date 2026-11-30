@@ -570,6 +570,13 @@ const BUDGETS = {
  *   /people/ada                                          doc   18_094 →   18_208  (measured 18,108)
  *   /submit                                              doc    9_395 →    9_606  (measured 9,506)
  */
+  /* ─── 2026-11-30: THE STUDIO'S SINGLE PAGE ───
+ *
+ * The studio's in-place editor ships in a chunk `/submit` shares. Measured
+ * in CI (run on e46d0cb6); the limit moves to the measurement plus 100 bytes.
+ *
+ *   /submit                                              js   179_499 →  179_907  (measured 179,807)
+ */
   /* ─── LR7, 2026-11-23 (openproduct-left-rail): THE CREW'S LINKS ───
  *
  * The product page's script carries the links prop through the pitch to Edit details. Measured in CI (run 45129215088); each limit
@@ -801,7 +808,7 @@ const BUDGETS = {
   // rendered from what somebody is typing. A read appearing here would mean
   // this page had started asking the server about a draft — which is the one
   // thing IN0's design is built to prevent.
-  "/submit": { js: 179_499, doc: 9_606, cls: 0.02, lcp: 2000, reads: 0 },
+  "/submit": { js: 179_907, doc: 9_606, cls: 0.02, lcp: 2000, reads: 0 },
 };
 
 /**

@@ -122,12 +122,15 @@ const quiet = (page, still = 250, cap = 8000) =>
 // OB6 (#1873) took Launches out of the strip — its page stays, below — and
 // renamed People to "People and roles", and this list said otherwise until a
 // full verify ran the lane (sourceplane/orun-cloud#1882).
-const STEPS = [
-  { id: "details", segment: "details", label: "Details" },
-  // MD2 — the step that used to be a span with a title.
-  { id: "media", segment: "media", label: "Media" },
-  { id: "topics", segment: "topics", label: "Category and stack" },
-  { id: "people", segment: "people", label: "People and roles" },
+const STEPS = [{ id: "people", segment: "people", label: "People and roles" }];
+
+// THE SINGLE PAGE (2026-11-30): Details, Media and Category and stack are
+// edited in place on the listing's page, so they left the strip as Launches
+// did. Their pages stay, for links and for a browser with no script.
+const OFF_STRIP = [
+  { id: "details", segment: "details" },
+  { id: "media", segment: "media" },
+  { id: "topics", segment: "topics" },
 ];
 
 /**
@@ -230,9 +233,9 @@ export async function runStudio(base) {
     // that address forwards to Talk on the product's own page, and an entry
     // that left the editor would not be one of its steps.
     check(
-      "the strip links every step — the media step has a page since MD2 — after Settings, and nothing after them",
+      "the strip links the listing's page, then every step, and nothing after them",
       stripLinks.length === STEPS.length + 1 &&
-        stripText[0] === "Settings" &&
+        stripText[0] === "Listing" &&
         /\/settings$/.test(stripLinks[0]?.href ?? "") &&
         STEPS.every((step, i) => stripText[i + 1] === step.label) &&
         !stripLinks.some((link) => /\/discussions$/.test(link.href ?? "")),
@@ -256,6 +259,16 @@ export async function runStudio(base) {
         `/${step.segment} is its own address and knows which step it is`,
         res?.status() === 200 && current?.trim() === step.label,
         `status ${res?.status()} current ${JSON.stringify(current?.trim())}`,
+      );
+    }
+    // The single page — the steps it absorbed keep their pages, outside the strip.
+    for (const step of OFF_STRIP) {
+      const res = await page.goto(`${listing}/${step.segment}`, { waitUntil: "networkidle" });
+      const current = await page.locator('nav[aria-label="Listing steps"] [aria-current="page"]').count();
+      check(
+        `/${step.segment} keeps its page, outside the strip (the single page)`,
+        res?.status() === 200 && current === 0,
+        `status ${res?.status()} ${current} step(s) marked current`,
       );
     }
     // OB6 — LAUNCHES LEFT THE STRIP AND KEPT ITS PAGE. Still an address, with
