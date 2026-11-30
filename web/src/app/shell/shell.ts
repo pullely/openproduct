@@ -90,7 +90,9 @@ export type RailIcon =
   | "docs"
   | "posting"
   | "checks"
-  | "transparency";
+  | "transparency"
+  | "settings"
+  | "agents";
 
 /** A folding group of the rail. */
 export interface RailGroup {
@@ -144,6 +146,19 @@ export const RAIL_GROUPS: readonly RailGroup[] = [
     links: [
       { id: "mine", label: "Your products", href: "/me", icon: "mine" },
       { id: "build", label: "Open a build", href: "/submit", icon: "build" },
+    ],
+  },
+  // The account's own controls, for a signed-in visitor only (owner request,
+  // 2026-11-30): Settings, and Agents & MCP — where an agent is connected to
+  // openproduct over MCP and where it is revoked. Same two addresses as the
+  // account menu's Account section (`ACCOUNT_SETTINGS_ITEMS`).
+  {
+    id: "account",
+    title: "Account",
+    signedIn: true,
+    links: [
+      { id: "settings", label: "Settings", href: "/me/settings", icon: "settings" },
+      { id: "agents", label: "Agents & MCP", href: "/me/settings/agents", icon: "agents" },
     ],
   },
   {
@@ -365,10 +380,30 @@ export const ACCOUNT_MENU_ITEMS: readonly AccountMenuItem[] = [
   // question — what is mine on this surface. OPR1 moved its address to
   // `/activity` (the old one redirects) and the header's bell goes there too.
   { id: "notifications", label: "Notifications", href: ACTIVITY_PATH, countKey: "unread" },
-  // LC5 — the digest's standing is a switch on the settings page, in its
-  // Notifications card; the menu only points at it. No count: a subscription
-  // is not a number.
-  { id: "digest", label: "Weekly digest", href: "/me/settings#notifications" },
+] as const;
+
+/** A row of the account menu's Account section. */
+export interface AccountSettingsItem {
+  readonly id: string;
+  readonly label: string;
+  readonly href: string;
+  readonly icon: "settings" | "agents" | "digest";
+}
+
+/**
+ * The account menu's Account section (owner request, 2026-11-30): the
+ * settings, in a section of their own under the person rather than reached
+ * through the profile. Nothing here is counted: these are controls, not
+ * things held.
+ *
+ * LC5 — the digest's standing is a switch on the settings page, in its
+ * Notifications card; the menu only points at it. It moved here from "You"
+ * because it is a setting.
+ */
+export const ACCOUNT_SETTINGS_ITEMS: readonly AccountSettingsItem[] = [
+  { id: "settings", label: "Settings", href: "/me/settings", icon: "settings" },
+  { id: "agents", label: "Agents & MCP", href: "/me/settings/agents", icon: "agents" },
+  { id: "digest", label: "Weekly digest", href: "/me/settings#notifications", icon: "digest" },
 ] as const;
 
 /** The sign-in door's address. The header reads it too: on the door it

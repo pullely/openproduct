@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   ACCOUNT_MENU_ITEMS,
+  ACCOUNT_SETTINGS_ITEMS,
   SIGN_IN_PATH,
   ACTIVITY_PATH,
   COUNT_PLACEHOLDER,
@@ -209,15 +210,20 @@ describe("the left rail lists the whole site", () => {
     ]);
   });
 
-  it("folds the rest into four groups, in the design's order", () => {
+  it("folds the rest into five groups, in the design's order", () => {
     expect(RAIL_GROUPS.map((group) => [group.title, group.links.map((link) => link.label)])).toEqual([
       ["Your products", ["Your products", "Open a build"]],
+      // Owner request, 2026-11-30: the account's controls, Agents & MCP among them.
+      ["Account", ["Settings", "Agents & MCP"]],
       ["Topics", ["All topics"]],
       ["Explore", ["People", "Stacks", "Pricing", "Collections", "Weekly digest", "RSS"]],
       ["Resources", ["Docs", "How posting works", "What runs automatically", "Transparency"]],
     ]);
-    // Only the first is for a signed-in visitor; it is hidden, not left out.
-    expect(RAIL_GROUPS.map((group) => group.signedIn === true)).toEqual([true, false, false, false]);
+    // Only the first two are for a signed-in visitor; hidden, not left out.
+    expect(RAIL_GROUPS.map((group) => group.signedIn === true)).toEqual([true, true, false, false, false]);
+    // The rail's Account rows go where the account menu's do.
+    const account = RAIL_GROUPS.find((group) => group.id === "account")!;
+    expect(account.links.map((link) => link.href)).toEqual(["/me/settings", "/me/settings/agents"]);
   });
 
   it("names every row once, and every address is a route that exists", () => {
@@ -383,11 +389,16 @@ describe("the account menu", () => {
       // (what is mine on this surface). Its address is `/activity` since
       // OPR1, the same one the header's bell goes to.
       "/activity",
-      // The digest switch is in the settings page's Notifications card.
-      "/me/settings#notifications",
     ]);
-    // A subscription is not a number: the digest row carries no count.
-    expect(ACCOUNT_MENU_ITEMS.find((i) => i.id === "digest")?.countKey).toBeUndefined();
+    // The settings are a section of their own (owner request, 2026-11-30):
+    // Settings, Agents & MCP, and the digest switch in the settings page's
+    // Notifications card. Controls, not holdings, so nothing is counted.
+    expect(ACCOUNT_SETTINGS_ITEMS.map((i) => [i.label, i.href])).toEqual([
+      ["Settings", "/me/settings"],
+      ["Agents & MCP", "/me/settings/agents"],
+      ["Weekly digest", "/me/settings#notifications"],
+    ]);
+    for (const item of ACCOUNT_SETTINGS_ITEMS) expect([item.href, served(item.href.replace(/#.*$/, ""))]).toEqual([item.href, true]);
     // The inbox's IS one, and it is the only count here that means "waiting
     // for you" rather than "held by you".
     expect(ACCOUNT_MENU_ITEMS.find((i) => i.id === "notifications")?.countKey).toBe("unread");
@@ -454,6 +465,8 @@ describe("the account menu", () => {
     for (const piece of [
       'label="Profile"',
       'label="You"',
+      'label="Account"',
+      "ACCOUNT_SETTINGS_ITEMS.map",
       "Your profile",
       "Public page",
       "ACCOUNT_MENU_ITEMS.map",
