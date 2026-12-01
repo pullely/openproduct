@@ -485,6 +485,11 @@ function profileOf(
     language: profile.repoLanguage,
     lastCommitAt: profile.repoPushedAt,
     openIssues: profile.repoOpenIssues,
+    repoHealth: {
+      readme: profile.repoHasReadme,
+      tests: profile.repoHasTests,
+      builds: profile.repoBuildsPassing,
+    },
     publishedAt: profile.publishedAt,
     // TS1 — decided at publish, raised by a review. Read, never recomputed.
     indexable: profile.indexable,

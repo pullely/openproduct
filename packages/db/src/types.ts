@@ -108,6 +108,10 @@ export interface ProfileRecord {
   repoPushedAt: string | null;
   /** `null` is "not observed"; `0` is a repository with none open. */
   repoOpenIssues: number | null;
+  /** Repo health (2026-12-01): observed yes/no, `null` for "not read". */
+  repoHasReadme: boolean | null;
+  repoHasTests: boolean | null;
+  repoBuildsPassing: boolean | null;
   reviewedAt: string | null;
   reviewedBy: string | null;
   publishedAt: string | null;
@@ -440,6 +444,9 @@ export interface ProfileCardRecord {
   lastCommitAt: string | null;
   openIssues: number | null;
   observedAt: string | null;
+  /** Repo health's three read facts (2026-12-01); `null` is "not read".
+   *  Optional so a fixture written before them still type-checks. */
+  repoHealth?: { readme: boolean | null; tests: boolean | null; builds: boolean | null };
   roleOpeningCount: number;
   /** DS1 — the AUTHORED commitment lines of the open roles, verbatim. The
    *  contract folds them to `openings` facet values; what it does not
@@ -644,6 +651,13 @@ export interface RepoObservation {
   repoLanguage?: string | null;
   repoPushedAt?: string | null;
   repoOpenIssues?: number | null;
+  /** Repo health (2026-12-01) — a README at the root, tests in the tree, the
+   *  head's check runs passing. GitHub answers all three for a public
+   *  repository without a token, so the "cannot see CI" note above no longer
+   *  holds for builds. */
+  repoHasReadme?: boolean | null;
+  repoHasTests?: boolean | null;
+  repoBuildsPassing?: boolean | null;
 }
 
 export interface UpsertRoleOpeningInput {

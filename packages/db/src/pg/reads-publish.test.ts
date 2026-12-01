@@ -61,6 +61,26 @@ describe("openproduct repository — the public reads cannot see private rows", 
   });
 });
 
+describe("openproduct repository — repo health (2026-12-01)", () => {
+  it("records the three read facts and reads them back; an omitted one is not read", async () => {
+    await seedDraft();
+    const read = await repo.recordRepoObservation(PROFILE, {
+      repoVisibility: "public",
+      repoLicence: "MIT",
+      observedAt: NOW,
+      repoHasReadme: true,
+      repoHasTests: false,
+      repoBuildsPassing: null,
+    });
+    expect([read!.repoHasReadme, read!.repoHasTests, read!.repoBuildsPassing]).toEqual([true, false, null]);
+    const mine = await repo.getProfileForOrg(ORG, PROFILE);
+    expect([mine!.repoHasReadme, mine!.repoHasTests, mine!.repoBuildsPassing]).toEqual([true, false, null]);
+    // Written, never coalesced: a later read that could not answer clears.
+    const later = await repo.recordRepoObservation(PROFILE, { repoVisibility: "public", repoLicence: "MIT", observedAt: NOW });
+    expect([later!.repoHasReadme, later!.repoHasTests, later!.repoBuildsPassing]).toEqual([null, null, null]);
+  });
+});
+
 describe("openproduct repository — the publish gates", () => {
   it("refuses to publish an unreviewed profile, even with a public repo", async () => {
     await seedDraft();

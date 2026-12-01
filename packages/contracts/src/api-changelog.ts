@@ -85,6 +85,13 @@ const added = (shape: ApiShape, milestone: string, key: string, sentence: string
  */
 export const API_CHANGELOG: readonly ApiRelease[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-01",
+    entries: [
+      added("card", "RH1", "repoHealth", "Three yes/no facts read from the repository with the rest of the observed row: a README at the default branch's root, tests in its tree, and its head's check runs passing; each null when the read could not answer."),
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-11-23",
     entries: [

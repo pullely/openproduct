@@ -50,6 +50,9 @@ export function readRepoObservation(
     const n = Math.trunc(value);
     return n >= 0 && n <= 1_000_000 ? n : null;
   };
+  // Repo health (2026-12-01): a yes/no GitHub answered, or null for "not
+  // read". Only `true`/`false` count — anything else is not an answer.
+  const observedFlag = (value: unknown): boolean | null => (open && typeof value === "boolean" ? value : null);
   const observedTopics =
     open && Array.isArray(body.topics)
       ? body.topics
@@ -74,6 +77,9 @@ export function readRepoObservation(
       repoLanguage: observedText(body.language, 64),
       repoPushedAt: observedInstant(body.pushedAt),
       repoOpenIssues: observedCount(body.openIssues),
+      repoHasReadme: observedFlag(body.hasReadme),
+      repoHasTests: observedFlag(body.hasTests),
+      repoBuildsPassing: observedFlag(body.buildsPassing),
     },
   };
 }

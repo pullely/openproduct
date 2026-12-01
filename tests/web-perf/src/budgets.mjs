@@ -719,7 +719,10 @@ const BUDGETS = {
   // ~2.8% this table carries. The wire budget did not move.
   // SC-2 — Talk's document gained Where it runs too: 26,418 B (was 25,744),
   // so 26,250 → 26,900, the same room. Its JS did not move past its limit.
-  [`/${SAMPLE_SLUG}/talk`]: { js: 186_320, doc: 28_025, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  // 2026-12-01 — repo health's three read facts ride in the listing every
+  // tab embeds; Talk was the one with no room left: measured in CI at
+  // 28,066 B (+41). The limit is that plus ~100 B.
+  [`/${SAMPLE_SLUG}/talk`]: { js: 186_320, doc: 28_170, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // OPR-3 — A POST'S OWN PAGE (design §5: `/{slug}/posts/{id}`), budgeted the
   // day it was added. 183,214 B across 19 chunks: the full card with its
   // reaction controls, and the live thread under it (the comment field, the

@@ -1,6 +1,6 @@
 // The S8 repo read's parsing and observation semantics (OX3).
 
-import { observeRepo, parseGithubRepo } from "@openproduct-gateway/github";
+import { checksHealth, observeRepo, parseGithubRepo, treeHealth } from "@openproduct-gateway/github";
 
 describe("parseGithubRepo — the host is pinned, the slugs are strict", () => {
   it("accepts the canonical shape, with .git and trailing slash tolerated", () => {
@@ -25,7 +25,7 @@ describe("observeRepo", () => {
       Response.json({ private: false, license: { spdx_id: "Apache-2.0" } })) as typeof fetch;
     expect(await observeRepo("a", "b", undefined, fetchImpl)).toEqual({
       ok: true,
-      observation: { linked: true, visibility: "public", licence: "Apache-2.0", name: null, description: null, topics: null, language: null, pushedAt: null, openIssues: null },
+      observation: { linked: true, visibility: "public", licence: "Apache-2.0", name: null, description: null, topics: null, language: null, pushedAt: null, openIssues: null, hasReadme: null, hasTests: null, buildsPassing: null },
     });
   });
 
@@ -35,7 +35,7 @@ describe("observeRepo", () => {
     const result = await observeRepo("a", "b", undefined, fetchImpl);
     expect(result).toEqual({
       ok: true,
-      observation: { linked: true, visibility: "public", licence: null, name: null, description: null, topics: null, language: null, pushedAt: null, openIssues: null },
+      observation: { linked: true, visibility: "public", licence: null, name: null, description: null, topics: null, language: null, pushedAt: null, openIssues: null, hasReadme: null, hasTests: null, buildsPassing: null },
     });
   });
 
@@ -43,7 +43,7 @@ describe("observeRepo", () => {
     const fetchImpl = (async () => new Response("nope", { status: 404 })) as typeof fetch;
     expect(await observeRepo("a", "b", undefined, fetchImpl)).toEqual({
       ok: true,
-      observation: { linked: true, visibility: "private", licence: null, name: null, description: null, topics: null, language: null, pushedAt: null, openIssues: null },
+      observation: { linked: true, visibility: "private", licence: null, name: null, description: null, topics: null, language: null, pushedAt: null, openIssues: null, hasReadme: null, hasTests: null, buildsPassing: null },
     });
   });
 
@@ -94,6 +94,9 @@ describe("IN2 — what the repository says about itself", () => {
         language: null,
         pushedAt: null,
         openIssues: null,
+        hasReadme: null,
+        hasTests: null,
+        buildsPassing: null,
       },
     });
   });
@@ -124,6 +127,9 @@ describe("IN2 — what the repository says about itself", () => {
         language: null,
         pushedAt: null,
         openIssues: null,
+        hasReadme: null,
+        hasTests: null,
+        buildsPassing: null,
       },
     });
   });
@@ -152,5 +158,135 @@ describe("IN2 — what the repository says about itself", () => {
     const b = await observeRepo("a", "b", undefined, withoutField);
     expect(a.ok && a.observation.topics).toEqual([]);
     expect(b.ok && b.observation.topics).toBeNull();
+  });
+});
+
+describe("repo health (2026-12-01): README, tests and builds, read from a public repository", () => {
+  const REPO = "https://api.github.com/repos/a/b";
+  /** A fetch that answers each GitHub address this read asks for. */
+  const github = (answers: Record<string, unknown>, seen: string[] = []) =>
+    (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      seen.push(url);
+      if (!(url in answers)) return new Response("nope", { status: 404 });
+      const answer = answers[url];
+      return answer instanceof Response ? answer : Response.json(answer);
+    }) as typeof fetch;
+
+  it("reads the tree and the head's checks of the default branch, and nothing else", async () => {
+    const seen: string[] = [];
+    const result = await observeRepo(
+      "a",
+      "b",
+      undefined,
+      github(
+        {
+          [REPO]: { private: false, license: null, default_branch: "main" },
+          [`${REPO}/git/trees/main?recursive=1`]: {
+            truncated: false,
+            tree: [
+              { path: "README.md", type: "blob" },
+              { path: "src", type: "tree" },
+              { path: "src/app.ts", type: "blob" },
+              { path: "src/app.test.ts", type: "blob" },
+            ],
+          },
+          [`${REPO}/commits/main/check-runs?per_page=100`]: {
+            check_runs: [
+              { status: "completed", conclusion: "success" },
+              { status: "completed", conclusion: "skipped" },
+            ],
+          },
+        },
+        seen,
+      ),
+    );
+    expect(result.ok && result.observation).toMatchObject({ hasReadme: true, hasTests: true, buildsPassing: true });
+    // The pinned host, and the branch GitHub named — never anything typed.
+    expect(seen.every((url) => url.startsWith(`${REPO}`))).toBe(true);
+    expect(seen).toHaveLength(3);
+  });
+
+  it("a failed check is a no; no README and no tests in a whole tree are a no", async () => {
+    const result = await observeRepo(
+      "a",
+      "b",
+      undefined,
+      github({
+        [REPO]: { private: false, default_branch: "main" },
+        [`${REPO}/git/trees/main?recursive=1`]: { truncated: false, tree: [{ path: "index.js", type: "blob" }] },
+        [`${REPO}/commits/main/check-runs?per_page=100`]: {
+          check_runs: [
+            { status: "completed", conclusion: "success" },
+            { status: "completed", conclusion: "failure" },
+          ],
+        },
+      }),
+    );
+    expect(result.ok && result.observation).toMatchObject({ hasReadme: false, hasTests: false, buildsPassing: false });
+  });
+
+  it("an outage on either read is NOT an observation: those facts stay unread", async () => {
+    const result = await observeRepo(
+      "a",
+      "b",
+      undefined,
+      github({
+        [REPO]: { private: false, license: { spdx_id: "MIT" }, default_branch: "main" },
+        [`${REPO}/git/trees/main?recursive=1`]: new Response("limit", { status: 403 }),
+        [`${REPO}/commits/main/check-runs?per_page=100`]: new Response("down", { status: 502 }),
+      }),
+    );
+    // The repository read itself still stands.
+    expect(result.ok && result.observation).toMatchObject({
+      visibility: "public",
+      licence: "MIT",
+      hasReadme: null,
+      hasTests: null,
+      buildsPassing: null,
+    });
+  });
+
+  it("asks nothing more of a private repository, or of a branch name that is not one", async () => {
+    const seen: string[] = [];
+    await observeRepo("a", "b", "token", github({ [REPO]: { private: true, default_branch: "main" } }, seen));
+    await observeRepo("a", "b", undefined, github({ [REPO]: { private: false, default_branch: "../x" } }, seen));
+    expect(seen).toEqual([REPO, REPO]);
+  });
+
+  it("a truncated tree is a partial answer: what it found is true, what it did not is unread", () => {
+    expect(treeHealth(["docs/guide.md"], true)).toEqual({ hasReadme: null, hasTests: null });
+    expect(treeHealth(["README", "tests/"], true)).toEqual({ hasReadme: true, hasTests: true });
+    expect(treeHealth(["readme.rst", "lib/"], false)).toEqual({ hasReadme: true, hasTests: false });
+  });
+
+  it("finds tests by the conventions of the common languages, and only README at the root", () => {
+    for (const path of [
+      "tests/",
+      "packages/db/test/",
+      "web/__tests__/",
+      "spec/",
+      "e2e/",
+      "src/thing.test.ts",
+      "src/thing.spec.js",
+      "pkg/x_test.go",
+      "app/test_models.py",
+    ]) {
+      expect([path, treeHealth([path], false).hasTests]).toEqual([path, true]);
+    }
+    for (const path of ["src/contest.ts", "latest/", "attestation.md", "testimonials/"]) {
+      expect([path, treeHealth([path], false).hasTests]).toEqual([path, false]);
+    }
+    expect(treeHealth(["docs/README.md"], false).hasReadme).toBe(false);
+  });
+
+  it("builds: any failure is a no, a success with none failed is a yes, nothing finished is unread", () => {
+    expect(checksHealth([])).toBeNull();
+    expect(checksHealth([{ status: "in_progress", conclusion: null }])).toBeNull();
+    expect(checksHealth([{ status: "completed", conclusion: "skipped" }])).toBeNull();
+    expect(checksHealth([{ status: "completed", conclusion: "success" }])).toBe(true);
+    for (const bad of ["failure", "timed_out", "cancelled", "action_required", "startup_failure"]) {
+      expect([bad, checksHealth([{ status: "completed", conclusion: "success" }, { status: "completed", conclusion: bad }])]).toEqual([bad, false]);
+    }
   });
 });

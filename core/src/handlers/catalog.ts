@@ -201,6 +201,7 @@ function cardOf(
     lastCommitAt: string | null;
     openIssues: number | null;
     observedAt: string | null;
+    repoHealth?: { readme: boolean | null; tests: boolean | null; builds: boolean | null } | undefined;
     roleOpeningCount: number;
     publishedAt: string | null;
     openCommitments: string[];
@@ -250,6 +251,12 @@ function cardOf(
     language: observedOrAbsent(row.language, row.observedAt, computedAt),
     lastCommitAt: observedOrAbsent(row.lastCommitAt, row.observedAt, computedAt),
     openIssues: observedOrAbsent(row.openIssues, row.observedAt, computedAt),
+    // Repo health (2026-12-01): the same read, the same moment.
+    repoHealth: observed(
+      row.repoHealth ?? { readme: null, tests: null, builds: null },
+      "declared_repo",
+      row.observedAt ?? computedAt,
+    ),
     openRoles: derived(row.roleOpeningCount, "openings.open", ["role_openings"], computedAt),
     // DS1 — the facet values, so a machine filters by the same vocabulary the
     // rail does. Derived from the AUTHORED commitment lines by a published
@@ -433,6 +440,7 @@ export async function handleCatalogProduct(
       lastCommitAt: profile.repoPushedAt,
       openIssues: profile.repoOpenIssues,
       observedAt: profile.repoCheckedAt,
+      repoHealth: { readme: profile.repoHasReadme, tests: profile.repoHasTests, builds: profile.repoBuildsPassing },
       roleOpeningCount: open.length,
       // The product read has the openings themselves, so it derives the facet
       // from the same rows the page renders rather than from a second query.

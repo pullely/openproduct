@@ -156,8 +156,12 @@ const PROFILE_COPY: Record<string, Omit<DisclosureLine, "key">> = {
     label: "How many open issues your repository has",
     note: "GitHub's own count, which includes open pull requests",
   },
+  repoHealth: {
+    label: "Whether your repository has a README and tests, and whether its latest checks passed",
+    note: "Read from your default branch with the rest; each stays a dash when it could not be read",
+  },
   observedAt: {
-    label: "When those four were read",
+    label: "When those were read",
     note: "Shown beside them, so a reader can tell an old reading from a current one",
   },
   publishedAt: { label: "The date it was first published" },
