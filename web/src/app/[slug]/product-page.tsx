@@ -125,6 +125,7 @@ import { ShareControl } from "./share-control";
 import { liveAction, stageStartOf } from "./where-it-runs";
 import { WhereItRunsStrip, WorkspaceDoor } from "./where-it-runs-strip";
 import {
+  PRODUCT_HOME_TAB,
   PRODUCT_TABS_LABEL,
   PRODUCT_TAB_LABELS,
   pageKindOf,
@@ -228,7 +229,7 @@ export async function productMetadata(slug: string, tab: ProductTab): Promise<Me
     `/og/product/${profile.slug}`,
     productCopy(profile.slug, profile.tagline, cardMark(profile.launch)).alt,
   );
-  const root = tab === "updates";
+  const root = tab === PRODUCT_HOME_TAB;
   return {
     // `Name — tagline`, and the template adds `· openproduct` (RE2).
     title: root ? listingTitle(profile.slug, profile.tagline) : `${PRODUCT_TAB_LABELS[tab]} · ${profile.slug}`,
@@ -271,7 +272,7 @@ export async function ProductPage({ slug, tab, cursor = null }: ProductPageProps
 
   if (pageKindOf(profile.stage) === "idea") {
     // An idea has one page and no tabs: its tab addresses are that page.
-    if (tab !== "updates" || cursor) redirect(`/${profile.slug}`);
+    if (tab !== PRODUCT_HOME_TAB || cursor) redirect(`/${profile.slug}`);
     return <IdeaPage read={read!} profile={profile} />;
   }
   return <ShippingPage read={read!} profile={profile} tab={tab} cursor={cursor} />;
@@ -297,11 +298,11 @@ function Records({ profile, tab }: { profile: PublicProfile; tab: ProductTab }) 
   const trail = [
     { name: "Products", path: "/products" },
     { name: profile.slug, path: `/${profile.slug}` },
-    ...(tab === "updates" ? [] : [{ name: PRODUCT_TAB_LABELS[tab], path: productTabPath(profile.slug, tab) }]),
+    ...(tab === PRODUCT_HOME_TAB ? [] : [{ name: PRODUCT_TAB_LABELS[tab], path: productTabPath(profile.slug, tab) }]),
   ];
   return (
     <>
-      {tab === "updates" && profile.indexable ? <JsonLd data={listingJsonLd(profile, apex, publicApiBase())} /> : null}
+      {tab === PRODUCT_HOME_TAB && profile.indexable ? <JsonLd data={listingJsonLd(profile, apex, publicApiBase())} /> : null}
       <JsonLd data={breadcrumbJsonLd(trail, apex)} />
     </>
   );
@@ -824,7 +825,7 @@ async function IdeaPage({ read, profile }: { read: ListingRead; profile: PublicP
   return (
     <main className={BOARD_PAGE}>
       {read.tombstone ? <DelistedNote tombstone={read.tombstone} /> : null}
-      <Records profile={profile} tab="updates" />
+      <Records profile={profile} tab={PRODUCT_HOME_TAB} />
 
       {/* ── the note (board `ProductIdea`) ────────────────────────────── */}
       {/* The lavender note with its one square corner: the shape that says

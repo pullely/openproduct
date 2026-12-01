@@ -659,7 +659,14 @@ const BUDGETS = {
   // 178,650, so the two gates stay separate. The new limit is the
   // measurement plus the same 66 bytes of room. The documents did not move
   // past their limits.
-  [`/${SAMPLE_SLUG}`]: { js: 181_890, doc: 26_673, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  // 2026-12-01 — ABOUT IS THE PRODUCT'S OWN ADDRESS (owner request), and
+  // Updates moved to `/{slug}/updates`. The two swap budgets: `/{slug}` is
+  // held to About's (reads 2), plus the listing's JSON-LD record that only
+  // the product's own address carries — measured in CI at 27,107 B, so the
+  // limit is that plus ~100 B of room. Updates keeps the limit it had at
+  // `/{slug}` (reads 3: it adds the posts).
+  [`/${SAMPLE_SLUG}`]: { js: 181_890, doc: 27_210, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}/updates`]: { js: 181_890, doc: 26_673, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // OPR-3 — THE PRODUCT PAGE'S OTHER THREE TABS, each an address of its own
   // (design §5), budgeted the day they were added (2026-11-15).
   //
@@ -678,7 +685,6 @@ const BUDGETS = {
   // READS: the listing and the directory on every tab; Updates adds the
   // product's posts and Talk the discussion, so About and Crew read twice
   // and Talk three times — concurrently, as the note above says of Updates.
-  [`/${SAMPLE_SLUG}/about`]: { js: 181_890, doc: 26_865, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   [`/${SAMPLE_SLUG}/crew`]: { js: 181_890, doc: 23_687, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   //
   // OPR-4 — TALK RE-MEASURED, AND ONLY TALK, WITH THE NUMBERS NAMED

@@ -4,9 +4,10 @@ import { ProductPage, productMetadata } from "./product-page";
 
 /**
  * A product's own address (openproduct-redesign OPR-3): the SHIPPING page on
- * its Updates tab, or the IDEA page — whichever the product's stage says
- * (`product-page.tsx`). The other tabs are the routes beside this one
- * (`about/`, `crew/`, `talk/`, `updates/[cursor]/`); see `tabs.ts`.
+ * its About tab, or the IDEA page — whichever the product's stage says
+ * (`product-page.tsx`). A visitor meets what the product is before what
+ * changed in it. The other tabs are the routes beside this one (`updates/`,
+ * `updates/[cursor]/`, `crew/`, `talk/`); see `tabs.ts`.
  */
 export const revalidate = 60;
 
@@ -33,10 +34,10 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  return productMetadata(slug, "updates");
+  return productMetadata(slug, "about");
 }
 
 export default async function OpenproductProfilePage({ params }: PageProps) {
   const { slug } = await params;
-  return <ProductPage slug={slug} tab="updates" />;
+  return <ProductPage slug={slug} tab="about" />;
 }

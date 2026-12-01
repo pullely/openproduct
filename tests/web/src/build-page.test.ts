@@ -432,7 +432,7 @@ describe("the idea page is the lavender note", () => {
 });
 
 describe("nothing personal is in the product page's server render (I6)", () => {
-  const ROUTES = ["[slug]/page.tsx", "[slug]/about/page.tsx", "[slug]/crew/page.tsx", "[slug]/talk/page.tsx", "[slug]/updates/[cursor]/page.tsx"];
+  const ROUTES = ["[slug]/page.tsx", "[slug]/updates/page.tsx", "[slug]/crew/page.tsx", "[slug]/talk/page.tsx", "[slug]/updates/[cursor]/page.tsx"];
 
   it("is a server component that reads no session, cookie, header or query", () => {
     for (const file of [PAGE, ...ROUTES]) {

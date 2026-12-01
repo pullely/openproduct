@@ -1768,11 +1768,12 @@ export const ROUTES = [
   { path: `/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`, name: "post", expect: 'id="comments"' },
   { path: `/feed/${POSTS_PAGE_TWO_CURSOR}`, name: "feed (continued)", expect: CARDS[2].slug },
   // OPR-3 — a built product's tabs are routes of their own, each a cached
-  // document (`/{slug}` itself, the Updates tab, is the archetype above); and
+  // document (`/{slug}` itself, the About tab since 2026-12-01, is the
+  // archetype above); and
   // an idea product draws the other page at the same kind of address.
   // `expect` is a mark only that view draws: the milestones' "N of M
   // shipped", the open seats' anchor, the conversation's anchor, the note.
-  { path: `/${SAMPLE_SLUG}/about`, name: "product · about", expect: "data-shipped-mark" },
+  { path: `/${SAMPLE_SLUG}/updates`, name: "product · updates", expect: "data-update" },
   { path: `/${SAMPLE_SLUG}/crew`, name: "product · crew", expect: 'id="people-wanted"' },
   { path: `/${SAMPLE_SLUG}/talk`, name: "product · talk", expect: 'id="discussion"' },
   { path: `/${SAMPLE_IDEA_SLUG}`, name: "product (an idea)", expect: "data-idea-note" },
