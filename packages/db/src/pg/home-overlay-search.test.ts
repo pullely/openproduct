@@ -28,6 +28,16 @@ describe("openproduct contributor home (OH0)", () => {
     expect(await repo.getContributor("usr_unknown")).toBeNull();
   });
 
+  it("an omitted name or bio keeps what is stored; null clears", async () => {
+    await repo.upsertContributor({ subjectId: SUBJECT, displayName: "Ada", bio: "builds things" });
+    const bioOnly = await repo.upsertContributor({ subjectId: SUBJECT, bio: "builds more" });
+    expect([bioOnly.displayName, bioOnly.bio]).toEqual(["Ada", "builds more"]);
+    const nameOnly = await repo.upsertContributor({ subjectId: SUBJECT, displayName: "Ada L." });
+    expect([nameOnly.displayName, nameOnly.bio]).toEqual(["Ada L.", "builds more"]);
+    const cleared = await repo.upsertContributor({ subjectId: SUBJECT, bio: null });
+    expect([cleared.displayName, cleared.bio]).toEqual(["Ada L.", null]);
+  });
+
   it("one application per (subject, opening): re-applying re-uses the row and resets it to pending", async () => {
     await seedPublished();
     await repo.upsertRoleOpening({ id: OPENING, profileId: PROFILE, title: "Design lead" });

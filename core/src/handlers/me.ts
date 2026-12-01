@@ -213,7 +213,9 @@ export async function handleUpsertMe(
   }
   const obj = body as Record<string, unknown>;
 
-  const displayName = normalizeAuthored(obj.displayName);
+  // Each field is optional: an omitted one is left as it is (the MCP's
+  // update_my_profile sends only what changes). null or "" clears it.
+  const displayName = obj.displayName === undefined ? undefined : normalizeAuthored(obj.displayName);
   if (displayName === INVALID) {
     return validationError(requestId, { displayName: ["Must be a string or null"] });
   }
@@ -226,7 +228,7 @@ export async function handleUpsertMe(
     return validationError(requestId, { displayName: ["A display name, never an email"] });
   }
 
-  const bio = normalizeAuthored(obj.bio);
+  const bio = obj.bio === undefined ? undefined : normalizeAuthored(obj.bio);
   if (bio === INVALID) {
     return validationError(requestId, { bio: ["Must be a string or null"] });
   }
@@ -265,8 +267,8 @@ export async function handleUpsertMe(
 
   const record = await deps.repo.upsertContributor({
     subjectId: actor.subjectId,
-    displayName,
-    bio,
+    ...(displayName !== undefined ? { displayName } : {}),
+    ...(bio !== undefined ? { bio } : {}),
     ...(githubUrl !== undefined ? { githubUrl } : {}),
     ...(siteUrl !== undefined ? { siteUrl } : {}),
     ...(openToProject !== undefined ? { openToProject } : {}),

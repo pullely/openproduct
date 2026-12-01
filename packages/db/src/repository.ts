@@ -4072,7 +4072,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
     },
 
     async upsertContributor(input) {
-      // CG1 — the links and the pill are separately CLEARABLE, so each
+      // CG1 — the links and the pill (and, since the MCP's partial edits, the
+      // name and bio) are separately CLEARABLE, so each
       // carries a companion flag rather than relying on null meaning
       // "unchanged". Clearing a link is a thing people do, and making
       // somebody delete their profile to remove one would be absurd.
@@ -4081,8 +4082,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
            (subject_id, display_name, bio, github_url, site_url, open_to_project)
          VALUES ($1, $2, $3, $5, $7, COALESCE($8, FALSE))
          ON CONFLICT (subject_id) DO UPDATE
-           SET display_name    = EXCLUDED.display_name,
-               bio             = EXCLUDED.bio,
+           SET display_name    = CASE WHEN $9::boolean THEN EXCLUDED.display_name ELSE openproduct.contributors.display_name END,
+               bio             = CASE WHEN $10::boolean THEN EXCLUDED.bio ELSE openproduct.contributors.bio END,
                github_url      = CASE WHEN $4::boolean THEN $5 ELSE openproduct.contributors.github_url END,
                site_url        = CASE WHEN $6::boolean THEN $7 ELSE openproduct.contributors.site_url END,
                open_to_project = COALESCE($8, openproduct.contributors.open_to_project),
@@ -4097,6 +4098,11 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           input.siteUrl !== undefined,
           input.siteUrl ?? null,
           input.openToProject ?? null,
+          // The name and bio, like the links: omitted leaves each unchanged,
+          // so an agent that sends only a bio keeps the name (and the
+          // reverse). null or "" clears.
+          input.displayName !== undefined,
+          input.bio !== undefined,
         ],
       );
       return contributorOf(res.rows[0]!);
