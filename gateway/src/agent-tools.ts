@@ -891,8 +891,10 @@ const COMMUNITY_HANDLERS: Record<string, Handler> = {
   list_roster_invitations: async (_args, ctx) => answer(await ctx.asPerson("GET", `${ME}/roster`), true),
   list_my_appeals: async (_args, ctx) => answer(await ctx.asPerson("GET", `${ME}/appeals`), true),
   update_my_profile: async (args, ctx) => {
-    const body = pick(args, ["displayName", "bio"]);
-    if (Object.keys(body).length === 0) return refusal("Send a displayName or a bio to change.");
+    const body = pick(args, ["displayName", "bio", "githubUrl", "siteUrl", "openToProject"]);
+    if (Object.keys(body).length === 0) {
+      return refusal("Send at least one of displayName, bio, githubUrl, siteUrl or openToProject.");
+    }
     return answer(await ctx.asPerson("PUT", ME, body));
   },
   claim_handle: async (args, ctx) => {

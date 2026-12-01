@@ -876,8 +876,18 @@ export const AGENT_SIGNED_IN_TOOLS: readonly SignedInAgentTool[] = [
   {
     name: "update_my_profile",
     title: "Edit my profile",
-    description: "Change the person's public name and bio. Only the fields sent change.",
-    inputSchema: obj({displayName: str("The name shown."), bio: str("A few lines about them.")}, []),
+    description:
+      "Change the person's public name, bio, GitHub and site links, and whether they are open to joining a project. Only the fields sent change; an empty string clears a text field.",
+    inputSchema: obj(
+      {
+        displayName: str("The name shown. Never an email."),
+        bio: str("A few lines about them."),
+        githubUrl: str("Their GitHub profile, an https://github.com address."),
+        siteUrl: str("Their own site, an https address."),
+        openToProject: { type: "boolean", description: "true to show they are open to joining a project." },
+      },
+      [],
+    ),
     scope: "profile",
     annotations: EDIT,
   },
