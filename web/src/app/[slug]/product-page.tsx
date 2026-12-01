@@ -599,8 +599,11 @@ async function ShippingPage({
           {tab === "crew" ? null : (
             <CrewSideCard slug={slug} maintainers={profile.maintainers} openRoles={openRoles} />
           )}
-          <BuiltWithCard entries={builtWithOf(profile)} editSlug={slug} />
-          <InTheOpenCard profile={profile} />
+          {/* NOTHING TWICE ON ABOUT (2026-12-01): its Details card already
+              says where it is built and what it costs, so the rail drops
+              the hosting pill and the pricing row there. */}
+          <BuiltWithCard entries={builtWithOf(profile, { hosting: tab !== "about" })} editSlug={slug} />
+          <InTheOpenCard profile={profile} pricing={tab !== "about"} />
           <RepositoryPanel profile={profile} catalog={catalog} openRoles={openRoles} now={now} />
           {/* PP6 — LAUNCH HEALTH (PV1 carried): five observed facts, a
               checklist and no number. */}
@@ -1592,13 +1595,13 @@ const STACK_DOTS = ["bg-muted-foreground", "bg-version", "bg-amber", "bg-seat", 
 
 /** What a listing is built with: its stated stack, the components its
  *  workspace published and where it is hosted — each said once. */
-export function builtWithOf(profile: PublicProfile): string[] {
+export function builtWithOf(profile: PublicProfile, options: { hosting?: boolean } = {}): string[] {
   const components = profile.components ?? [];
   return [
     ...new Set([
       ...profile.stack,
       ...components.map((component) => (component.kind ? `${component.kind} · ${component.name}` : component.name)),
-      ...(profile.hosting ? [labelOf("hosting", profile.hosting) ?? profile.hosting] : []),
+      ...(profile.hosting && options.hosting !== false ? [labelOf("hosting", profile.hosting) ?? profile.hosting] : []),
     ]),
   ];
 }
@@ -1637,12 +1640,16 @@ export function InTheOpenCard({
   profile,
   lead,
   emptyRepository = false,
+  pricing: showPricing = true,
 }: {
   profile: PublicProfile;
   lead?: ReactNode;
   emptyRepository?: boolean;
+  /** False where the page already shows the pricing (About's Details). */
+  pricing?: boolean;
 }) {
-  if (!lead && !(emptyRepository && !profile.repoUrl) && !profile.pricing) return null;
+  const pricing = showPricing ? profile.pricing : null;
+  if (!lead && !(emptyRepository && !profile.repoUrl) && !pricing) return null;
   return (
     <section className={SIDE_CARD} aria-labelledby="open-heading">
       <h2 id="open-heading" className={SIDE_TITLE}>
@@ -1660,15 +1667,15 @@ export function InTheOpenCard({
           </div>
         ) : null}
         {/* PP3 — pricing, authored, and the hover says so (WC-3). */}
-        {profile.pricing ? (
+        {pricing ? (
           <div className={SIDE_ROW}>
             <span className="text-muted-foreground">Pricing</span>
             <AppLink
-              href={pricingPath(profile.pricing)}
+              href={pricingPath(pricing)}
               title={PRICING_PROVENANCE_NOTE}
               className="tap-h text-right text-link underline-offset-[3px] hover:underline"
             >
-              {labelOf("pricing", profile.pricing) ?? profile.pricing}
+              {labelOf("pricing", pricing) ?? pricing}
             </AppLink>
           </div>
         ) : null}

@@ -31,7 +31,7 @@ export function StageRow({ slug, start, look }: { slug: string; start: StageStar
   const router = useRouter();
   const [stage, setStage] = React.useState<ProductStage>(start.stage);
   const [open, setOpen] = React.useState(false);
-  const [moved, setMoved] = React.useState<ProductStage | null>(null);
+  const [moved, setMoved] = React.useState<{ to: ProductStage; from: ProductStage } | null>(null);
   const next = nextStageLine(stage);
   const close = React.useCallback(() => setOpen(false), []);
   // The crew on Manage only, like every piece in this folder.
@@ -59,7 +59,7 @@ export function StageRow({ slug, start, look }: { slug: string; start: StageStar
       </div>
       {moved ? (
         <span role="status" className="text-[13px] text-success">
-          {movedLine(moved)}
+          {movedLine(moved.to, moved.from)}
         </span>
       ) : null}
       {open ? (
@@ -69,8 +69,8 @@ export function StageRow({ slug, start, look }: { slug: string; start: StageStar
             start={{ ...start, stage }}
             onClose={close}
             onMoved={(to) => {
+              setMoved({ to, from: stage });
               setStage(to);
-              setMoved(to);
               setOpen(false);
               router.refresh();
             }}

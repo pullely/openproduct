@@ -99,6 +99,8 @@ export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
   ME_COLLECTIONS_PATH: { GET: tool("list_my_collections"), POST: tool("create_collection") },
   ME_COLLECTION_ITEMS_RE: { POST: tool("edit_collection") },
   ME_COLLECTION_STATE_PATH: { POST: tool("set_collection_state") },
+  // 2026-12-01 — the title and blurb: `edit_collection` with `action: "rename"`.
+  ME_COLLECTION_EDIT_PATH: { POST: tool("edit_collection") },
   ME_INBOX_PATH: { GET: tool("list_notifications"), PUT: tool("mark_notifications_read") },
   ME_DIGEST_PATH: { GET: tool("get_digest_subscription"), PUT: tool("set_digest_subscription") },
   ME_HANDLE_PATH: { PUT: tool("claim_handle") },

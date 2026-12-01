@@ -53,6 +53,7 @@ interface Harness {
   removed: unknown[];
   reordered: unknown[];
   states: unknown[];
+  edits: unknown[];
 }
 
 function harness(options: {
@@ -71,6 +72,7 @@ function harness(options: {
   const removed: unknown[] = [];
   const reordered: unknown[] = [];
   const states: unknown[] = [];
+  const edits: unknown[] = [];
 
   const repo = {
     async curatorHandleFor() {
@@ -92,7 +94,9 @@ function harness(options: {
       return [];
     },
     async getCuratorCollection() {
-      return options.owned === undefined ? { id: COLL, held: 1, visible: 1 } : options.owned;
+      return options.owned === undefined
+        ? { id: COLL, title: "Tools I use", blurb: "Small and sharp.", held: 1, visible: 1 }
+        : options.owned;
     },
     async createCollection(input: unknown) {
       created.push(input);
@@ -114,6 +118,10 @@ function harness(options: {
       states.push({ id, subjectId, state });
       return options.stateSucceeds === false ? null : { id, state };
     },
+    async editCollection(id: string, subjectId: string, input: { title: string; blurb: string | null }) {
+      edits.push({ id, subjectId, ...input });
+      return { id, slug: "tools", ...input, state: "draft" };
+    },
   } as unknown as OpenproductRepository;
 
   return {
@@ -123,6 +131,7 @@ function harness(options: {
     removed,
     reordered,
     states,
+    edits,
   };
 }
 
@@ -357,5 +366,41 @@ describe("the public reads", () => {
     const h = harness({ collection: null });
     const res = await route(anon("https://openproduct.internal/internal/public/openproduct/collections"), env(), h.deps as never);
     expect(res.status).toBe(200);
+  });
+});
+
+describe("renaming a collection (2026-12-01)", () => {
+  it("rewrites the title and blurb through the curator-scoped write; the slug is not asked for", async () => {
+    const h = harness();
+    const res = await route(
+      req(`${MINE}/edit`, "POST", { collectionId: COLL, title: "  Tools we love  ", blurb: "" }),
+      env(),
+      h.deps as never,
+    );
+    expect(res.status).toBe(200);
+    // An empty blurb clears it; the title is trimmed.
+    expect(h.edits).toEqual([{ id: COLL, subjectId: SUBJECT, title: "Tools we love", blurb: null }]);
+  });
+
+  it("keeps what it was not sent", async () => {
+    const h = harness();
+    await route(req(`${MINE}/edit`, "POST", { collectionId: COLL, title: "Tools we love" }), env(), h.deps as never);
+    expect(h.edits[0]).toMatchObject({ title: "Tools we love", blurb: "Small and sharp." });
+  });
+
+  it("refuses an empty title, somebody else's collection, and a non-curator", async () => {
+    const empty = harness();
+    expect(
+      (await route(req(`${MINE}/edit`, "POST", { collectionId: COLL, title: "  " }), env(), empty.deps as never)).status,
+    ).toBe(422);
+    const theirs = harness({ owned: null });
+    expect(
+      (await route(req(`${MINE}/edit`, "POST", { collectionId: COLL, title: "Mine now" }), env(), theirs.deps as never)).status,
+    ).toBe(404);
+    const stranger = harness({ handle: null });
+    expect(
+      (await route(req(`${MINE}/edit`, "POST", { collectionId: COLL, title: "Mine now" }), env(), stranger.deps as never)).status,
+    ).toBe(403);
+    expect([...empty.edits, ...theirs.edits, ...stranger.edits]).toEqual([]);
   });
 });

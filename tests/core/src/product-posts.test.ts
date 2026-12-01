@@ -1609,6 +1609,21 @@ describe("PUT …/stage — one step at a time, each with its own inputs (SC-2, 
     expect(h.store.audits.at(-1)!.payload).toMatchObject({ from: "stage", to: "production", post: false });
   });
 
+  it("in production, a step to production edits its facts without moving (2026-12-01)", async () => {
+    const h = harness({ stage: "production", productionUrl: "https://acme.ap/", productionVersion: "1.0" });
+    const res = await call(h, "PUT", STAGE, ADA, {
+      to: "production",
+      productionUrl: "https://acme.app",
+      liveSince: "2026-11-12",
+      access: "everyone",
+      version: "1.0.1",
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.stage).toBe("production");
+    expect(h.store.profile).toMatchObject({ stage: "production", productionUrl: "https://acme.app/", productionVersion: "1.0.1" });
+    expect(h.store.audits.at(-1)!.payload).toMatchObject({ direction: "edit", from: "production", to: "production" });
+  });
+
   it("← back one step needs a reason and keeps what the forward steps wrote", async () => {
     const h = harness({ stage: "production", tryUrl: "https://stage.acme.dev/", productionUrl: "https://acme.app/" });
     expect((await call(h, "PUT", STAGE, ADA, { to: "stage" })).fields).toEqual({ reason: ["Required"] });

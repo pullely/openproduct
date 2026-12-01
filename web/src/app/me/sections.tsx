@@ -14,7 +14,7 @@ import { isBuilt, stageWord } from "../ui/stage";
 import { GLYPH_CLOCK, GLYPH_EDIT, GLYPH_SAVED, Glyph } from "./glyph";
 import type { MyListing } from "./listings";
 import { ME_EMPTY, ME_LIST } from "./nav";
-import { draftProgress, draftTitle, manageHref, standingLine, type MyDraft, type MyProductStanding } from "./products";
+import { draftProgress, draftTitle, manageHref, productHref, standingLine, type MyDraft, type MyProductStanding } from "./products";
 
 /**
  * The five sections of `/me`, each a list of the boards' flat cards
@@ -71,8 +71,9 @@ function draftNote(listing: MyListing): string | null {
  * no public page and so no standing: its row says Draft, and what stands
  * between it and publishing.
  *
- * MANAGE GOES TO THE PRODUCT'S PAGE (`manageHref`): the page is the
- * dashboard. A draft, which has no page yet, goes to its settings.
+ * MANAGE GOES TO THE STUDIO (`manageHref`, 2026-12-01), the one editor; the
+ * product's name goes to its public page (`productHref`), or — for a draft,
+ * which has no page yet — to the studio as well.
  *
  * THE TWO DOORS TO A NEW PRODUCT sit under the list, as they did under the
  * studio's (this section is what `/studio` was): link a workspace you
@@ -113,6 +114,7 @@ export function ProductsSection({
     <ul className={ME_LIST} data-me-products>
       {listings.map((listing) => {
         const manage = manageHref(listing);
+        const page = productHref(listing);
         const published = listing.visibility === "public";
         const standing = published ? (standings[listing.slug] ?? null) : null;
         // The state rides the meta line — nothing takes its own row for it.
@@ -132,7 +134,7 @@ export function ProductsSection({
             <ProductTile slug={listing.slug} thumbnail={listing.thumbnail} size={52} />
             <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-0.5 max-sm:flex-[1_1_0%]">
               <div className="flex flex-wrap items-center gap-x-2">
-                <AppLink href={manage} className={NAME}>
+                <AppLink href={page} className={NAME}>
                   {listing.slug}
                 </AppLink>
                 <span className="font-mono text-mono-label uppercase text-amber-ink">Maker</span>
