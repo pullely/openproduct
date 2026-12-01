@@ -319,6 +319,7 @@ const PROFILE_COLUMNS = `
   repo_visibility, repo_licence, repo_checked_at,
   repo_name, repo_description, repo_topics,
   repo_language, repo_pushed_at, repo_open_issues,
+  repo_has_readme, repo_has_tests, repo_builds_passing,
   reviewed_at, reviewed_by, published_at, indexable, clean_votes, components, link_grant,
   moderation_state, moderated_at, moderation_act_id,
   created_by, updated_by, created_at, updated_at
@@ -375,6 +376,9 @@ type ProfileRow = {
   repo_language?: string | null;
   repo_pushed_at?: string | Date | null;
   repo_open_issues?: number | null;
+  repo_has_readme?: boolean | null;
+  repo_has_tests?: boolean | null;
+  repo_builds_passing?: boolean | null;
   reviewed_at: string | Date | null;
   reviewed_by: string | null;
   published_at: string | Date | null;
@@ -632,6 +636,10 @@ function profileOf(row: ProfileRow): ProfileRecord {
     // a repository with no open issues and one nobody has read is exactly
     // what an observed frame must not blur (OPC-C).
     repoOpenIssues: typeof row.repo_open_issues === "number" ? row.repo_open_issues : null,
+    // Repo health: a yes/no, or `null` for "not read" — never a blurred false.
+    repoHasReadme: typeof row.repo_has_readme === "boolean" ? row.repo_has_readme : null,
+    repoHasTests: typeof row.repo_has_tests === "boolean" ? row.repo_has_tests : null,
+    repoBuildsPassing: typeof row.repo_builds_passing === "boolean" ? row.repo_builds_passing : null,
     reviewedAt: iso(row.reviewed_at),
     reviewedBy: row.reviewed_by,
     publishedAt: iso(row.published_at),
@@ -1202,6 +1210,9 @@ const CARD_COLUMNS = `
   -- and a shape that carried these on the detail and not the list would make
   -- a machine ask twice for the same four values.
   p.repo_language, p.repo_pushed_at, p.repo_open_issues, p.repo_checked_at,
+  -- Repo health's three read facts (2026-12-01), on the card for the same
+  -- reason: the catalog API answers list and detail from one shape.
+  p.repo_has_readme, p.repo_has_tests, p.repo_builds_passing,
   (SELECT COUNT(*) FROM openproduct.role_openings o
     WHERE o.profile_id = p.id AND o.status = 'open') AS role_opening_count,
   -- DS1 — the AUTHORED commitment lines of the open roles, so the rail's
@@ -1253,6 +1264,9 @@ type CardRow = {
   repo_pushed_at?: string | Date | null;
   repo_open_issues?: number | null;
   repo_checked_at?: string | Date | null;
+  repo_has_readme?: boolean | null;
+  repo_has_tests?: boolean | null;
+  repo_builds_passing?: boolean | null;
   role_opening_count: number | string;
   open_commitments: string[] | null;
   has_live_url: boolean | null;
@@ -1291,6 +1305,11 @@ function cardOf(row: CardRow): ProfileCardRecord {
     lastCommitAt: iso(row.repo_pushed_at ?? null),
     openIssues: typeof row.repo_open_issues === "number" ? row.repo_open_issues : null,
     observedAt: iso(row.repo_checked_at ?? null),
+    repoHealth: {
+      readme: typeof row.repo_has_readme === "boolean" ? row.repo_has_readme : null,
+      tests: typeof row.repo_has_tests === "boolean" ? row.repo_has_tests : null,
+      builds: typeof row.repo_builds_passing === "boolean" ? row.repo_builds_passing : null,
+    },
     roleOpeningCount: Number(row.role_opening_count),
     openCommitments: parseStringList(row.open_commitments),
     hasLiveUrl: row.has_live_url === true,
@@ -3850,7 +3869,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         `UPDATE openproduct.profiles
             SET repo_visibility = $2, repo_licence = $3, repo_checked_at = $4,
                 repo_name = $5, repo_description = $6, repo_topics = $7,
-                repo_language = $8, repo_pushed_at = $9, repo_open_issues = $10
+                repo_language = $8, repo_pushed_at = $9, repo_open_issues = $10,
+                repo_has_readme = $11, repo_has_tests = $12, repo_builds_passing = $13
           WHERE id = $1
           RETURNING ${PROFILE_COLUMNS}`,
         [
@@ -3864,6 +3884,9 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           observation.repoLanguage ?? null,
           observation.repoPushedAt ?? null,
           observation.repoOpenIssues ?? null,
+          observation.repoHasReadme ?? null,
+          observation.repoHasTests ?? null,
+          observation.repoBuildsPassing ?? null,
         ],
       );
     },

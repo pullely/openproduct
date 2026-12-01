@@ -62,6 +62,9 @@ function profile(overrides: Partial<ProfileRecord> = {}): ProfileRecord {
     repoLanguage: null,
     repoPushedAt: null,
     repoOpenIssues: null,
+    repoHasReadme: null,
+    repoHasTests: null,
+    repoBuildsPassing: null,
     reviewedAt: "2026-08-17T00:00:00.000Z",
     reviewedBy: "usr_admin",
     publishedAt: null,
@@ -131,6 +134,9 @@ function harness(stored = profile()): Harness {
     repoLanguage: null,
     repoPushedAt: null,
     repoOpenIssues: null,
+    repoHasReadme: null,
+    repoHasTests: null,
+    repoBuildsPassing: null,
       };
       return current;
     },
@@ -190,6 +196,9 @@ describe("recording what the App observed", () => {
     repoLanguage: null,
     repoPushedAt: null,
     repoOpenIssues: null,
+    repoHasReadme: null,
+    repoHasTests: null,
+    repoBuildsPassing: null,
       },
     ]);
     expect(h.audited).toEqual(["openproduct.profile.repo_checked"]);
@@ -220,6 +229,20 @@ describe("recording what the App observed", () => {
     });
   });
 
+  it("records repo health's three facts as GitHub answered them, and nothing that is not a yes/no", async () => {
+    const h = harness();
+    await route(
+      put({ linked: true, visibility: "public", licence: "MIT", hasReadme: true, hasTests: false, buildsPassing: "yes" }),
+      env(),
+      h.deps,
+    );
+    expect(h.observed[0]).toMatchObject({ repoHasReadme: true, repoHasTests: false, repoBuildsPassing: null });
+    // A private repository's answers are not ours to repeat.
+    const p = harness();
+    await route(put({ linked: true, visibility: "private", hasReadme: true, hasTests: true, buildsPassing: true }), env(), p.deps);
+    expect(p.observed[0]).toMatchObject({ repoHasReadme: null, repoHasTests: null, repoBuildsPassing: null });
+  });
+
   it("repeats nothing from a private repository", async () => {
     // THE ONE THAT MATTERS FOR PRIVACY. GitHub answers this shape for a repo
     // a token can see and the public cannot; copying its description onto a
@@ -247,6 +270,9 @@ describe("recording what the App observed", () => {
     repoLanguage: null,
     repoPushedAt: null,
     repoOpenIssues: null,
+    repoHasReadme: null,
+    repoHasTests: null,
+    repoBuildsPassing: null,
     });
   });
 

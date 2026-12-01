@@ -46,13 +46,42 @@ describe("five items, no number", () => {
     expect(LAUNCH_HEALTH_ACTIVITY_DAYS).toBe(90);
   });
 
-  it("an item nothing reads yet is a dash-state with no moment and no formula, never a no", () => {
-    const items = launchHealth({ observedAt: READ, licence: "MIT", lastCommitAt: null }, NOW);
-    for (const id of ["builds", "readme", "tests"] as const) {
-      const item = items.find((i) => i.id === id)!;
-      expect(item).toMatchObject({ state: "unobserved", observedAt: null, formula: null });
-      expect(item.note).toMatch(/Not observed yet/);
+  it("an item the read could not answer is a dash-state with no moment and no formula, never a no", () => {
+    // A document cached before repo health was read carries no `repoHealth`;
+    // a read that could not answer carries nulls. Both are a dash.
+    for (const repoHealth of [undefined, { readme: null, tests: null, builds: null }]) {
+      const items = launchHealth({ observedAt: READ, licence: "MIT", lastCommitAt: null, ...(repoHealth ? { repoHealth } : {}) }, NOW);
+      for (const id of ["builds", "readme", "tests"] as const) {
+        const item = items.find((i) => i.id === id)!;
+        expect(item).toMatchObject({ state: "unobserved", observedAt: null, formula: null });
+        expect(item.note).toMatch(/Not read yet/);
+      }
     }
+  });
+
+  it("README, tests and builds answer from the read, at its moment (2026-12-01)", () => {
+    const yes = launchHealth(
+      { observedAt: READ, licence: "MIT", lastCommitAt: null, repoHealth: { readme: true, tests: true, builds: true } },
+      NOW,
+    );
+    for (const id of ["builds", "readme", "tests"] as const) {
+      expect(yes.find((i) => i.id === id)).toMatchObject({ state: "yes", observedAt: READ });
+    }
+    const no = launchHealth(
+      { observedAt: READ, licence: "MIT", lastCommitAt: null, repoHealth: { readme: false, tests: false, builds: false } },
+      NOW,
+    );
+    for (const id of ["builds", "readme", "tests"] as const) {
+      expect(no.find((i) => i.id === id)).toMatchObject({ state: "no", observedAt: READ });
+    }
+    expect(no.find((i) => i.id === "builds")!.note).toMatch(/failed/);
+    // A stale read is withdrawn here as everywhere, never a stale yes.
+    const staleAt = new Date(NOW.getTime() - (SIGNAL_STALE_AFTER_DAYS + 1) * 86_400_000).toISOString();
+    const stale = launchHealth(
+      { observedAt: staleAt, licence: "MIT", lastCommitAt: null, repoHealth: { readme: true, tests: true, builds: true } },
+      NOW,
+    );
+    expect(stale.find((i) => i.id === "readme")?.state).toBe("withdrawn");
   });
 
   it("a repository never read is unobserved on every row, and a stale read is withdrawn, not false", () => {

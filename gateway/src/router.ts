@@ -776,6 +776,9 @@ async function handleRepoCheck(
       language: null,
       pushedAt: null,
       openIssues: null,
+      hasReadme: null,
+      hasTests: null,
+      buildsPassing: null,
     };
   } else {
     const coords = parseGithubRepo(repoUrl);
@@ -793,6 +796,9 @@ async function handleRepoCheck(
         language: null,
         pushedAt: null,
         openIssues: null,
+        hasReadme: null,
+        hasTests: null,
+        buildsPassing: null,
       };
     } else {
       const observed = await observeRepo(coords.owner, coords.repo, env.GITHUB_TOKEN);
