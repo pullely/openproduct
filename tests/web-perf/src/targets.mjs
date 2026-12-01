@@ -64,7 +64,7 @@ const EXEMPT = new Map([
   // and the conversation (with its 36px author avatar, beside the name link
   // that is the equivalent target) moved from the product's one page to its
   // Talk tab — and stays on an idea's one page.
-  ["/product-00/about", new Map(OBSERVED_LABELS)],
+  ["/product-00/updates", new Map(OBSERVED_LABELS)],
   ["/product-00/crew", new Map(OBSERVED_LABELS)],
   [
     "/product-00/talk",

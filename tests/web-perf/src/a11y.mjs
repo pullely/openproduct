@@ -446,7 +446,7 @@ export async function runA11y(base) {
     // The About tab is walked here because it is the one that holds the
     // pictures the gallery checks below read.
     {
-      await page.goto(`${base}/${SAMPLE_SLUG}/about`, { waitUntil: "load" });
+      await page.goto(`${base}/${SAMPLE_SLUG}`, { waitUntil: "load" });
       await page.waitForTimeout(1200);
       const outline = await page.evaluate(() => {
         const sections = [...document.querySelectorAll("main section[aria-labelledby]")];
@@ -673,8 +673,9 @@ export async function runA11y(base) {
       // reading it cannot stand behind, and it does not say "withdrawn" in
       // a frame either, because a frame with nothing in it is a claim too.
       const staleSlug = SAMPLE_SLUG.replace(/00$/, "03");
-      // OPR-3 — the pictures are on the About tab.
-      await page.goto(`${base}/${staleSlug}/about`, { waitUntil: "load" });
+      // OPR-3 — the pictures are on the About tab, the product's own address
+      // since 2026-12-01.
+      await page.goto(`${base}/${staleSlug}`, { waitUntil: "load" });
       await page.waitForTimeout(800);
       const withdrawn = await page.evaluate(() => ({
         panel: document.querySelector("main [data-media-panel]") !== null,
