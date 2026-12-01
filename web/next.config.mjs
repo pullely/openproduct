@@ -1,7 +1,25 @@
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * The app's own top-level routes (`docs`, `people`, `topics`, …), read from
+ * the folder so a new one is never mistaken for a product. A product's
+ * address is any other single segment; the redirect below must not reach
+ * `/people/about` or `/topics/about`.
+ */
+const TOP_LEVEL_ROUTES = readdirSync(path.join(__dirname, "src/app"), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && /^[\w-]+$/.test(entry.name))
+  .map((entry) => entry.name);
+
+/**
+ * One segment that is not one of the app's own top-level routes, nor a
+ * person's `/@handle`. Loose on purpose: the slug's grammar is checked in the
+ * route, and an address that is no product 404s there after the redirect.
+ */
+const PRODUCT_SLUG_PATTERN = `(?!(?:${TOP_LEVEL_ROUTES.join("|")})/)[^/@_.][^/]*`;
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -167,6 +185,11 @@ const nextConfig = {
       { source: "/me/notifications", destination: "/activity", permanent: true },
       { source: "/me/saved", destination: "/me?section=saved", permanent: true },
       { source: "/me/applications", destination: "/me?section=seats", permanent: true },
+      // ABOUT IS THE PRODUCT'S OWN ADDRESS NOW. A product page opened on its
+      // Updates tab, and About lived at `/{slug}/about`; the owner asked for
+      // a visitor to meet what a product is first. Updates moved to
+      // `/{slug}/updates` and links to the old About address still arrive.
+      { source: `/:slug(${PRODUCT_SLUG_PATTERN})/about`, destination: "/:slug", permanent: true },
     ];
   },
   // `output: "standalone"` is required by the @opennextjs/cloudflare adapter,

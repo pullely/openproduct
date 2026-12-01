@@ -101,7 +101,7 @@ describe("the public read carries no credential", () => {
       "web/src/app/page.tsx",
       "web/src/app/[slug]/page.tsx",
       // OPR-3 — a product's tabs are routes of their own, on the same window.
-      "web/src/app/[slug]/about/page.tsx",
+      "web/src/app/[slug]/updates/page.tsx",
       "web/src/app/[slug]/crew/page.tsx",
       "web/src/app/[slug]/talk/page.tsx",
       "web/src/app/[slug]/updates/[cursor]/page.tsx",

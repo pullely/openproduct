@@ -11,11 +11,12 @@
 //   - `j` and `k` still walk the open tab's sections
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { SECTION_ATTRIBUTE } from "@openproduct-web/app/[slug]/sections";
 import {
   ANCHOR_TABS,
+  PRODUCT_HOME_TAB,
   PRODUCT_TABS,
   PRODUCT_TABS_LABEL,
   PRODUCT_TAB_LABELS,
@@ -39,8 +40,8 @@ const markupOf = (file: string) =>
 
 const PAGE = "[slug]/product-page.tsx";
 const TAB_ROUTES: Record<string, string> = {
-  updates: "[slug]/page.tsx",
-  about: "[slug]/about/page.tsx",
+  about: "[slug]/page.tsx",
+  updates: "[slug]/updates/page.tsx",
   crew: "[slug]/crew/page.tsx",
   talk: "[slug]/talk/page.tsx",
 };
@@ -69,7 +70,7 @@ describe("one address, two pages: the stage decides", () => {
 
   it("gives an idea one page: its tab addresses go to it", () => {
     const page = markupOf(PAGE);
-    expect(page).toContain('if (tab !== "updates" || cursor) redirect(`/${profile.slug}`);');
+    expect(page).toContain("if (tab !== PRODUCT_HOME_TAB || cursor) redirect(`/${profile.slug}`);");
     const idea = page.slice(page.indexOf("async function IdeaPage("), page.indexOf("type Catalog ="));
     expect(idea).not.toContain("<nav");
     expect(idea).not.toContain("productTabLinks");
@@ -84,20 +85,22 @@ describe("one address, two pages: the stage decides", () => {
 
 describe("the tabs are links to cacheable views", () => {
   it("is four tabs, in the board's order and words", () => {
-    expect([...PRODUCT_TABS]).toEqual(["updates", "about", "crew", "talk"]);
-    expect(PRODUCT_TABS.map((tab) => PRODUCT_TAB_LABELS[tab])).toEqual(["Updates", "About", "Crew", "Talk"]);
+    // About first: a visitor meets what the product is before what changed.
+    expect([...PRODUCT_TABS]).toEqual(["about", "updates", "crew", "talk"]);
+    expect(PRODUCT_TABS.map((tab) => PRODUCT_TAB_LABELS[tab])).toEqual(["About", "Updates", "Crew", "Talk"]);
+    expect(PRODUCT_HOME_TAB).toBe("about");
     expect(PRODUCT_TABS_LABEL).toBe("Product sections");
   });
 
-  it("gives every tab an address of its own, Updates being the product's", () => {
+  it("gives every tab an address of its own, About being the product's", () => {
     expect(PRODUCT_TABS.map((tab) => productTabPath("ackstack", tab))).toEqual([
       "/ackstack",
-      "/ackstack/about",
+      "/ackstack/updates",
       "/ackstack/crew",
       "/ackstack/talk",
     ]);
     const links = productTabLinks("ackstack", "crew");
-    expect(links.map((link) => link.href)).toEqual(["/ackstack", "/ackstack/about", "/ackstack/crew", "/ackstack/talk"]);
+    expect(links.map((link) => link.href)).toEqual(["/ackstack", "/ackstack/updates", "/ackstack/crew", "/ackstack/talk"]);
     expect(links.filter((link) => link.current).map((link) => link.tab)).toEqual(["crew"]);
   });
 
@@ -166,6 +169,39 @@ describe("the tabs are links to cacheable views", () => {
   });
 });
 
+describe("the old About address still arrives", () => {
+  // About was `/{slug}/about` while Updates was the product's own address.
+  // The forward is a `next.config.mjs` redirect, issued at the edge with a
+  // real 308 (a route module that only redirects is forbidden: see
+  // route-census), and it must not reach the app's own `/people/about`.
+  const entry = async () => {
+    const config = (await import(pathToFileURL(resolve(APP, "../../next.config.mjs")).href)).default as {
+      redirects: () => Promise<{ source: string; destination: string; permanent: boolean }[]>;
+    };
+    const found = (await config.redirects()).find((r) => r.source.startsWith("/:slug(") && r.source.endsWith(")/about"));
+    expect(found).toBeDefined();
+    return found!;
+  };
+
+  it("sends /{slug}/about to /{slug}, permanently", async () => {
+    const redirect = await entry();
+    expect(redirect.destination).toBe("/:slug");
+    expect(redirect.permanent).toBe(true);
+    expect(existsSync(resolve(APP, "[slug]/about"))).toBe(false);
+  });
+
+  it("matches a product's slug and none of the app's own top-level routes", async () => {
+    const redirect = await entry();
+    const pattern = redirect.source.slice("/:slug(".length, -")/about".length);
+    const matches = (path: string) => new RegExp(`^/(${pattern})/about$`).test(path);
+    expect(matches("/broke-crm/about")).toBe(true);
+    expect(matches("/docs-x/about")).toBe(true);
+    for (const path of ["/people/about", "/topics/about", "/docs/about", "/me/about", "/@ada/about", "/a/b/about", "/broke-crm/aboutx"]) {
+      expect([path, matches(path)]).toEqual([path, false]);
+    }
+  });
+});
+
 describe("an anchor other pages still link to lands on the tab that has it", () => {
   it("knows which tab owns each of the old page's anchors", () => {
     expect(tabForAnchor("#discussion")).toBe("talk");
@@ -188,7 +224,8 @@ describe("an anchor other pages still link to lands on the tab that has it", () 
       "/ackstack/talk?commented=ok#discussion",
     );
     expect(forwardedAddress("ackstack", "updates", "", "#people-wanted")).toBe("/ackstack/crew#people-wanted");
-    expect(forwardedAddress("ackstack", "talk", "", "#post")).toBe("/ackstack#post");
+    expect(forwardedAddress("ackstack", "talk", "", "#post")).toBe("/ackstack/updates#post");
+    expect(forwardedAddress("ackstack", "talk", "", "#milestones")).toBe("/ackstack#milestones");
     expect(forwardedAddress("ackstack", "talk", "", "#discussion")).toBeNull();
     expect(forwardedAddress("ackstack", "updates", "", "")).toBeNull();
     expect(forwardedAddress("ackstack", "updates", "", "#crew")).toBeNull();

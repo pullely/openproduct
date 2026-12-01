@@ -94,7 +94,7 @@ const COMPONENTS = readdirSync(resolve(APP, MAKER_DIR)).filter((file) => file.en
 const SERVER_FILES = [
   PAGE,
   "[slug]/page.tsx",
-  "[slug]/about/page.tsx",
+  "[slug]/updates/page.tsx",
   "[slug]/crew/page.tsx",
   "[slug]/talk/page.tsx",
   "[slug]/updates/[cursor]/page.tsx",

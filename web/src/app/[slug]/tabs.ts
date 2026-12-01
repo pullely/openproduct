@@ -10,9 +10,11 @@
 // THE TABS ARE ADDRESSES, NOT STATE. A shipping product's four views are four
 // static routes:
 //
-//   Updates  /{slug}                    (and /{slug}/updates/{cursor} for the
+//   About    /{slug}                    (the product's own address: a visitor
+//                                        meets what it is before what changed;
+//                                        the old /{slug}/about forwards here)
+//   Updates  /{slug}/updates            (and /{slug}/updates/{cursor} for the
 //                                        pages after the first)
-//   About    /{slug}/about
 //   Crew     /{slug}/crew
 //   Talk     /{slug}/talk
 //
@@ -28,12 +30,12 @@
 
 import type { ProductStage } from "@openproduct/contracts";
 
-export const PRODUCT_TABS = ["updates", "about", "crew", "talk"] as const;
+export const PRODUCT_TABS = ["about", "updates", "crew", "talk"] as const;
 export type ProductTab = (typeof PRODUCT_TABS)[number];
 
 export const PRODUCT_TAB_LABELS: Record<ProductTab, string> = {
-  updates: "Updates",
   about: "About",
+  updates: "Updates",
   crew: "Crew",
   talk: "Talk",
 };
@@ -54,9 +56,12 @@ export function pageKindOf(stage: ProductStage | null | undefined | unknown): Pr
   return stage === "idea" ? "idea" : "shipping";
 }
 
-/** A tab's address. Updates is the product's own address. */
+/** The tab the product's own address (`/{slug}`) draws. */
+export const PRODUCT_HOME_TAB: ProductTab = "about";
+
+/** A tab's address. About is the product's own address. */
 export function productTabPath(slug: string, tab: ProductTab): string {
-  return tab === "updates" ? `/${slug}` : `/${slug}/${tab}`;
+  return tab === PRODUCT_HOME_TAB ? `/${slug}` : `/${slug}/${tab}`;
 }
 
 /**

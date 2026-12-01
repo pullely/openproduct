@@ -3,9 +3,10 @@ import type { Metadata } from "next";
 import { ProductPage, productMetadata } from "../product-page";
 
 /**
- * `/{slug}/about` — a shipping product's About tab, as a cached document of
- * its own (openproduct-redesign OPR-3; `../tabs.ts`). An idea product has no
- * tabs, and this address goes to its one page.
+ * `/{slug}/updates` — a shipping product's Updates tab: its posts, newest
+ * first, as a cached document of its own (`../tabs.ts`). The pages after the
+ * first are `updates/[cursor]/`. An idea product has no tabs, and this
+ * address goes to its one page.
  */
 export const revalidate = 60;
 
@@ -20,10 +21,10 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  return productMetadata(slug, "about");
+  return productMetadata(slug, "updates");
 }
 
-export default async function ProductAboutPage({ params }: PageProps) {
+export default async function ProductUpdatesFirstPage({ params }: PageProps) {
   const { slug } = await params;
-  return <ProductPage slug={slug} tab="about" />;
+  return <ProductPage slug={slug} tab="updates" />;
 }
