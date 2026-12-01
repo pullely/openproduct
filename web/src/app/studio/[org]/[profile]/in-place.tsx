@@ -57,6 +57,17 @@ export function InPlace({
     return () => document.removeEventListener("click", onClick, true);
   }, [id]);
 
+  // ARRIVING AT `#{id}` OPENS IT (2026-12-01): the product page's "Edit"
+  // beside a section links here, and the person came to change that section.
+  React.useEffect(() => {
+    const openFromHash = () => {
+      if (window.location.hash === `#${id}`) setOpen(true);
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
+  }, [id]);
+
   // Opening scrolls the card into view and puts the caret in its first field.
   React.useEffect(() => {
     if (!open) return;
