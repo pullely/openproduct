@@ -6249,6 +6249,60 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       return new Map(res.rows.map((row) => [row.post_id, Number(row.n)]));
     },
 
+    async listOwnPostIds(subjectId, postIds) {
+      const ids = [...new Set(postIds)];
+      if (ids.length === 0) return [];
+      const res = await sql.execute<{ id: string }>(
+        `SELECT id FROM openproduct.posts
+          WHERE author_subject_id = $1
+            AND id = ANY($2::uuid[])
+            AND moderation_state = 'visible'`,
+        [subjectId, ids],
+      );
+      return res.rows.map((row) => row.id);
+    },
+
+    async getOwnPost(subjectId, postId) {
+      const res = await sql.execute<{ id: string; body: string; thread_id: string }>(
+        `SELECT id, body, thread_id FROM openproduct.posts
+          WHERE id = $2 AND author_subject_id = $1 AND moderation_state = 'visible'`,
+        [subjectId, postId],
+      );
+      const row = res.rows[0];
+      return row ? { id: row.id, body: row.body, threadId: row.thread_id } : null;
+    },
+
+    async editOwnPost(subjectId, postId, body, at) {
+      // Not in a thread that was removed or locked: a lock is the crew or
+      // the moderators saying the conversation is closed, and an edit is
+      // still saying something in it.
+      const res = await sql.execute<{ id: string }>(
+        `UPDATE openproduct.posts p
+            SET body = $3, edited_at = $4::timestamptz
+           FROM openproduct.threads t
+          WHERE p.id = $2 AND p.author_subject_id = $1 AND p.moderation_state = 'visible'
+            AND t.id = p.thread_id AND t.state NOT IN ('removed', 'locked')
+         RETURNING p.id`,
+        [subjectId, postId, body, at],
+      );
+      return res.rows.length > 0;
+    },
+
+    async withdrawOwnPost(subjectId, postId, at) {
+      // THE ROW STAYS, as a moderated post's does: the replies under it still
+      // follow. The words go — the person asked for them to be taken down —
+      // so the body is overwritten rather than only hidden.
+      const res = await sql.execute<{ id: string }>(
+        `UPDATE openproduct.posts
+            SET moderation_state = 'removed', moderated_at = $3::timestamptz,
+                body = '[deleted by its author]'
+          WHERE id = $2 AND author_subject_id = $1 AND moderation_state = 'visible'
+         RETURNING id`,
+        [subjectId, postId, at],
+      );
+      return res.rows.length > 0;
+    },
+
     async listPostVotesBy(subjectId, postIds) {
       // The overlay's question, BOUNDED by the ids the page rendered. An
       // unbounded read would turn one page's personalisation into a listing of

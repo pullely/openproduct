@@ -185,6 +185,7 @@ import {
   type SessionHandlerDeps,
 } from "./handlers/sessions.js";
 import { handleFollow, type FollowsHandlerDeps } from "./handlers/follows.js";
+import { handleOwnPost, type OwnPostDeps } from "./handlers/own-posts.js";
 import {
   handleCollection,
   handleCollectionItems,
@@ -388,6 +389,8 @@ const ME_PRODUCT_POST_REACTION_RE = /^\/internal\/openproduct\/me\/product-post-
  *  which is the act; this is the list. */
 const ME_FOLLOWING_PATH = "/internal/openproduct/me/following";
 const ME_SAVED_SLUG_RE = /^\/internal\/openproduct\/me\/saved\/([^/]+)$/;
+// 2026-12-01 — one of the person's own comments: read back, edited, removed.
+const ME_POST_RE = /^\/internal\/openproduct\/me\/posts\/([^/]+)$/;
 
 /** S6 — the seam event receivers; reached only through the gateway, which
  *  verified the platform's webhook signature before forwarding. */
@@ -1510,6 +1513,11 @@ async function meRoutes(
     }
     if (request.method !== "DELETE") return methodNotAllowed(requestId);
     return handleRevokeMyAgentCredential(env, ME_AGENT_CREDENTIAL_RE.exec(path)![1]!, requestId, actor, agentDeps);
+  }
+  const ownPost = ME_POST_RE.exec(path);
+  if (ownPost) {
+    const ownDeps = (injected as unknown as OwnPostDeps) ?? ({ repo: deps.repo } as unknown as OwnPostDeps);
+    return handleOwnPost(env, request, requestId, decodeURIComponent(ownPost[1]!), actor, ownDeps);
   }
   if (path === ME_PATH) {
     if (request.method === "GET") return handleGetMe(env, requestId, actor, deps);

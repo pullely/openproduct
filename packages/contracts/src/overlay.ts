@@ -104,6 +104,14 @@ export interface MeOverlay {
    */
   readonly postVotes: readonly string[];
   /**
+   * 2026-12-01 — the subset of the REQUESTED post ids this subject WROTE, so
+   * a cached thread can offer Edit and Delete on their own comments after
+   * paint. Bounded by what the page rendered, like `postVotes`; the public
+   * post never carries its author's id (I3), so this is the only way a page
+   * learns which comments are yours.
+   */
+  readonly myPosts: readonly string[];
+  /**
    * NF0 — how many inbox rows sit after this visitor's read cursor.
    *
    * A NUMBER, AND IT JOINS THE OVERLAY RATHER THAN BECOMING A SECOND
@@ -142,7 +150,7 @@ export interface MeOverlay {
  * reaches a public page, so the OD3 discipline applies to it with more force
  * than anywhere else: a field cannot appear here by accident, only on purpose.
  */
-export const ME_OVERLAY_KEYS = ["crew", "endorsed", "follows", "handle", "listings", "postVotes", "profilePublic", "reactions", "requestedOpenings", "requests", "saved", "savedCount", "unread"] as const;
+export const ME_OVERLAY_KEYS = ["crew", "endorsed", "follows", "handle", "listings", "myPosts", "postVotes", "profilePublic", "reactions", "requestedOpenings", "requests", "saved", "savedCount", "unread"] as const;
 
 /**
  * The most ids one request may ask about.

@@ -2444,6 +2444,23 @@ export interface OpenproductRepository {
    *  page rendered, like every other overlay read. */
   listPostVotesBy(subjectId: string, postIds: readonly string[]): Promise<string[]>;
 
+  // ─── a person's own comments (2026-12-01) ───
+  // Every one of these is SCOPED BY AUTHOR in its own SQL: the subject id is
+  // part of the WHERE, so a post somebody else wrote answers "not found"
+  // rather than relying on a comparison in the caller.
+
+  /** Which of THESE posts this subject wrote (and still stand). Bounded by
+   *  what the page rendered, like every other overlay read. */
+  listOwnPostIds(subjectId: string, postIds: readonly string[]): Promise<string[]>;
+  /** One of their own visible posts, as typed, for its edit box. */
+  getOwnPost(subjectId: string, postId: string): Promise<{ id: string; body: string; threadId: string } | null>;
+  /** Rewrites the body and moves `edited_at`. False when it is not theirs,
+   *  was removed, or its thread is removed or locked. */
+  editOwnPost(subjectId: string, postId: string, body: string, at: string): Promise<boolean>;
+  /** Takes it down: the row stays (the replies around it still follow) and
+   *  renders as removed; the words are overwritten. False when not theirs. */
+  withdrawOwnPost(subjectId: string, postId: string, at: string): Promise<boolean>;
+
 
   appendModerationAct(input: AppendModerationActInput): Promise<ModerationActRecord>;
   listModerationActsForSubject(subjectKind: string, subjectRef: string, limit?: number): Promise<ModerationActRecord[]>;

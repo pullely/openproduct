@@ -730,6 +730,22 @@ export const AGENT_SIGNED_IN_TOOLS: readonly SignedInAgentTool[] = [
     annotations: WRITE,
   },
   {
+    name: "edit_my_comment",
+    title: "Edit my comment",
+    description: "Read back one of the person's own comments as typed (no body), or rewrite it (body). The page then says it was edited.",
+    inputSchema: obj({postId: str("The comment's id (a UUID)."), body: str("The new text, in Markdown. Leave out to read the comment back.")}, ["postId"]),
+    scope: "community",
+    annotations: EDIT,
+  },
+  {
+    name: "delete_my_comment",
+    title: "Delete my comment",
+    description: "Take down one of the person's own comments. It stays in the thread as removed, so replies under it still read; its words are gone.",
+    inputSchema: obj({postId: str("The comment's id (a UUID).")}, ["postId"]),
+    scope: "community",
+    annotations: DESTROY,
+  },
+  {
     name: "vote",
     title: "Upvote a post",
     description: "Upvote a post in a discussion (on: true) or take the vote back (on: false). Nobody may vote on their own.",

@@ -83,6 +83,7 @@ export interface MeHandlerDeps {
     | "listFollowed"
     // DQ1 — which of the page's comments this visitor has upvoted.
     | "listPostVotesBy"
+    | "listOwnPostIds"
     // NF0 — the unread badge.
     | "countUnreadNotifications"
     | "getSubjectsForHandles"
@@ -549,7 +550,7 @@ export async function handleGetOverlay(
   // Four reads, one round trip: the counts, the follows, and — for the account
   // menu's identity block — the visitor's own handle and whether their page is
   // on.
-  const [record, handle, contributor, followed, postVotes, unread, reacted, crew, requested] = await Promise.all([
+  const [record, handle, contributor, followed, postVotes, myPosts, unread, reacted, crew, requested] = await Promise.all([
     deps.repo.overlayFor(actor.subjectId, ids),
     deps.repo.getActiveHandleForSubject(actor.subjectId),
     deps.repo.getContributor(actor.subjectId),
@@ -563,6 +564,10 @@ export async function handleGetOverlay(
     postIds.length === 0
       ? Promise.resolve([] as string[])
       : deps.repo.listPostVotesBy(actor.subjectId, postIds),
+    // 2026-12-01 — which of the same posts are theirs, for Edit and Delete.
+    postIds.length === 0
+      ? Promise.resolve([] as string[])
+      : deps.repo.listOwnPostIds(actor.subjectId, postIds),
     // NF0 — the badge. One integer, always asked for: it is a fact about the
     // READER rather than about anything the page rendered, so it has no bound
     // to take from the page — and a second fetch for one number on every page
@@ -595,6 +600,7 @@ export async function handleGetOverlay(
     profilePublic: contributor?.profilePublic === true,
     follows: followed,
     postVotes,
+    myPosts,
     unread,
     reactions,
     // The ids the crew routes are addressed by — public ids, and only for a

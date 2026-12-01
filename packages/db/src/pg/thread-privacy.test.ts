@@ -70,6 +70,7 @@ const CLASSIFIED: Readonly<Record<string, { is: Class; why: string }>> = {
   isThreadMuted: { is: "no-content", why: "whether the caller muted a thread id: a boolean about their own row" },
   countPostVotes: { is: "no-content", why: "a count per post id the caller already read; ids and numbers" },
   listPostVotesBy: { is: "no-content", why: "which of the given post ids the caller upvoted; their own rows" },
+  listOwnPostIds: { is: "no-content", why: "which of the given post ids the caller wrote; ids only" },
   // ── public reads: thread or post content, to anyone ──
   PUBLIC_PRODUCT_POST_SELECT: { is: "public", why: "a product post's comment count, on the feed and the post page" },
   listThreads: { is: "public", why: "a product's forum and Talk list; also the studio's list" },
@@ -96,6 +97,8 @@ const CLASSIFIED: Readonly<Record<string, { is: Class; why: string }>> = {
   setThreadResolved: { is: "write", why: "an issue's resolved moment" },
   markAnswer: { is: "write", why: "the answer" },
   setPostModerationState: { is: "write", why: "moderation's act on a post" },
+  editOwnPost: { is: "write", why: "the author rewrites their own post (author in the WHERE); returns its id" },
+  withdrawOwnPost: { is: "write", why: "the author takes down their own post (author in the WHERE); returns its id" },
   // ── reads with no title and no body ──
   listThreadParticipants: { is: "no-content", why: "subject ids, for a fan-out" },
   getPostAuthor: { is: "no-content", why: "a subject id, a thread id and that thread's visibility" },
@@ -104,6 +107,10 @@ const CLASSIFIED: Readonly<Record<string, { is: Class; why: string }>> = {
   // ── the erasure registry's statements over the subject's own rows ──
   eraseSubject: { is: "own-rows", why: "rewrites the subject's own author columns; returns counts" },
   subjectFootprint: { is: "own-rows", why: "counts the subject's own rows; returns numbers" },
+  getOwnPost: {
+    is: "own-rows",
+    why: "one post's body, only to the subject who wrote it (author in the WHERE), so a private thread's author reads their own words",
+  },
   exportSubject: {
     is: "own-rows",
     why: "the subject's own rows; the one cross-reference (a thread's title by id) is filtered to public or readable",
@@ -175,6 +182,10 @@ const MENTIONS: Readonly<Record<string, number>> = {
   withdrawPostVote: 1,
   countPostVotes: 1,
   listPostVotesBy: 1,
+  listOwnPostIds: 1,
+  getOwnPost: 1,
+  editOwnPost: 2,
+  withdrawOwnPost: 1,
   getPostAuthor: 2,
   getSlugForThread: 1,
   getPostThreadId: 1,
@@ -335,7 +346,7 @@ describe("the privacy rule — every read of threads or posts is classified (des
     const posts = assigned("posts");
     // The scan finds the statements it is about (or it proves nothing).
     expect(threads.map((u) => u.name).sort()).toEqual(["createPost", "markAnswer", "setThreadResolved", "setThreadState"]);
-    expect(posts.map((u) => u.name)).toEqual(["setPostModerationState"]);
+    expect(posts.map((u) => u.name).sort()).toEqual(["editOwnPost", "setPostModerationState", "withdrawOwnPost"]);
     for (const { name, set } of threads) {
       expect(set, `${name} assigns threads.profile_id`).not.toMatch(/\bprofile_id\s*=/);
       expect(set, `${name} assigns threads.visibility`).not.toMatch(/\bvisibility\s*=/);
