@@ -37,11 +37,31 @@ describe("the four stages (design §1.1)", () => {
   });
 });
 
+describe("editing where it runs without moving (2026-12-01)", () => {
+  it("on stage or in production, the step to where it is saves that step's fields", () => {
+    expect(stageStepFields("production", "production").map((f) => f.name)).toEqual(
+      stageStepFields("stage", "production").map((f) => f.name),
+    );
+    expect(stageStepFields("stage", "stage").map((f) => f.name)).toEqual(["stageUrl", "tryWhat", "comment"]);
+    expect(stageStepFields("building", "building")).toEqual([]);
+    expect(fieldsOf(validateStageChange("production", { to: "production" }, NOW)).productionUrl).toEqual(["Required"]);
+    const ok = validateStageChange(
+      "production",
+      { to: "production", productionUrl: "https://acme.app", liveSince: "2026-11-01", access: "everyone", version: "1.0.1" },
+      NOW,
+    );
+    expect(ok.ok && ok.change).toMatchObject({ direction: "edit", from: "production", to: "production", version: "1.0.1" });
+    const stage = validateStageChange("stage", { to: "stage", stageUrl: "https://try.acme.app", tryWhat: "The inbox" }, NOW);
+    expect(stage.ok && stage.change.direction).toBe("edit");
+  });
+});
+
 describe("validateStageChange (design §1.2–§1.3)", () => {
   it("refuses a skipped step, a step to where it is, and a stage that is not one", () => {
     expect(fieldsOf(validateStageChange("idea", { to: "stage" }, NOW)).to?.[0]).toMatch(/one step at a time/);
     expect(fieldsOf(validateStageChange("production", { to: "building", reason: "paused" }, NOW)).to).toBeDefined();
-    expect(fieldsOf(validateStageChange("stage", { to: "stage" }, NOW)).to?.[0]).toMatch(/already/);
+    expect(fieldsOf(validateStageChange("building", { to: "building" }, NOW)).to?.[0]).toMatch(/already/);
+    expect(fieldsOf(validateStageChange("idea", { to: "idea" }, NOW)).to?.[0]).toMatch(/already/);
     expect(fieldsOf(validateStageChange("idea", { to: "shipping" }, NOW)).to).toBeDefined();
     expect(fieldsOf(validateStageChange("idea", null, NOW)).to).toBeDefined();
   });

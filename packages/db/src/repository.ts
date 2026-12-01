@@ -8226,6 +8226,20 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       return row ? collectionOf(row) : null;
     },
 
+    async editCollection(id, subjectId, input, at) {
+      // SCOPED BY CURATOR, and never a retired one: a retired collection's
+      // words are the record of what it was.
+      const res = await sql.execute<CollectionRowSql>(
+        `UPDATE openproduct.collections
+            SET title = $3, blurb = $4, updated_at = $5
+          WHERE id = $1 AND curator_subject_id = $2 AND state <> 'retired'
+         RETURNING id, slug, title, blurb, curator_subject_id, state, published_at, retired_at`,
+        [id, subjectId, input.title, input.blurb, at],
+      );
+      const row = res.rows[0];
+      return row ? collectionOf(row) : null;
+    },
+
     // ─── the launch board (openproduct-commons LC3) ───
 
     async listLaunchesOnDay(startIso, endIso) {

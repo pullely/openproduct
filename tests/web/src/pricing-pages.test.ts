@@ -64,9 +64,11 @@ describe("the chip on a listing", () => {
     // OPR1 — a row of the board's In the open card: the label, then the value
     // as the link.
     expect(page).toMatch(
-      /\{profile\.pricing \? \(\s*<div className=\{SIDE_ROW\}>\s*<span className="text-muted-foreground">Pricing<\/span>/,
+      /\{pricing \? \(\s*<div className=\{SIDE_ROW\}>\s*<span className="text-muted-foreground">Pricing<\/span>/,
     );
-    expect(page).toContain("href={pricingPath(profile.pricing)}");
+    // `pricing` is the profile's, unless the page already shows it (About).
+    expect(page).toContain("const pricing = showPricing ? profile.pricing : null;");
+    expect(page).toContain("href={pricingPath(pricing)}");
     expect(page).toContain("title={PRICING_PROVENANCE_NOTE}");
     expect(PRICING_PROVENANCE_NOTE).toMatch(/Not a price this directory charges or checks/);
   });

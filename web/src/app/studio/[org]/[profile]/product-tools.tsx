@@ -11,25 +11,51 @@
 // they did on the product page. A draft listing has no public page, so the
 // post and milestone tools wait for the publish; the stage moves either way.
 
-import type { MaintainerProfile } from "@openproduct/contracts";
+import { whereItRunsOf, type MaintainerProfile } from "@openproduct/contracts";
 
 import { CrewRoles, MilestonesManager, NeedsYou, NewPostRow } from "../../../[slug]/maker/lazy";
 import { PostsManager } from "../../../[slug]/maker/posts-manager";
 import { StageRow } from "../../../[slug]/maker/stage-row";
 import { MakerStudio } from "../../../[slug]/maker/use-maker";
-import { whereItRunsOfProfile } from "../../../[slug]/where-it-runs";
 import { SectionCard } from "./editor";
 
 export function ProductTools({
   profile,
 }: {
-  profile: Pick<MaintainerProfile, "slug" | "stage" | "repoUrl" | "tryUrl" | "visibility">;
+  profile: Pick<
+    MaintainerProfile,
+    | "slug"
+    | "stage"
+    | "repoUrl"
+    | "tryUrl"
+    | "visibility"
+    | "stageNote"
+    | "productionUrl"
+    | "productionSince"
+    | "productionVersion"
+    | "productionAccess"
+  >;
 }) {
+  const stage = profile.stage ?? "idea";
+  // The crew's own words for where it runs, so Change stage — and editing
+  // the production link or version in place (2026-12-01) — starts from what
+  // is there rather than from blank fields.
   const start = {
-    stage: profile.stage ?? "idea",
+    stage,
     repoUrl: profile.repoUrl ?? null,
     tryUrl: profile.tryUrl ?? null,
-    whereItRuns: whereItRunsOfProfile({}),
+    whereItRuns: whereItRunsOf(
+      {
+        stage,
+        tryUrl: profile.tryUrl ?? null,
+        stageNote: profile.stageNote ?? null,
+        productionUrl: profile.productionUrl ?? null,
+        productionSince: profile.productionSince ?? null,
+        productionVersion: profile.productionVersion ?? null,
+        productionAccess: profile.productionAccess ?? null,
+      },
+      () => null,
+    ),
   };
   const published = profile.visibility === "public";
   return (

@@ -84,11 +84,11 @@ describe("the four figures sit in the side column", () => {
   });
 });
 
-describe("the rail says Code, Repo health and Details", () => {
+describe("the rail says Code, Repo health and Activity", () => {
   it("names the three panels in the reader's words", () => {
     expect(OBSERVED_FRAME_HEADING).toBe("Code");
     expect(LAUNCH_HEALTH_HEADING).toBe("Repo health");
-    expect(BUILD_DETAILS_HEADING).toBe("Details");
+    expect(BUILD_DETAILS_HEADING).toBe("Activity");
     expect(code("[slug]/observed-row.tsx")).toContain("<CodeIcon");
     expect(code("[slug]/launch-health.tsx")).toContain("<HealthIcon");
   });
@@ -320,7 +320,11 @@ describe("the side column is the board's three cards, then what the repository s
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(page).toContain("if (maintainers.length === 0 && openRoles.length === 0 && !needsBuilder) return null;");
     expect(page).toContain("if (entries.length === 0) return null;");
-    expect(page).toContain("if (!lead && !(emptyRepository && !profile.repoUrl) && !profile.pricing) return null;");
+    expect(page).toContain("if (!lead && !(emptyRepository && !profile.repoUrl) && !pricing) return null;");
+    // 2026-12-01 — nothing twice on About: its Details card says the hosting
+    // and the pricing, so the rail leaves them out there.
+    expect(page).toContain('<BuiltWithCard entries={builtWithOf(profile, { hosting: tab !== "about" })} editSlug={slug} />');
+    expect(page).toContain('<InTheOpenCard profile={profile} pricing={tab !== "about"} />');
   });
 
   it("lists the people, then every open seat as a teal row whose door is the seat's own control", () => {
@@ -339,8 +343,8 @@ describe("the side column is the board's three cards, then what the repository s
   it("makes Built with from the stack, the published components and the hosting, each said once", () => {
     expect(page).toContain("...profile.stack,");
     expect(page).toContain("...components.map((component) =>");
-    expect(page).toContain('...(profile.hosting ? [labelOf("hosting", profile.hosting) ?? profile.hosting] : []),');
-    expect(page).toMatch(/export function builtWithOf\(profile: PublicProfile\): string\[\] \{[\s\S]*?\.\.\.new Set\(\[/);
+    expect(page).toContain('...(profile.hosting && options.hosting !== false ? [labelOf("hosting", profile.hosting) ?? profile.hosting] : []),');
+    expect(page).toMatch(/export function builtWithOf\(profile: PublicProfile, options: \{ hosting\?: boolean \} = \{\}\): string\[\] \{[\s\S]*?\.\.\.new Set\(\[/);
     expect(page).toContain("className={STACK_PILL}");
   });
 

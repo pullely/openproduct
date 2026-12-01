@@ -167,6 +167,7 @@ export const COLLECTION_VOCABULARY: StudioVocabulary = {
     created: "Made. Add some products to it, then publish.",
     added: "Added, at the end of your order.",
     removed: "Removed.",
+    renamed: "Saved. The address stays the same.",
     published: "Published. It is in the index now, with your name on it.",
     retired:
       "Retired. Its address stays yours, so old links do not become somebody else's page.",

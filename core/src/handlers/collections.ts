@@ -50,6 +50,7 @@ export interface CollectionHandlerDeps {
     | "removeCollectionItem"
     | "reorderCollectionItems"
     | "setCollectionState"
+    | "editCollection"
     // openproduct-studio OSD3 — the items' logos, one read per collection.
     | "listPublicMediaForSlugs"
   >;
@@ -364,4 +365,65 @@ export async function handleCollectionState(
   if (!moved) return refuse("unknown-collection", requestId);
 
   return successResponse({ collection: moved }, requestId, 200);
+}
+
+interface EditBody {
+  collectionId?: unknown;
+  title?: unknown;
+  blurb?: unknown;
+}
+
+/**
+ * POST /me/collections/edit — a collection's title and blurb, rewritten by
+ * its curator (2026-12-01: a title could not be changed after creation).
+ *
+ * The SLUG never changes: it is the collection's address, and a link somebody
+ * shared must keep working. A blurb sent empty clears it; one not sent stays.
+ */
+export async function handleEditCollection(
+  _env: Env,
+  request: Request,
+  requestId: string,
+  actor: ActorContext,
+  deps: CollectionHandlerDeps,
+): Promise<Response> {
+  if (request.method !== "POST") {
+    return errorResponse("unsupported", "Method not allowed", 405, requestId);
+  }
+  if ((await curatorHandle(actor, deps)) === null) {
+    return refuse("not-a-curator", requestId, 403);
+  }
+
+  let body: EditBody;
+  try {
+    body = (await request.json()) as EditBody;
+  } catch {
+    return validationError(requestId, { body: ["Expected a JSON object"] });
+  }
+
+  const collectionId = typeof body.collectionId === "string" ? body.collectionId : "";
+  if (!UUID_RE.test(collectionId)) return refuse("unknown-collection", requestId, 404);
+
+  const owned = await deps.repo.getCuratorCollection(collectionId as Uuid, actor.subjectId);
+  if (!owned) return refuse("not-yours", requestId, 404);
+
+  const title = typeof body.title === "string" ? body.title.trim() : owned.title;
+  if (!titleIsAcceptable(title)) return refuse("title-required", requestId, 422);
+  const blurb =
+    body.blurb === undefined
+      ? (owned.blurb ?? null)
+      : typeof body.blurb === "string" && body.blurb.trim().length > 0
+        ? body.blurb.trim().slice(0, MAX_COLLECTION_BLURB)
+        : null;
+
+  const edited = await deps.repo.editCollection(
+    collectionId as Uuid,
+    actor.subjectId,
+    { title, blurb },
+    (deps.now?.() ?? new Date()).toISOString(),
+  );
+  // Null: retired since it was read, or not theirs after all.
+  if (!edited) return refuse("unknown-collection", requestId);
+
+  return successResponse({ collection: edited }, requestId, 200);
 }

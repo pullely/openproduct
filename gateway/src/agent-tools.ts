@@ -873,8 +873,13 @@ const COMMUNITY_HANDLERS: Record<string, Handler> = {
   },
   edit_collection: async (args, ctx) => {
     const action = text(args, "action") ?? "";
-    if (!["add", "remove", "reorder"].includes(action)) return refusal("action must be add, remove or reorder.");
+    if (!["add", "remove", "reorder", "rename"].includes(action)) return refusal("action must be add, remove, reorder or rename.");
     if (!text(args, "collectionId")) return refusal("collectionId is required.");
+    // 2026-12-01 — the title and blurb, rewritten; the slug (its address) stays.
+    if (action === "rename") {
+      if (!text(args, "title") && typeof args.blurb !== "string") return refusal("rename needs a title or a blurb.");
+      return answer(await ctx.asPerson("POST", `${ME}/collections/edit`, pick(args, ["collectionId", "title", "blurb"])));
+    }
     return answer(await ctx.asPerson("POST", `${ME}/collections/${action}`, pick(args, ["collectionId", "slug", "note", "order"])));
   },
   set_collection_state: async (args, ctx) => {

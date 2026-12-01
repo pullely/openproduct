@@ -788,8 +788,8 @@ export const AGENT_SIGNED_IN_TOOLS: readonly SignedInAgentTool[] = [
   {
     name: "edit_collection",
     title: "Edit a collection",
-    description: "Add a product to a collection, remove one, or reorder it.",
-    inputSchema: obj({collectionId: str("The collection's id."), action: str("add, remove or reorder."), slug: str("add or remove: the product's slug."), note: str("add: a note beside it."), order: { type: "array", items: { type: "string" }, description: "reorder: every product slug, in order." }}, ["collectionId", "action"]),
+    description: "Add a product to a collection, remove one, reorder it, or rename it (its title and blurb; the address stays).",
+    inputSchema: obj({collectionId: str("The collection's id."), action: str("add, remove, reorder or rename."), slug: str("add or remove: the product's slug."), note: str("add: a note beside it."), order: { type: "array", items: { type: "string" }, description: "reorder: every product slug, in order." }, title: str("rename: the new title."), blurb: str("rename: the new blurb; empty clears it.")}, ["collectionId", "action"]),
     scope: "community",
     annotations: EDIT,
   },

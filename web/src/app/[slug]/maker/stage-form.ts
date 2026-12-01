@@ -33,6 +33,7 @@ import {
   stageLinkOf,
   syncedFieldLine,
   syncedStageValues,
+  editableStage,
   nextStage,
   stageDirection,
   stageFieldError,
@@ -103,7 +104,8 @@ export interface StageOption {
   /** `Now`, `Move back`, the stage's own line, or `After building`. */
   readonly sub: string;
   readonly current: boolean;
-  /** Only the next and the previous stage can be picked. */
+  /** The next and the previous stage can be picked — and the current one on
+   *  stage or in production, to edit its details without moving. */
   readonly pickable: boolean;
 }
 
@@ -113,7 +115,9 @@ export function stageOptions(from: ProductStage): readonly StageOption[] {
     const direction = stageDirection(from, stage);
     const current = stage === from;
     const sub = current
-      ? "Now"
+      ? editableStage(stage)
+        ? "Now · edit details"
+        : "Now"
       : direction === "back"
         ? "Move back"
         : direction === "forward"
@@ -121,13 +125,22 @@ export function stageOptions(from: ProductStage): readonly StageOption[] {
           : index > PRODUCT_STAGES.indexOf(from)
             ? `After ${PRODUCT_STAGE_LABELS[PRODUCT_STAGES[index - 1]!].toLowerCase()}`
             : PRODUCT_STAGE_SUBS[stage];
-    return { stage, label: PRODUCT_STAGE_LABELS[stage], sub, current, pickable: direction !== null };
+    return {
+      stage,
+      label: PRODUCT_STAGE_LABELS[stage],
+      sub,
+      current,
+      pickable: direction !== null || (current && editableStage(stage)),
+    };
   });
 }
 
-/** The stage the popup opens on: the next one, or the previous at the last. */
+/** The stage the popup opens on: the next one, or — at the last — the
+ *  current one, so its details can be edited without moving. */
 export function defaultTarget(from: ProductStage): ProductStage | null {
-  return nextStage(from) ?? (stageOptions(from).find((option) => option.pickable)?.stage ?? null);
+  if (nextStage(from) !== null) return nextStage(from);
+  if (editableStage(from)) return from;
+  return stageOptions(from).find((option) => option.pickable)?.stage ?? null;
 }
 
 export type StageValues = Partial<Record<StageFieldName, string>>;
@@ -250,6 +263,7 @@ export function canMove(from: ProductStage, to: ProductStage | null, values: Sta
 /** `Move to in production`, `Move back to building`, `Pick a stage`. */
 export function moveLabel(from: ProductStage, to: ProductStage | null): string {
   if (to === null) return "Pick a stage";
+  if (to === from) return "Save details";
   const word = PRODUCT_STAGE_LABELS[to].toLowerCase();
   return stageDirection(from, to) === "back" ? `Move back to ${word}` : `Move to ${word}`;
 }
@@ -261,8 +275,10 @@ export function nextStageLine(stage: ProductStage): string | null {
   return next ? `Next: ${PRODUCT_STAGE_LABELS[next].toLowerCase()}` : null;
 }
 
-/** `Moved to on stage.` — said in the Stage row once the step landed. */
-export function movedLine(to: ProductStage): string {
+/** `Moved to on stage.` — said in the Stage row once the step landed; an
+ *  edit that did not move says it was saved. */
+export function movedLine(to: ProductStage, from?: ProductStage): string {
+  if (from === to) return "Saved. The page catches up in a minute.";
   return `Moved to ${PRODUCT_STAGE_LABELS[to].toLowerCase()}. The page catches up in a minute.`;
 }
 

@@ -178,6 +178,11 @@ export async function POST(
     case "opening-save": {
       const openingId = text(form?.get("openingId"));
       const status = text(form?.get("status"));
+      // Core writes the seat as sent, so a form that carries what they'd do
+      // and the time sends them (2026-12-01); one that does not (the "New
+      // opening" row) sends none, as before.
+      const description = form?.get("description");
+      const commitment = form?.get("commitment");
       const result = await saveOpening(
         token,
         org,
@@ -185,6 +190,8 @@ export async function POST(
         {
           title: text(form?.get("title")),
           ...(status ? { status } : {}),
+          ...(typeof description === "string" ? { description: description.trim() } : {}),
+          ...(typeof commitment === "string" ? { commitment: commitment.trim() } : {}),
         },
         openingId || undefined,
       );

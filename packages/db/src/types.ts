@@ -3223,6 +3223,15 @@ export interface OpenproductRepository {
     state: "published" | "retired",
     at: string,
   ): Promise<CollectionRow | null>;
+  /** A collection's title and blurb, rewritten by its curator (2026-12-01).
+   *  The slug stays: it is the collection's address. Null when it is not
+   *  theirs, or it is retired. */
+  editCollection(
+    id: Uuid,
+    subjectId: string,
+    input: { title: string; blurb: string | null },
+    at: string,
+  ): Promise<CollectionRow | null>;
 
   // ─── the launch board (openproduct-commons LC3) ───
 
