@@ -13,7 +13,8 @@
 
 import type { MaintainerProfile } from "@openproduct/contracts";
 
-import { MilestonesManager, NeedsYou, NewPostRow } from "../../../[slug]/maker/lazy";
+import { CrewRoles, MilestonesManager, NeedsYou, NewPostRow } from "../../../[slug]/maker/lazy";
+import { PostsManager } from "../../../[slug]/maker/posts-manager";
 import { StageRow } from "../../../[slug]/maker/stage-row";
 import { MakerStudio } from "../../../[slug]/maker/use-maker";
 import { whereItRunsOfProfile } from "../../../[slug]/where-it-runs";
@@ -40,6 +41,7 @@ export function ProductTools({
             <>
               <NeedsYou slug={profile.slug} />
               <NewPostRow slug={profile.slug} />
+              <PostsManager slug={profile.slug} />
               <MilestonesManager slug={profile.slug} standalone />
             </>
           ) : (
@@ -49,6 +51,23 @@ export function ProductTools({
           )}
         </div>
       </SectionCard>
+    </MakerStudio>
+  );
+}
+
+// Who holds which role on the crew, and (for a Lead) Edit crew — the product
+// page's own card. It lived only on the product page's Crew tab, and since
+// that page stopped drawing the maker's controls (2026-11-30) crew roles had
+// no web editor at all (2026-12-01). It reads after load, for the crew only.
+//
+// PostsManager (in the card above) lists every post, drafts and published,
+// each with Edit and Remove: a published post had no way back in.
+export function StudioCrewRoles({ slug }: { slug: string }) {
+  return (
+    <MakerStudio>
+      <div id="crew-roles" className="scroll-mt-24 empty:hidden">
+        <CrewRoles slug={slug} />
+      </div>
     </MakerStudio>
   );
 }

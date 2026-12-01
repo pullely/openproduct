@@ -119,6 +119,7 @@ import { MakerReserve } from "./maker/reserve";
 import { MakerReserveBoot } from "./reserve-boot";
 import { AddSeatLink, SeatAction, SeatFormSlot, SeatsStarter } from "./maker/seats";
 import { MediaPanel } from "./media-panel";
+import { SectionEditLink } from "./maker/section-edit";
 import { ObservedRow } from "./observed-row";
 import { SECTION_ATTRIBUTE, SECTION_CARD, SECTION_PROSE } from "./sections";
 import { ShareControl } from "./share-control";
@@ -566,7 +567,9 @@ async function ShippingPage({
             <>
               {profile.maintainers.length > 0 ? (
                 <section id="crew" aria-labelledby="crew-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
-                  <CardHead id="crew-heading" title={`On the crew · ${profile.maintainers.length}`} />
+                  <CardHead id="crew-heading" title={`On the crew · ${profile.maintainers.length}`}>
+                    <SectionEditLink slug={slug} card="people" what="the crew" />
+                  </CardHead>
                   <CrewPeople maintainers={profile.maintainers} size={44} />
                 </section>
               ) : null}
@@ -596,7 +599,7 @@ async function ShippingPage({
           {tab === "crew" ? null : (
             <CrewSideCard slug={slug} maintainers={profile.maintainers} openRoles={openRoles} />
           )}
-          <BuiltWithCard entries={builtWithOf(profile)} />
+          <BuiltWithCard entries={builtWithOf(profile)} editSlug={slug} />
           <InTheOpenCard profile={profile} />
           <RepositoryPanel profile={profile} catalog={catalog} openRoles={openRoles} now={now} />
           {/* PP6 — LAUNCH HEALTH (PV1 carried): five observed facts, a
@@ -645,6 +648,9 @@ function UpdatesTab({
           </MakerSlot>
         </>
       )}
+      <div data-updates-edit className="flex justify-end empty:hidden">
+        <SectionEditLink slug={slug} card="product" what="posts" />
+      </div>
       {posts === null ? (
         <p data-updates-failed className="m-0 rounded-[16px] bg-card p-6 text-center text-[15px] text-muted-foreground max-sm:p-4">
           Couldn&rsquo;t load the updates just now.
@@ -692,7 +698,9 @@ function AboutTab({ profile, now }: { profile: PublicProfile; now: number }) {
   return (
     <>
       <section id="about" aria-labelledby="about-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
-        <CardHead id="about-heading" title="What it does" />
+        <CardHead id="about-heading" title="What it does">
+          <SectionEditLink slug={profile.slug} card="about" what="what it does" />
+        </CardHead>
         {/* MD2 — THE PICTURES, above the pitch: the maker's hero and gallery,
             the automated capture with its date — and NOTHING when there are
             no rows. Never a generated image, never a stock one (VC4). */}
@@ -719,13 +727,13 @@ function AboutTab({ profile, now }: { profile: PublicProfile; now: number }) {
         ) : null}
       </section>
 
-      <MilestonesCard milestones={profile.milestones ?? []} counts={profile.milestoneCounts}>
+      <MilestonesCard milestones={profile.milestones ?? []} counts={profile.milestoneCounts} editSlug={profile.slug}>
         <MakerSlot name="milestones">
           <MilestonesManager slug={profile.slug} />
         </MakerSlot>
       </MilestonesCard>
 
-      <DetailsCard tiles={detailTiles(profile)} />
+      <DetailsCard tiles={detailTiles(profile)} editSlug={profile.slug} />
 
       {/* PV4 — WHAT CHANGED. Absent entirely when there is no earlier
           snapshot — see `changes.tsx`. */}
@@ -1474,7 +1482,10 @@ export function CrewSideCard({
       {/* The board's head: "Crew", and for the crew "Add a seat" — a link to
           where the seat form is, drawn after load. */}
       <CardHead id="crew-heading" title="Crew">
-        <AddSeatLink slug={slug} href={idea ? "#people-wanted" : `/${slug}/crew#people-wanted`} />
+        <span className="flex items-center gap-2">
+          <AddSeatLink slug={slug} href={idea ? "#people-wanted" : `/${slug}/crew#people-wanted`} />
+          <SectionEditLink slug={slug} card="people" what="the crew" />
+        </span>
       </CardHead>
       <CrewPeople maintainers={maintainers} />
       {needsBuilder ? (
@@ -1528,7 +1539,10 @@ export function OpenSeatsCard({
   return (
     <section id="people-wanted" aria-labelledby="seats-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
       <CardHead id="seats-heading" title="Open seats">
-        <AddSeatLink slug={slug} />
+        <span className="flex items-center gap-2">
+          <AddSeatLink slug={slug} />
+          <SectionEditLink slug={slug} card="people" what="the open seats" />
+        </span>
       </CardHead>
       {openRoles.length === 0 ? (
         <p className="m-0 text-[15px] text-muted-foreground">No seat is open right now.</p>
@@ -1591,13 +1605,13 @@ export function builtWithOf(profile: PublicProfile): string[] {
 
 /** BUILT WITH (board `Product`): pills, a dot and a word. ABSENT when the
  *  listing states nothing — which is different from being built with nothing. */
-export function BuiltWithCard({ entries }: { entries: readonly string[] }) {
+export function BuiltWithCard({ entries, editSlug }: { entries: readonly string[]; editSlug?: string }) {
   if (entries.length === 0) return null;
   return (
     <section className={SIDE_CARD} id="components" aria-labelledby="stack-heading">
-      <h2 id="stack-heading" className={SIDE_TITLE}>
-        Built with
-      </h2>
+      <CardHead id="stack-heading" title="Built with">
+        {editSlug ? <SectionEditLink slug={editSlug} card="topics" what="the stack" /> : null}
+      </CardHead>
       <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
         {entries.map((entry, index) => (
           <li key={entry} className={STACK_PILL}>
@@ -1684,21 +1698,27 @@ export function shippedMark(counts: MilestoneCounts | null | undefined): string 
 export function MilestonesCard({
   milestones,
   counts,
+  editSlug,
   children,
 }: {
   milestones: readonly PublicMilestone[];
   counts: MilestoneCounts | null | undefined;
   children?: ReactNode;
+  /** The product whose crew gets "Edit" beside the heading (2026-12-01). */
+  editSlug?: string;
 }) {
   const mark = shippedMark(counts);
   return (
     <section id="milestones" aria-labelledby="milestones-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
       <CardHead id="milestones-heading" title="Milestones">
-        {mark ? (
-          <span data-shipped-mark className="font-mono text-mono-label uppercase text-amber-ink">
-            {mark}
-          </span>
-        ) : null}
+        <span className="flex items-center gap-2">
+          {mark ? (
+            <span data-shipped-mark className="font-mono text-mono-label uppercase text-amber-ink">
+              {mark}
+            </span>
+          ) : null}
+          {editSlug ? <SectionEditLink slug={editSlug} card="product" what="milestones" /> : null}
+        </span>
       </CardHead>
       {milestones.length === 0 ? (
         <p className="m-0 text-[15px] text-muted-foreground">No milestones yet.</p>
@@ -1788,11 +1808,13 @@ export function detailTiles(profile: PublicProfile): DetailTile[] {
   return tiles;
 }
 
-export function DetailsCard({ tiles }: { tiles: readonly DetailTile[] }) {
+export function DetailsCard({ tiles, editSlug }: { tiles: readonly DetailTile[]; editSlug?: string }) {
   if (tiles.length === 0) return null;
   return (
     <section id="details" aria-labelledby="details-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
-      <CardHead id="details-heading" title="Details" />
+      <CardHead id="details-heading" title="Details">
+        {editSlug ? <SectionEditLink slug={editSlug} card="topics" what="the details" /> : null}
+      </CardHead>
       <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2">
         {tiles.map((tile) => (
           <div key={tile.label} data-detail-tile className="flex flex-col rounded-[14px] bg-well px-3 py-2.5">

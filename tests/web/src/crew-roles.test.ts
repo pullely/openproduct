@@ -61,7 +61,8 @@ describe("the crew tab: the consent roster for everybody, the roles for the crew
   const page = code("[slug]/product-page.tsx");
 
   it("the public card says how many are on it, and is the same for everybody", () => {
-    expect(page).toContain('<CardHead id="crew-heading" title={`On the crew · ${profile.maintainers.length}`} />');
+    expect(page).toContain('<CardHead id="crew-heading" title={`On the crew · ${profile.maintainers.length}`}>');
+    expect(page).toContain('<SectionEditLink slug={slug} card="people" what="the crew" />');
     // The roles are not in the cached page: no role word, no count of roles.
     expect(page).not.toMatch(/Edit crew|crewSummaryLine|maintainers ·/);
   });

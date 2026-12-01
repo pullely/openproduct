@@ -78,11 +78,11 @@ export function NewPostRow({ slug }: { slug: string }) {
 
 /**
  * "Edit post" on one of the product's posts: the builder, opened on that
- * post. Crew only, on Manage.
+ * post. The crew who write, wherever the post is drawn (2026-12-01).
  */
 export function EditPostLink({ slug, postId, label = "Edit post" }: { slug: string; postId: string; label?: string }) {
-  const { managing } = useMaker(slug);
-  if (!managing) return null;
+  const { writes, crew } = useMaker(slug);
+  if (!writes || crew === null) return null;
   return (
     <AppLink
       href={continuePostPath(slug, postId)}
