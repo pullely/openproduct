@@ -53,6 +53,17 @@ export interface RepoObservation {
   /** GitHub counts open pull requests in this number. Recorded as it is
    *  answered; the formula says so rather than the reader assuming. */
   openIssues: number | null;
+  /**
+   * REPO HEALTH (2026-12-01) — the three items Repo health drew as a dash on
+   * every listing, because nothing read them. A PUBLIC repository answers
+   * all three without a token: its tree (README and tests, one read) and its
+   * head's check runs (builds, one read). `null` is "not read" — an outage,
+   * a tree GitHub truncated before an answer turned up, a head with no
+   * checks — and never a guessed `false`.
+   */
+  hasReadme: boolean | null;
+  hasTests: boolean | null;
+  buildsPassing: boolean | null;
 }
 
 const SLUG = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,99})$/;
@@ -85,6 +96,9 @@ const UNOBSERVED = {
   language: null,
   pushedAt: null,
   openIssues: null,
+  hasReadme: null,
+  hasTests: null,
+  buildsPassing: null,
 } as const;
 
 /** A bounded string, or null. GitHub's fields are free text written by
@@ -168,6 +182,7 @@ export async function observeRepo(
     language?: unknown;
     pushed_at?: unknown;
     open_issues_count?: unknown;
+    default_branch?: unknown;
   };
   try {
     body = (await res.json()) as typeof body;
@@ -176,6 +191,11 @@ export async function observeRepo(
   }
   const spdx = body.license?.spdx_id ?? null;
   const isPrivate = body.private === true;
+  const branch = typeof body.default_branch === "string" && BRANCH.test(body.default_branch) ? body.default_branch : null;
+  const health =
+    isPrivate || branch === null
+      ? { hasReadme: null, hasTests: null, buildsPassing: null }
+      : await observeRepoHealth(owner, repo, branch, headers, fetchImpl);
   return {
     ok: true,
     observation: {
@@ -193,8 +213,97 @@ export async function observeRepo(
       language: isPrivate ? null : text(body.language, 64),
       pushedAt: isPrivate ? null : timestamp(body.pushed_at),
       openIssues: isPrivate ? null : count(body.open_issues_count),
+      ...health,
     },
   };
+}
+
+// ─── repo health (2026-12-01) ───────────────────────────────────────────────
+//
+// The same pinned host and the same slug-checked owner/repo. The one new
+// input is the default branch, which comes from GitHub's own answer above,
+// is shape-checked, and is encoded into the path — never anything a
+// maintainer typed.
+
+/** A branch name as GitHub allows it, conservatively: no `..`, no spaces. */
+const BRANCH = /^(?!.*\.\.)[A-Za-z0-9._/-]{1,200}$/;
+
+/** A README at the root, in any case and with any extension. */
+const README_PATH = /^readme(?:\.[a-z0-9]+)?$/i;
+
+/**
+ * Where tests live, by the conventions of the languages a listing is likely
+ * written in: a folder named for them anywhere in the tree, or a file named
+ * as a test. Presence only — this says tests exist, not that they pass
+ * (Builds says that).
+ */
+const TEST_PATH =
+  /(?:^|\/)(?:tests?|__tests__|specs?|e2e|testing)\/|(?:^|\/)[^/]+[._-](?:test|spec)\.[a-z0-9]+$|(?:^|\/)test_[^/]+\.py$|_test\.go$/i;
+
+/** Conclusions that mean the head did not build. */
+const FAILED_CONCLUSIONS = new Set(["failure", "timed_out", "cancelled", "action_required", "startup_failure"]);
+
+/** What a git tree says about README and tests. Exported for the tests. */
+export function treeHealth(
+  paths: readonly string[],
+  truncated: boolean,
+): { hasReadme: boolean | null; hasTests: boolean | null } {
+  const hasReadme = paths.some((path) => README_PATH.test(path));
+  const hasTests = paths.some((path) => TEST_PATH.test(path));
+  // A truncated tree is a partial answer: what it found is true, what it did
+  // not find is unknown.
+  return {
+    hasReadme: hasReadme ? true : truncated ? null : false,
+    hasTests: hasTests ? true : truncated ? null : false,
+  };
+}
+
+/** What the head's check runs say. `null` when there are none to judge. */
+export function checksHealth(runs: ReadonlyArray<{ status?: unknown; conclusion?: unknown }>): boolean | null {
+  const done = runs.filter((run) => run.status === "completed");
+  if (done.some((run) => typeof run.conclusion === "string" && FAILED_CONCLUSIONS.has(run.conclusion))) return false;
+  if (done.some((run) => run.conclusion === "success")) return true;
+  return null;
+}
+
+async function readJson(url: string, headers: Record<string, string>, fetchImpl: typeof fetch): Promise<unknown> {
+  try {
+    const res = await fetchImpl(url, { headers });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function observeRepoHealth(
+  owner: string,
+  repo: string,
+  branch: string,
+  headers: Record<string, string>,
+  fetchImpl: typeof fetch,
+): Promise<{ hasReadme: boolean | null; hasTests: boolean | null; buildsPassing: boolean | null }> {
+  const ref = encodeURIComponent(branch);
+  const base = `https://api.github.com/repos/${owner}/${repo}`;
+  const [tree, checks] = await Promise.all([
+    readJson(`${base}/git/trees/${ref}?recursive=1`, headers, fetchImpl),
+    readJson(`${base}/commits/${ref}/check-runs?per_page=100`, headers, fetchImpl),
+  ]);
+
+  let files: { hasReadme: boolean | null; hasTests: boolean | null } = { hasReadme: null, hasTests: null };
+  if (tree && typeof tree === "object" && Array.isArray((tree as { tree?: unknown }).tree)) {
+    const entries = (tree as { tree: Array<{ path?: unknown; type?: unknown }>; truncated?: unknown }).tree;
+    const paths = entries
+      .filter((entry) => typeof entry.path === "string")
+      .map((entry) => (entry.type === "tree" ? `${entry.path as string}/` : (entry.path as string)));
+    files = treeHealth(paths, (tree as { truncated?: unknown }).truncated === true);
+  }
+
+  let buildsPassing: boolean | null = null;
+  if (checks && typeof checks === "object" && Array.isArray((checks as { check_runs?: unknown }).check_runs)) {
+    buildsPassing = checksHealth((checks as { check_runs: Array<{ status?: unknown; conclusion?: unknown }> }).check_runs);
+  }
+  return { ...files, buildsPassing };
 }
 
 // ─── openproduct-commons SN1 — the activity read ───

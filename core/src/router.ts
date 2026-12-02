@@ -191,6 +191,7 @@ import {
   handleCollectionState,
   handleCollectionsIndex,
   handleCreateCollection,
+  handleEditCollection,
   handleMyCollections,
   type CollectionHandlerDeps,
 } from "./handlers/collections.js";
@@ -356,6 +357,7 @@ const ME_COLLECTIONS_PATH = "/internal/openproduct/me/collections";
 const ME_COLLECTION_ITEMS_RE =
   /^\/internal\/openproduct\/me\/collections\/(add|remove|reorder)$/;
 const ME_COLLECTION_STATE_PATH = "/internal/openproduct/me/collections/state";
+const ME_COLLECTION_EDIT_PATH = "/internal/openproduct/me/collections/edit";
 // XP2 — the personalisation overlay. The one per-subject read a public page
 // makes, and the highest-frequency route in the product.
 const ME_OVERLAY_PATH = "/internal/openproduct/me/overlay";
@@ -1653,6 +1655,9 @@ async function meRoutes(
   }
   if (path === ME_COLLECTION_STATE_PATH) {
     return handleCollectionState(env, request, requestId, actor, deps as unknown as CollectionHandlerDeps);
+  }
+  if (path === ME_COLLECTION_EDIT_PATH) {
+    return handleEditCollection(env, request, requestId, actor, deps as unknown as CollectionHandlerDeps);
   }
   const collectionItems = ME_COLLECTION_ITEMS_RE.exec(path);
   if (collectionItems) {

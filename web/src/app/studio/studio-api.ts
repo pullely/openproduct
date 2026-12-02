@@ -569,6 +569,15 @@ export function collectionItems(
   );
 }
 
+/** A collection's title and blurb (2026-12-01); its address stays. */
+export function editCollection(
+  token: string,
+  body: { collectionId: string; title: string; blurb: string },
+  fetchImpl?: StudioFetch,
+): Promise<StudioResult<{ collection: { id: string } }>> {
+  return studioRequest(token, "/v1/openproduct/me/collections/edit", { method: "POST", body }, fetchImpl);
+}
+
 export function setCollectionState(
   token: string,
   body: { collectionId: string; state: "published" | "retired" },

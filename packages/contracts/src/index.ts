@@ -319,6 +319,12 @@ export interface PublicProfile {
    *  observed"; `0` is a repository with none open. */
   openIssues: number | null;
   /**
+   * Repo health (2026-12-01) — three yes/no facts from the same read, under
+   * the same `observedAt`: a README at the default branch's root, tests in
+   * its tree, and its head's check runs passing. `null` is "not read".
+   */
+  repoHealth: RepoHealthFacts;
+  /**
    * TS1 — may crawlers amplify this listing.
    *
    * A property of the LISTING, not of the visitor, so it lives happily in the
@@ -540,6 +546,9 @@ export const PUBLIC_PROFILE_KEYS = [
   // PP3 — the pricing field. This literal edit is the reviewable act.
   "pricing",
   "publishedAt",
+  // Repo health's three read facts (2026-12-01). This literal edit is the
+  // reviewable act the exact-key-set test forces.
+  "repoHealth",
   "repoUrl",
   "roleOpenings",
   "slug",
@@ -1250,3 +1259,10 @@ export * from "./product-links.js";
 /** SC-3 (openproduct-stages-crew) — crew roles, and the crew's own list. */
 export * from "./crew-roles.js";
 export * from "./orunbase-sync.js";
+
+/** Repo health's three read facts (2026-12-01). `null` is "not read". */
+export interface RepoHealthFacts {
+  readme: boolean | null;
+  tests: boolean | null;
+  builds: boolean | null;
+}

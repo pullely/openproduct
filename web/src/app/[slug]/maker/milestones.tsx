@@ -164,7 +164,7 @@ export function MilestonesManager({ slug, standalone = false }: { slug: string; 
               {open === milestone.id ? (
                 <MilestoneForm
                   slug={slug}
-                  returnTo={standalone ? `/${slug}` : `/${slug}/about`}
+                  returnTo={`/${slug}`}
                   intent="update"
                   milestoneId={milestone.id}
                   initial={{ code: milestone.code, title: milestone.title, summary: milestone.summary ?? "" }}
@@ -184,7 +184,7 @@ export function MilestonesManager({ slug, standalone = false }: { slug: string; 
       {open === "new" ? (
         <MilestoneForm
           slug={slug}
-          returnTo={standalone ? `/${slug}` : `/${slug}/about`}
+          returnTo={`/${slug}`}
           intent="create"
           initial={EMPTY}
           busy={busy}

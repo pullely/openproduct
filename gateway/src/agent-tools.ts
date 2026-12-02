@@ -873,8 +873,13 @@ const COMMUNITY_HANDLERS: Record<string, Handler> = {
   },
   edit_collection: async (args, ctx) => {
     const action = text(args, "action") ?? "";
-    if (!["add", "remove", "reorder"].includes(action)) return refusal("action must be add, remove or reorder.");
+    if (!["add", "remove", "reorder", "rename"].includes(action)) return refusal("action must be add, remove, reorder or rename.");
     if (!text(args, "collectionId")) return refusal("collectionId is required.");
+    // 2026-12-01 — the title and blurb, rewritten; the slug (its address) stays.
+    if (action === "rename") {
+      if (!text(args, "title") && typeof args.blurb !== "string") return refusal("rename needs a title or a blurb.");
+      return answer(await ctx.asPerson("POST", `${ME}/collections/edit`, pick(args, ["collectionId", "title", "blurb"])));
+    }
     return answer(await ctx.asPerson("POST", `${ME}/collections/${action}`, pick(args, ["collectionId", "slug", "note", "order"])));
   },
   set_collection_state: async (args, ctx) => {
@@ -891,8 +896,10 @@ const COMMUNITY_HANDLERS: Record<string, Handler> = {
   list_roster_invitations: async (_args, ctx) => answer(await ctx.asPerson("GET", `${ME}/roster`), true),
   list_my_appeals: async (_args, ctx) => answer(await ctx.asPerson("GET", `${ME}/appeals`), true),
   update_my_profile: async (args, ctx) => {
-    const body = pick(args, ["displayName", "bio"]);
-    if (Object.keys(body).length === 0) return refusal("Send a displayName or a bio to change.");
+    const body = pick(args, ["displayName", "bio", "githubUrl", "siteUrl", "openToProject"]);
+    if (Object.keys(body).length === 0) {
+      return refusal("Send at least one of displayName, bio, githubUrl, siteUrl or openToProject.");
+    }
     return answer(await ctx.asPerson("PUT", ME, body));
   },
   claim_handle: async (args, ctx) => {

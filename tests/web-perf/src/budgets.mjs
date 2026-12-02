@@ -659,7 +659,20 @@ const BUDGETS = {
   // 178,650, so the two gates stay separate. The new limit is the
   // measurement plus the same 66 bytes of room. The documents did not move
   // past their limits.
-  [`/${SAMPLE_SLUG}`]: { js: 181_890, doc: 26_673, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  // 2026-12-01 — ABOUT IS THE PRODUCT'S OWN ADDRESS (owner request), and
+  // Updates moved to `/{slug}/updates`. The two swap budgets: `/{slug}` is
+  // held to About's (reads 2), plus the listing's JSON-LD record that only
+  // the product's own address carries — measured in CI at 27,107 B, so the
+  // limit is that plus ~100 B of room. Updates keeps the limit it had at
+  // `/{slug}` (reads 3: it adds the posts).
+  // 2026-12-01 — "Edit" BESIDE EACH SECTION for the crew who write. The
+  // link is a small client component the product page imports, so every tab
+  // and the post's page carry its gate: measured in CI at 182,003 B of JS on
+  // the tabs (+113), 186,211 on Talk and 187,820 on the post's page. The
+  // documents gained the empty slots it draws into: About 27,212 B, Crew
+  // 23,732 B. Each new limit is the measurement plus ~100 B of room.
+  [`/${SAMPLE_SLUG}`]: { js: 182_100, doc: 27_310, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}/updates`]: { js: 182_100, doc: 26_673, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // OPR-3 — THE PRODUCT PAGE'S OTHER THREE TABS, each an address of its own
   // (design §5), budgeted the day they were added (2026-11-15).
   //
@@ -678,8 +691,7 @@ const BUDGETS = {
   // READS: the listing and the directory on every tab; Updates adds the
   // product's posts and Talk the discussion, so About and Crew read twice
   // and Talk three times — concurrently, as the note above says of Updates.
-  [`/${SAMPLE_SLUG}/about`]: { js: 181_890, doc: 26_865, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
-  [`/${SAMPLE_SLUG}/crew`]: { js: 181_890, doc: 23_687, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}/crew`]: { js: 182_100, doc: 23_830, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   //
   // OPR-4 — TALK RE-MEASURED, AND ONLY TALK, WITH THE NUMBERS NAMED
   // (2026-11-15). Talk gained its composer (a field, the thread's kind, the
@@ -707,7 +719,10 @@ const BUDGETS = {
   // ~2.8% this table carries. The wire budget did not move.
   // SC-2 — Talk's document gained Where it runs too: 26,418 B (was 25,744),
   // so 26,250 → 26,900, the same room. Its JS did not move past its limit.
-  [`/${SAMPLE_SLUG}/talk`]: { js: 186_100, doc: 28_025, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  // 2026-12-01 — repo health's three read facts ride in the listing every
+  // tab embeds; Talk was the one with no room left: measured in CI at
+  // 28,066 B (+41). The limit is that plus ~100 B.
+  [`/${SAMPLE_SLUG}/talk`]: { js: 186_320, doc: 28_170, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // OPR-3 — A POST'S OWN PAGE (design §5: `/{slug}/posts/{id}`), budgeted the
   // day it was added. 183,214 B across 19 chunks: the full card with its
   // reaction controls, and the live thread under it (the comment field, the
@@ -717,7 +732,7 @@ const BUDGETS = {
   // FOUR READS, issued together once the post has said which product it is
   // for: the post, the product's document (the side card), the post's thread
   // and the product's other posts ("More from").
-  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 187_707, doc: 16_454, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
+  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 187_920, doc: 16_454, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
   // OPP1 RE-BASELINED THE JS HERE, AND ONLY HERE, WITH THE NUMBER NAMED.
   //
   // Converting the public surface to `next/link` pulls the App Router's

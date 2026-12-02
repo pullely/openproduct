@@ -27,6 +27,9 @@ export const dynamic = "force-dynamic";
 
 /** The design's row select: 32px, 13.5px, at its own width. */
 const ROW_SELECT = `${FIELD.replace(" w-full", "").replace("h-[38px]", "h-[32px]")} w-[120px] text-[13px]`;
+/** The seat form's own limits (`maker/model.ts`'s SEAT_FIELDS). */
+const SEAT_DESCRIPTION_MAX = 600;
+const SEAT_COMMITMENT_MAX = 80;
 const ROW_INPUT = `${FIELD.replace("h-[38px]", "h-[32px]")} text-[13px]`;
 
 export default async function ListingPeoplePage(props: {
@@ -100,38 +103,72 @@ export default async function ListingPeoplePage(props: {
                     <li key={opening.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-2.5">
                       {/* Editing an opening in place: what was typed, into what
                           was typed (OPP15). The form below that MAKES one reloads. */}
+                      {/* THE WHOLE SEAT (2026-12-01): the role, what they'd
+                          do and the time, beside its status. The row used to
+                          carry only the title, and core writes the seat as
+                          sent — so Save here erased the description and the
+                          time the product page's seat form had written. */}
                       <form
                         method="post"
                         action={action}
                         data-live="stay"
-                        className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                        data-studio-seat={opening.id}
+                        className="grid min-w-0 flex-1 gap-2"
                       >
                         <input type="hidden" name="intent" value="opening-save" />
                         <input type="hidden" name="from" value="people" />
                         <input type="hidden" name="openingId" value={opening.id} />
-                        <label className="sr-only" htmlFor={`t-${opening.id}`}>
-                          Title
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="sr-only" htmlFor={`t-${opening.id}`}>
+                            Title
+                          </label>
+                          <input
+                            id={`t-${opening.id}`}
+                            name="title"
+                            type="text"
+                            required
+                            maxLength={120}
+                            defaultValue={opening.title}
+                            className={`${ROW_INPUT} min-w-[180px] flex-1`}
+                          />
+                          <label className="sr-only" htmlFor={`s-${opening.id}`}>
+                            Status of {opening.title}
+                          </label>
+                          <select id={`s-${opening.id}`} name="status" defaultValue={opening.status} className={ROW_SELECT}>
+                            <option value="open">Open</option>
+                            <option value="filled">Filled</option>
+                            <option value="closed">Closed</option>
+                          </select>
+                        </div>
+                        <label className="sr-only" htmlFor={`d-${opening.id}`}>
+                          What they&apos;d do
                         </label>
-                        <input
-                          id={`t-${opening.id}`}
-                          name="title"
-                          type="text"
-                          required
-                          maxLength={120}
-                          defaultValue={opening.title}
-                          className={`${ROW_INPUT} min-w-[180px] flex-1`}
+                        <textarea
+                          id={`d-${opening.id}`}
+                          name="description"
+                          rows={2}
+                          maxLength={SEAT_DESCRIPTION_MAX}
+                          defaultValue={opening.description ?? ""}
+                          placeholder="What they'd do"
+                          className={`${TEXTAREA} text-[13px]`}
                         />
-                        <label className="sr-only" htmlFor={`s-${opening.id}`}>
-                          Status of {opening.title}
-                        </label>
-                        <select id={`s-${opening.id}`} name="status" defaultValue={opening.status} className={ROW_SELECT}>
-                          <option value="open">Open</option>
-                          <option value="filled">Filled</option>
-                          <option value="closed">Closed</option>
-                        </select>
-                        <button type="submit" className={`${BTN_OUTLINE} h-[32px] px-2.5 text-[13px]`}>
-                          Save
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="sr-only" htmlFor={`c-${opening.id}`}>
+                            Time
+                          </label>
+                          <input
+                            id={`c-${opening.id}`}
+                            name="commitment"
+                            type="text"
+                            maxLength={SEAT_COMMITMENT_MAX}
+                            defaultValue={opening.commitment ?? ""}
+                            placeholder="Time — a few hours a week"
+                            className={`${ROW_INPUT} min-w-[180px] flex-1`}
+                          />
+                          <button type="submit" className={`${BTN_OUTLINE} h-[32px] px-2.5 text-[13px]`}>
+                            Save
+                          </button>
+                        </div>
                       </form>
                       <form method="post" action={action}>
                         <input type="hidden" name="intent" value="opening-delete" />

@@ -94,7 +94,7 @@ const COMPONENTS = readdirSync(resolve(APP, MAKER_DIR)).filter((file) => file.en
 const SERVER_FILES = [
   PAGE,
   "[slug]/page.tsx",
-  "[slug]/about/page.tsx",
+  "[slug]/updates/page.tsx",
   "[slug]/crew/page.tsx",
   "[slug]/talk/page.tsx",
   "[slug]/updates/[cursor]/page.tsx",
@@ -123,11 +123,15 @@ describe("no maker element is in any server render", () => {
       // SC-4 — the Orunbase card at the top of the right rail, fetched for
       // the crew only.
       "orunbase-card.tsx",
+      // 2026-12-01 — the studio's list of posts, fetched there only.
+      "posts-manager.tsx",
       // Keeps the room the maker view takes true (`gate.ts`).
       "reserve.tsx",
       // The seat form and the crew's seats card, fetched for the crew.
       "seat-form.tsx",
       "seats.tsx",
+      // 2026-12-01 — "Edit" beside a section: a link, for the crew who write.
+      "section-edit.tsx",
       // SC-2 — the Change stage popup and the Stage row inside Edit
       // details, both fetched only once the form is open.
       "stage-dialog.tsx",
@@ -147,7 +151,10 @@ describe("no maker element is in any server render", () => {
     const gates = code(`${MAKER_DIR}/lazy.tsx`);
     expect(gates.match(/React\.lazy\(\(\) =>\s*import\("\.\/(view-switch|needs-you|new-post|milestones|crew-roles|orunbase-card)"\)/g)).toHaveLength(7);
     expect(gates).not.toMatch(/^import .* from "\.\/(view-switch|needs-you|new-post|milestones|crew-roles|crew-dialog|crew-model|orunbase-card|orunbase-model|model|act)";$/m);
-    expect(gates.match(/if \(!managing\) return null;/g)).toHaveLength(4);
+    expect(gates.match(/if \(!managing\) return null;/g)).toHaveLength(3);
+    // 2026-12-01 — "Edit post" is the crew who write, outside the studio too:
+    // a published post had no other way back into the builder.
+    expect(gates).toContain("if (!writes || crew === null) return null;");
     // SC-3 — the switch is for the crew who write; the roles card for the
     // whole crew (a Member read-only), on Manage.
     expect(gates).toContain("if (!writes) return null;");
@@ -305,8 +312,10 @@ describe("no maker element is in any server render", () => {
     expect(code(`${MAKER_DIR}/use-maker.ts`)).toContain("seatForm: managing ? (seatForms.get(slug) ?? null) : null,");
     expect(code(`${MAKER_DIR}/seats.tsx`).split("if (!managing) return null;").length - 1).toBe(3);
     expect(code(`${MAKER_DIR}/seat-form.tsx`).split("if (!managing) return null;").length - 1).toBe(2);
-    // Both "Edit post" and "New post" are behind the same gate.
-    expect(code(`${MAKER_DIR}/new-post.tsx`).split("if (!managing) return null;").length - 1).toBe(2);
+    // "New post" is the studio's; "Edit post" is the crew who write, wherever
+    // the post is drawn (2026-12-01).
+    expect(code(`${MAKER_DIR}/new-post.tsx`).split("if (!managing) return null;").length - 1).toBe(1);
+    expect(code(`${MAKER_DIR}/new-post.tsx`)).toContain("if (!writes || crew === null) return null;");
   });
 
   it("keeps every word of the maker view out of the server files", () => {
@@ -420,6 +429,30 @@ describe("the product page is not an editor: its header links to the studio", ()
     expect(tools).toContain("<NewPostRow");
     expect(tools).toContain("<MilestonesManager");
     expect(code("studio/[org]/[profile]/settings/page.tsx")).toContain("<ProductTools profile={profile} />");
+    // 2026-12-01 — every post with Edit and Remove, and the crew's roles.
+    expect(tools).toContain("<PostsManager slug={profile.slug} />");
+    expect(tools).toContain("<CrewRoles slug={slug} />");
+    expect(code("studio/[org]/[profile]/settings/page.tsx")).toContain("<StudioCrewRoles slug={profile.slug} />");
+  });
+
+  it("puts \"Edit\" beside each section for the crew who write, to the studio card that edits it", () => {
+    const page = code(PAGE);
+    for (const [card, what] of [
+      ["about", "what it does"],
+      ["product", "milestones"],
+      ["topics", "the details"],
+      ["topics", "the stack"],
+      ["people", "the crew"],
+      ["people", "the open seats"],
+      ["product", "posts"],
+    ]) {
+      expect([card, what, page.includes(`card="${card}" what="${what}"`)]).toEqual([card, what, true]);
+    }
+    const link = code(`${MAKER_DIR}/section-edit.tsx`);
+    expect(link).toContain("if (!writes || crew === null) return null;");
+    expect(link).toContain("return `${settingsHref(crew)}#${card}`;");
+    // Arriving at the card's hash opens it in place.
+    expect(code("studio/[org]/[profile]/in-place.tsx")).toContain("if (window.location.hash === `#${id}`) setOpen(true);");
   });
 
   it("puts one Studio link in the header's slot, for the crew who write", () => {

@@ -63,9 +63,9 @@ export const LAUNCH_HEALTH_LABEL: Readonly<Record<LaunchHealthItemId, string>> =
 
 /** The sentence beside a dash: which read will fill it. */
 export const LAUNCH_HEALTH_PENDING_NOTE: Readonly<Record<"builds" | "readme" | "tests", string>> = {
-  builds: "Not observed yet — the repository's checks will be read with the ingestion sweep",
-  readme: "Not observed yet — the repository's contents will be read with the ingestion sweep",
-  tests: "Not observed yet — the repository's contents will be read with the ingestion sweep",
+  builds: "Not read yet — the hourly sweep reads the default branch's checks; a branch with no checks stays unread",
+  readme: "Not read yet — the hourly sweep reads the repository's files",
+  tests: "Not read yet — the hourly sweep reads the repository's files",
 };
 
 // OB5 (D4) — *Repo health*: the five facts are about the repository, and a
@@ -94,6 +94,8 @@ export function launchHealth(
     observedAt: string | null;
     licence: string | null;
     lastCommitAt: string | null;
+    /** Absent on a document cached before these were read: not read. */
+    repoHealth?: { readme: boolean | null; tests: boolean | null; builds: boolean | null } | null;
   },
   now: Date,
 ): LaunchHealthItem[] {
@@ -101,6 +103,13 @@ export function launchHealth(
   const withdrawn = read !== null && signalWithdrawn(read, now);
   const answered = (yes: boolean): LaunchHealthState =>
     read === null ? "unobserved" : withdrawn ? "withdrawn" : yes ? "yes" : "no";
+  // 2026-12-01 — the three items the sweep now reads. `null` stays a dash:
+  // a fact the read could not make is not a "no".
+  const health = profile.repoHealth ?? null;
+  const fact = (value: boolean | null | undefined): LaunchHealthState =>
+    value === null || value === undefined ? "unobserved" : answered(value);
+  const factAt = (value: boolean | null | undefined): string | null =>
+    value === null || value === undefined ? null : read;
 
   const recent =
     profile.lastCommitAt !== null &&
@@ -110,10 +119,15 @@ export function launchHealth(
     {
       id: "builds",
       label: LAUNCH_HEALTH_LABEL.builds,
-      state: "unobserved",
-      observedAt: null,
+      state: fact(health?.builds),
+      observedAt: factAt(health?.builds),
       formula: null,
-      note: LAUNCH_HEALTH_PENDING_NOTE.builds,
+      note:
+        health?.builds === true
+          ? "The latest checks on the default branch passed"
+          : health?.builds === false
+            ? "A check on the default branch's latest commit failed"
+            : LAUNCH_HEALTH_PENDING_NOTE.builds,
     },
     {
       id: "licence",
@@ -131,18 +145,28 @@ export function launchHealth(
     {
       id: "readme",
       label: LAUNCH_HEALTH_LABEL.readme,
-      state: "unobserved",
-      observedAt: null,
+      state: fact(health?.readme),
+      observedAt: factAt(health?.readme),
       formula: null,
-      note: LAUNCH_HEALTH_PENDING_NOTE.readme,
+      note:
+        health?.readme === true
+          ? "A README is at the root of the default branch"
+          : health?.readme === false
+            ? "No README at the root of the default branch"
+            : LAUNCH_HEALTH_PENDING_NOTE.readme,
     },
     {
       id: "tests",
       label: LAUNCH_HEALTH_LABEL.tests,
-      state: "unobserved",
-      observedAt: null,
+      state: fact(health?.tests),
+      observedAt: factAt(health?.tests),
       formula: null,
-      note: LAUNCH_HEALTH_PENDING_NOTE.tests,
+      note:
+        health?.tests === true
+          ? "Test files or a test folder are in the repository"
+          : health?.tests === false
+            ? "No test files or test folder were found in the repository"
+            : LAUNCH_HEALTH_PENDING_NOTE.tests,
     },
     {
       id: "activity",

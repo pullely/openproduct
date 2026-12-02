@@ -108,7 +108,7 @@ describe("the route census", () => {
     expect(ROUTES).toContain("[slug]/page.tsx");
     // OPR-3 — a shipping product's tabs, and the later pages of its updates,
     // are routes of their own.
-    for (const tab of ["[slug]/about/page.tsx", "[slug]/crew/page.tsx", "[slug]/talk/page.tsx", "[slug]/updates/[cursor]/page.tsx"]) {
+    for (const tab of ["[slug]/updates/page.tsx", "[slug]/crew/page.tsx", "[slug]/talk/page.tsx", "[slug]/updates/[cursor]/page.tsx"]) {
       expect(ROUTES).toContain(tab);
     }
   });

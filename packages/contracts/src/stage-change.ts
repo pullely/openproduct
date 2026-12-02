@@ -10,6 +10,11 @@
 //                   future), who can use it (everyone · waitlist · invite);
 //                   version (≤40) optional
 //   ← back one      reason (paused · rebuilding · moved elsewhere)
+//   = edit          on stage or in production, the step to where the product
+//                   already is: the same fields as the step that got it
+//                   there, saved without moving (owner request, 2026-12-01 —
+//                   a typo in the production link or version needed a step
+//                   back and forward again)
 //
 // and every step takes an optional comment (≤280) and `post` (whether to post
 // it to the feed). `validateStageChange` is the ONE rule: core refuses by it,
@@ -126,9 +131,9 @@ export interface StageStepField {
 /** A step, validated and normalised: what core writes. */
 export type StageChange = { from: ProductStage; comment: string | null; post: boolean } & (
   | { direction: "forward"; to: "building"; repository: string; firstMilestone: string }
-  | { direction: "forward"; to: "stage"; stageUrl: string; tryWhat: string }
+  | { direction: "forward" | "edit"; to: "stage"; stageUrl: string; tryWhat: string }
   | {
-      direction: "forward";
+      direction: "forward" | "edit";
       to: "production";
       productionUrl: string;
       liveSince: string;
@@ -173,6 +178,13 @@ export function stageDirection(from: ProductStage, to: ProductStage): "forward" 
   return null;
 }
 
+/** Whether a product at `stage` has details of its own to edit in place:
+ *  on stage (the stage link, what people can try) and in production (the
+ *  production link, live since, version, who can use it). */
+export function editableStage(stage: ProductStage): stage is "stage" | "production" {
+  return stage === "stage" || stage === "production";
+}
+
 /** The stages a product at `from` may move to: the next and the previous. */
 export function reachableStages(from: ProductStage): ProductStage[] {
   return PRODUCT_STAGES.filter((stage) => stageDirection(from, stage) !== null);
@@ -181,6 +193,7 @@ export function reachableStages(from: ProductStage): ProductStage[] {
 /** The fields a step from `from` to `to` reads; `[]` for a step that is not
  *  one (a skip, or no move). */
 export function stageStepFields(from: ProductStage, to: ProductStage): readonly StageStepField[] {
+  if (from === to) return editableStage(to) ? STEP_FIELDS[to] : [];
   const direction = stageDirection(from, to);
   if (direction === null) return [];
   if (direction === "back") return STEP_FIELDS.back;
@@ -294,7 +307,8 @@ export function validateStageChange(
   if (!isProductStage(to)) {
     return { ok: false, fields: { to: ["One of idea, building, stage or production"] } };
   }
-  const direction = stageDirection(current, to);
+  const direction: "forward" | "back" | "edit" | null =
+    to === current && editableStage(current) ? "edit" : stageDirection(current, to);
   if (direction === null) {
     const next = nextStage(current);
     const back = previousStage(current);
@@ -332,7 +346,7 @@ export function validateStageChange(
         ok: true,
         change: {
           ...head,
-          direction,
+          direction: "forward",
           to,
           repository: stageLinkOf(body.repository)!,
           firstMilestone: lineOf(body.firstMilestone, MILESTONE_TITLE_MAX)!,

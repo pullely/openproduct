@@ -103,10 +103,13 @@ function harness(): Harness {
     },
     async upsertContributor(input: { subjectId: string; displayName?: string | null; bio?: string | null }) {
       calls.push("upsertContributor");
+      // As the repository does: an omitted field keeps what is stored.
+      const existing = contributors.get(input.subjectId);
       const record = {
+        ...existing,
         subjectId: input.subjectId,
-        displayName: input.displayName ?? null,
-        bio: input.bio ?? null,
+        displayName: input.displayName !== undefined ? input.displayName : (existing?.displayName ?? null),
+        bio: input.bio !== undefined ? input.bio : (existing?.bio ?? null),
       };
       contributors.set(input.subjectId, record);
       return { ...record, createdAt: "2026-08-24T10:00:00.000Z", updatedAt: "2026-08-24T10:00:00.000Z" };
@@ -332,6 +335,27 @@ describe("authoring the presence", () => {
       displayName: "Ada",
       bio: "builds things",
     });
+  });
+
+  it("changes only the fields sent: a bio alone keeps the name, and the reverse", async () => {
+    const h = harness();
+    await route(req(BASE, "PUT", { displayName: "Ada", bio: "builds things" }), env(), h.deps);
+    const upserts: unknown[] = [];
+    const repo = h.deps.repo as { upsertContributor: (input: unknown) => Promise<unknown> };
+    const real = repo.upsertContributor.bind(repo);
+    repo.upsertContributor = (input) => {
+      upserts.push(input);
+      return real(input);
+    };
+    expect((await route(req(BASE, "PUT", { bio: "builds more" }), env(), h.deps)).status).toBe(200);
+    expect(upserts.at(-1)).toEqual({ subjectId: SUBJECT, bio: "builds more" });
+    expect(h.contributors.get(SUBJECT)).toMatchObject({ displayName: "Ada", bio: "builds more" });
+    expect((await route(req(BASE, "PUT", { displayName: "Ada L." }), env(), h.deps)).status).toBe(200);
+    expect(upserts.at(-1)).toEqual({ subjectId: SUBJECT, displayName: "Ada L." });
+    expect(h.contributors.get(SUBJECT)).toMatchObject({ displayName: "Ada L.", bio: "builds more" });
+    // An empty string still clears.
+    await route(req(BASE, "PUT", { bio: "" }), env(), h.deps);
+    expect(h.contributors.get(SUBJECT)).toMatchObject({ displayName: "Ada L.", bio: null });
   });
 
   it("refuses an email in the display name — the OD2a boundary rule, at the write", async () => {

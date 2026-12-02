@@ -70,10 +70,12 @@ export function NewPostRow({ slug }: { slug: string }) {
   );
 }
 
-/** "Edit post" on one of the product's posts: the crew's, on Manage. */
+/** "Edit post" on one of the product's posts: the crew who write, on the
+ *  product page as in the studio (2026-12-01). A published post had no other
+ *  way back into the builder. */
 export function EditPostLink({ slug, postId, label }: { slug: string; postId: string; label?: string }) {
-  const { managing } = useMaker(slug);
-  if (!managing) return null;
+  const { writes, crew } = useMaker(slug);
+  if (!writes || crew === null) return null;
   return (
     <React.Suspense fallback={null}>
       <EditPostLinkBody slug={slug} postId={postId} {...(label ? { label } : {})} />

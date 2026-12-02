@@ -48,6 +48,9 @@ export interface CatalogCard {
   language: Fact<string | null>;
   lastCommitAt: Fact<string | null>;
   openIssues: Fact<number | null>;
+  /** Repo health (2026-12-01): a README at the root, tests in the tree, the
+   *  head's check runs passing — each `null` when the read could not say. */
+  repoHealth: Fact<{ readme: boolean | null; tests: boolean | null; builds: boolean | null }>;
   openRoles: Fact<number>;
   /**
    * DS1 — the `openings` facet values these roles resolve to, so a MACHINE
@@ -245,7 +248,7 @@ export interface CatalogFacetGroup {
 // CS0 — bumped with the changelog: `api-changelog.ts` is the record of what
 // changed under which version, and a test holds this literal to its newest
 // release. `1.1.0` is everything the worldclass epic added to `1.0.0`.
-export const CATALOG_API_VERSION = "1.6.0";
+export const CATALOG_API_VERSION = "1.7.0";
 
 /**
  * The keys `/v1/products` and `/v1/products/{slug}` serialize.
@@ -282,6 +285,8 @@ export const CATALOG_CARD_KEYS = [
   "openingCommitments",
   "pricing",
   "publishedAt",
+  // Repo health (2026-12-01) — I8: the page draws it, so the API answers it.
+  "repoHealth",
   "slug",
   "stack",
   "stackCanonical",

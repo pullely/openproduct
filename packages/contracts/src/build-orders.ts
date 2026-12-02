@@ -196,8 +196,10 @@ export const BUILD_STAT_LABEL = {
   lastMerge: "Last merge",
 } as const;
 
-/** The rail's third panel: what the maintainers answered about the build. */
-export const BUILD_DETAILS_HEADING = "Details";
+/** The rail's third panel: what happened on this site this week. "Activity"
+ *  since 2026-12-01 — it was "Details", the same word as the About tab's own
+ *  Details card, so the page carried two different "Details". */
+export const BUILD_DETAILS_HEADING = "Activity";
 
 /** The build page's roles section, in the reader's word (D4). */
 export const BUILD_ROLES_HEADING = "Open roles";

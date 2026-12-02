@@ -96,7 +96,7 @@ describe("R11 — a page that can 404 has no skeleton above it", () => {
     expect(REFUSERS.length).toBeGreaterThanOrEqual(5);
     for (const expected of [
       "[slug]/page.tsx",
-      "[slug]/about/page.tsx",
+      "[slug]/updates/page.tsx",
       "[slug]/crew/page.tsx",
       "[slug]/talk/page.tsx",
       "[slug]/updates/[cursor]/page.tsx",

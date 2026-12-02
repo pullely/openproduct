@@ -611,5 +611,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: drops profiles_indexable_requires_review, which refused the trust ladder's own decision that an established maker's unreviewed listing publishes indexed (TS1); the ladder writes indexable at publish",
     },
+    {
+      id: "2325_openproduct_repo_health",
+      context: "openproduct",
+      path: "2325_openproduct_repo_health/up.sql",
+      checksum:
+        "f6dab1a3fe340aa767e19e74b81e1e05f0495d8bd11debaed8a5d7923d89ea9e",
+      description:
+        "openproduct: observed repo health — a README at the root, tests in the tree, the head's check runs passing (repo_has_readme, repo_has_tests, repo_builds_passing)",
+    },
   ],
 };

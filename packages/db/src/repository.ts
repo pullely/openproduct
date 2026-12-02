@@ -319,6 +319,7 @@ const PROFILE_COLUMNS = `
   repo_visibility, repo_licence, repo_checked_at,
   repo_name, repo_description, repo_topics,
   repo_language, repo_pushed_at, repo_open_issues,
+  repo_has_readme, repo_has_tests, repo_builds_passing,
   reviewed_at, reviewed_by, published_at, indexable, clean_votes, components, link_grant,
   moderation_state, moderated_at, moderation_act_id,
   created_by, updated_by, created_at, updated_at
@@ -375,6 +376,9 @@ type ProfileRow = {
   repo_language?: string | null;
   repo_pushed_at?: string | Date | null;
   repo_open_issues?: number | null;
+  repo_has_readme?: boolean | null;
+  repo_has_tests?: boolean | null;
+  repo_builds_passing?: boolean | null;
   reviewed_at: string | Date | null;
   reviewed_by: string | null;
   published_at: string | Date | null;
@@ -632,6 +636,10 @@ function profileOf(row: ProfileRow): ProfileRecord {
     // a repository with no open issues and one nobody has read is exactly
     // what an observed frame must not blur (OPC-C).
     repoOpenIssues: typeof row.repo_open_issues === "number" ? row.repo_open_issues : null,
+    // Repo health: a yes/no, or `null` for "not read" — never a blurred false.
+    repoHasReadme: typeof row.repo_has_readme === "boolean" ? row.repo_has_readme : null,
+    repoHasTests: typeof row.repo_has_tests === "boolean" ? row.repo_has_tests : null,
+    repoBuildsPassing: typeof row.repo_builds_passing === "boolean" ? row.repo_builds_passing : null,
     reviewedAt: iso(row.reviewed_at),
     reviewedBy: row.reviewed_by,
     publishedAt: iso(row.published_at),
@@ -1202,6 +1210,9 @@ const CARD_COLUMNS = `
   -- and a shape that carried these on the detail and not the list would make
   -- a machine ask twice for the same four values.
   p.repo_language, p.repo_pushed_at, p.repo_open_issues, p.repo_checked_at,
+  -- Repo health's three read facts (2026-12-01), on the card for the same
+  -- reason: the catalog API answers list and detail from one shape.
+  p.repo_has_readme, p.repo_has_tests, p.repo_builds_passing,
   (SELECT COUNT(*) FROM openproduct.role_openings o
     WHERE o.profile_id = p.id AND o.status = 'open') AS role_opening_count,
   -- DS1 — the AUTHORED commitment lines of the open roles, so the rail's
@@ -1253,6 +1264,9 @@ type CardRow = {
   repo_pushed_at?: string | Date | null;
   repo_open_issues?: number | null;
   repo_checked_at?: string | Date | null;
+  repo_has_readme?: boolean | null;
+  repo_has_tests?: boolean | null;
+  repo_builds_passing?: boolean | null;
   role_opening_count: number | string;
   open_commitments: string[] | null;
   has_live_url: boolean | null;
@@ -1291,6 +1305,11 @@ function cardOf(row: CardRow): ProfileCardRecord {
     lastCommitAt: iso(row.repo_pushed_at ?? null),
     openIssues: typeof row.repo_open_issues === "number" ? row.repo_open_issues : null,
     observedAt: iso(row.repo_checked_at ?? null),
+    repoHealth: {
+      readme: typeof row.repo_has_readme === "boolean" ? row.repo_has_readme : null,
+      tests: typeof row.repo_has_tests === "boolean" ? row.repo_has_tests : null,
+      builds: typeof row.repo_builds_passing === "boolean" ? row.repo_builds_passing : null,
+    },
     roleOpeningCount: Number(row.role_opening_count),
     openCommitments: parseStringList(row.open_commitments),
     hasLiveUrl: row.has_live_url === true,
@@ -3850,7 +3869,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         `UPDATE openproduct.profiles
             SET repo_visibility = $2, repo_licence = $3, repo_checked_at = $4,
                 repo_name = $5, repo_description = $6, repo_topics = $7,
-                repo_language = $8, repo_pushed_at = $9, repo_open_issues = $10
+                repo_language = $8, repo_pushed_at = $9, repo_open_issues = $10,
+                repo_has_readme = $11, repo_has_tests = $12, repo_builds_passing = $13
           WHERE id = $1
           RETURNING ${PROFILE_COLUMNS}`,
         [
@@ -3864,6 +3884,9 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           observation.repoLanguage ?? null,
           observation.repoPushedAt ?? null,
           observation.repoOpenIssues ?? null,
+          observation.repoHasReadme ?? null,
+          observation.repoHasTests ?? null,
+          observation.repoBuildsPassing ?? null,
         ],
       );
     },
@@ -4072,7 +4095,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
     },
 
     async upsertContributor(input) {
-      // CG1 — the links and the pill are separately CLEARABLE, so each
+      // CG1 — the links and the pill (and, since the MCP's partial edits, the
+      // name and bio) are separately CLEARABLE, so each
       // carries a companion flag rather than relying on null meaning
       // "unchanged". Clearing a link is a thing people do, and making
       // somebody delete their profile to remove one would be absurd.
@@ -4081,8 +4105,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
            (subject_id, display_name, bio, github_url, site_url, open_to_project)
          VALUES ($1, $2, $3, $5, $7, COALESCE($8, FALSE))
          ON CONFLICT (subject_id) DO UPDATE
-           SET display_name    = EXCLUDED.display_name,
-               bio             = EXCLUDED.bio,
+           SET display_name    = CASE WHEN $9::boolean THEN EXCLUDED.display_name ELSE openproduct.contributors.display_name END,
+               bio             = CASE WHEN $10::boolean THEN EXCLUDED.bio ELSE openproduct.contributors.bio END,
                github_url      = CASE WHEN $4::boolean THEN $5 ELSE openproduct.contributors.github_url END,
                site_url        = CASE WHEN $6::boolean THEN $7 ELSE openproduct.contributors.site_url END,
                open_to_project = COALESCE($8, openproduct.contributors.open_to_project),
@@ -4097,6 +4121,11 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           input.siteUrl !== undefined,
           input.siteUrl ?? null,
           input.openToProject ?? null,
+          // The name and bio, like the links: omitted leaves each unchanged,
+          // so an agent that sends only a bio keeps the name (and the
+          // reverse). null or "" clears.
+          input.displayName !== undefined,
+          input.bio !== undefined,
         ],
       );
       return contributorOf(res.rows[0]!);
@@ -8192,6 +8221,20 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
               WHERE id = $1 AND curator_subject_id = $2 AND state = 'published'
              RETURNING id, slug, title, blurb, curator_subject_id, state, published_at, retired_at`,
         [id, subjectId, at],
+      );
+      const row = res.rows[0];
+      return row ? collectionOf(row) : null;
+    },
+
+    async editCollection(id, subjectId, input, at) {
+      // SCOPED BY CURATOR, and never a retired one: a retired collection's
+      // words are the record of what it was.
+      const res = await sql.execute<CollectionRowSql>(
+        `UPDATE openproduct.collections
+            SET title = $3, blurb = $4, updated_at = $5
+          WHERE id = $1 AND curator_subject_id = $2 AND state <> 'retired'
+         RETURNING id, slug, title, blurb, curator_subject_id, state, published_at, retired_at`,
+        [id, subjectId, input.title, input.blurb, at],
       );
       const row = res.rows[0];
       return row ? collectionOf(row) : null;

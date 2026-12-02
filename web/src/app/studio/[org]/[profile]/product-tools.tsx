@@ -11,24 +11,51 @@
 // they did on the product page. A draft listing has no public page, so the
 // post and milestone tools wait for the publish; the stage moves either way.
 
-import type { MaintainerProfile } from "@openproduct/contracts";
+import { whereItRunsOf, type MaintainerProfile } from "@openproduct/contracts";
 
-import { MilestonesManager, NeedsYou, NewPostRow } from "../../../[slug]/maker/lazy";
+import { CrewRoles, MilestonesManager, NeedsYou, NewPostRow } from "../../../[slug]/maker/lazy";
+import { PostsManager } from "../../../[slug]/maker/posts-manager";
 import { StageRow } from "../../../[slug]/maker/stage-row";
 import { MakerStudio } from "../../../[slug]/maker/use-maker";
-import { whereItRunsOfProfile } from "../../../[slug]/where-it-runs";
 import { SectionCard } from "./editor";
 
 export function ProductTools({
   profile,
 }: {
-  profile: Pick<MaintainerProfile, "slug" | "stage" | "repoUrl" | "tryUrl" | "visibility">;
+  profile: Pick<
+    MaintainerProfile,
+    | "slug"
+    | "stage"
+    | "repoUrl"
+    | "tryUrl"
+    | "visibility"
+    | "stageNote"
+    | "productionUrl"
+    | "productionSince"
+    | "productionVersion"
+    | "productionAccess"
+  >;
 }) {
+  const stage = profile.stage ?? "idea";
+  // The crew's own words for where it runs, so Change stage — and editing
+  // the production link or version in place (2026-12-01) — starts from what
+  // is there rather than from blank fields.
   const start = {
-    stage: profile.stage ?? "idea",
+    stage,
     repoUrl: profile.repoUrl ?? null,
     tryUrl: profile.tryUrl ?? null,
-    whereItRuns: whereItRunsOfProfile({}),
+    whereItRuns: whereItRunsOf(
+      {
+        stage,
+        tryUrl: profile.tryUrl ?? null,
+        stageNote: profile.stageNote ?? null,
+        productionUrl: profile.productionUrl ?? null,
+        productionSince: profile.productionSince ?? null,
+        productionVersion: profile.productionVersion ?? null,
+        productionAccess: profile.productionAccess ?? null,
+      },
+      () => null,
+    ),
   };
   const published = profile.visibility === "public";
   return (
@@ -40,6 +67,7 @@ export function ProductTools({
             <>
               <NeedsYou slug={profile.slug} />
               <NewPostRow slug={profile.slug} />
+              <PostsManager slug={profile.slug} />
               <MilestonesManager slug={profile.slug} standalone />
             </>
           ) : (
@@ -49,6 +77,23 @@ export function ProductTools({
           )}
         </div>
       </SectionCard>
+    </MakerStudio>
+  );
+}
+
+// Who holds which role on the crew, and (for a Lead) Edit crew — the product
+// page's own card. It lived only on the product page's Crew tab, and since
+// that page stopped drawing the maker's controls (2026-11-30) crew roles had
+// no web editor at all (2026-12-01). It reads after load, for the crew only.
+//
+// PostsManager (in the card above) lists every post, drafts and published,
+// each with Edit and Remove: a published post had no way back in.
+export function StudioCrewRoles({ slug }: { slug: string }) {
+  return (
+    <MakerStudio>
+      <div id="crew-roles" className="scroll-mt-24 empty:hidden">
+        <CrewRoles slug={slug} />
+      </div>
     </MakerStudio>
   );
 }

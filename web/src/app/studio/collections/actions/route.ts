@@ -13,7 +13,7 @@ import { COLLECTION_REFUSALS, type CollectionRefusalReason } from "@openproduct/
 
 import { SESSION_COOKIE, decodeSession } from "../../../auth/auth";
 import { studioAnswer } from "../../answer";
-import { collectionItems, createCollection, setCollectionState } from "../../studio-api";
+import { collectionItems, createCollection, editCollection, setCollectionState } from "../../studio-api";
 
 const PAGE = "/studio/collections";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,6 +53,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       state: intent === "publish" ? "published" : "retired",
     });
     return back(result.kind === "ok" ? `?notice=${intent === "publish" ? "published" : "retired"}` : refusalQuery(result));
+  }
+
+  // 2026-12-01 — the title and blurb; the slug is the address and stays.
+  if (intent === "rename") {
+    const result = await editCollection(session.accessToken, {
+      collectionId,
+      title: String(form.get("title") ?? "").trim(),
+      blurb: String(form.get("blurb") ?? "").trim(),
+    });
+    return back(result.kind === "ok" ? "?notice=renamed" : refusalQuery(result));
   }
 
   if (intent !== "add" && intent !== "remove") return back("?refused=unknown-collection");

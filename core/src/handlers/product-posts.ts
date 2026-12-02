@@ -1094,7 +1094,7 @@ export async function handleChangeStage(
   // null — the crew set nothing of their own — so the page keeps following
   // the deploys. A value the crew changed is theirs and wins until then.
   const deploys =
-    change.direction === "forward" && (change.to === "stage" || change.to === "production")
+    change.direction !== "back" && (change.to === "stage" || change.to === "production")
       ? await deps.repo.listProductDeploys(profileId)
       : [];
   const stageDeploy = deploys.find((d) => d.environment === "stage");
@@ -1109,10 +1109,12 @@ export async function handleChangeStage(
   const moved = await deps.repo.setProductStage(profileId, {
     from: change.from,
     to: change.to,
-    ...(change.direction === "forward" && change.to === "stage"
+    // An EDIT (2026-12-01) is the same step to where the product already is:
+    // the same fields written, the stage unchanged.
+    ...(change.direction !== "back" && change.to === "stage"
       ? { tryUrl: unlessSynced(change.stageUrl, stageDeploy?.url, true), stageNote: change.tryWhat }
       : {}),
-    ...(change.direction === "forward" && change.to === "production"
+    ...(change.direction !== "back" && change.to === "production"
       ? {
           productionUrl: unlessSynced(change.productionUrl, productionDeploy?.url, true),
           productionSince: unlessSynced(change.liveSince, productionDeploy?.firstDeployedAt.slice(0, 10)),
@@ -1155,7 +1157,9 @@ export async function handleChangeStage(
     deps,
     crew.ctx,
     "openproduct.profile.stage_changed",
-    `openproduct ${crew.ctx.profile.slug} moved ${change.direction === "back" ? "back " : ""}from ${change.from} to ${change.to}`,
+    change.direction === "edit"
+      ? `openproduct ${crew.ctx.profile.slug} edited where it runs (${change.to})`
+      : `openproduct ${crew.ctx.profile.slug} moved ${change.direction === "back" ? "back " : ""}from ${change.from} to ${change.to}`,
     {
       from: change.from,
       to: change.to,

@@ -55,6 +55,7 @@ function profile(over: Partial<PublicProfile> = {}): PublicProfile {
     language: null,
     lastCommitAt: null,
     openIssues: null,
+    repoHealth: { readme: null, tests: null, builds: null },
     indexable: true,
     publishedAt: "2026-08-14T09:00:00.000Z",
     components: null,

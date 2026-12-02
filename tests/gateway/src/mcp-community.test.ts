@@ -91,6 +91,15 @@ const CASES: Array<[string, Record<string, unknown>, [string, string, unknown]]>
   ["list_roster_invitations", {}, ["GET", "/internal/openproduct/me/roster", null]],
   ["list_my_appeals", {}, ["GET", "/internal/openproduct/me/appeals", null]],
   ["update_my_profile", { displayName: "Ada" }, ["PUT", "/internal/openproduct/me", { displayName: "Ada" }]],
+  [
+    "update_my_profile",
+    { bio: "builds things", githubUrl: "https://github.com/ada", siteUrl: "https://ada.dev", openToProject: true },
+    [
+      "PUT",
+      "/internal/openproduct/me",
+      { bio: "builds things", githubUrl: "https://github.com/ada", siteUrl: "https://ada.dev", openToProject: true },
+    ],
+  ],
   ["claim_handle", { handle: "ada" }, ["PUT", "/internal/openproduct/me/handle", { handle: "ada" }]],
   ["set_profile_visibility", { public: true }, ["PUT", "/internal/openproduct/me/profile-visibility", { public: true }]],
   ["set_digest_subscription", { subscribed: false }, ["PUT", "/internal/openproduct/me/digest", { subscribed: false }]],

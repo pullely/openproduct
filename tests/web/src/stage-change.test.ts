@@ -59,12 +59,14 @@ describe("the popup's rules are the contract's (design §1.2–§1.3)", () => {
     expect(stageOptions("stage").map((o) => [o.stage, o.sub, o.pickable])).toEqual([
       ["idea", "A problem worth building for", false],
       ["building", "Move back", true],
-      ["stage", "Now", false],
+      ["stage", "Now · edit details", true],
       ["production", "Real people use it", true],
     ]);
     expect(stageOptions("idea").map((o) => o.sub)).toEqual(["Now", "Code and a first milestone", "After building", "After on stage"]);
     expect(defaultTarget("idea")).toBe("building");
-    expect(defaultTarget("production")).toBe("stage");
+    // At the last stage it opens on editing where it runs (2026-12-01).
+    expect(defaultTarget("production")).toBe("production");
+    expect(stageOptions("building").find((o) => o.current)?.pickable).toBe(false);
   });
 
   it("asks each step for its own fields, required ones marked, and no comment or post box", () => {
@@ -130,6 +132,7 @@ describe("the popup's rules are the contract's (design §1.2–§1.3)", () => {
     expect(moveLabel("stage", "production")).toBe("Move to in production");
     expect(moveLabel("stage", "building")).toBe("Move back to building");
     expect(moveLabel("stage", null)).toBe("Pick a stage");
+    expect(moveLabel("production", "production")).toBe("Save details");
     expect(nextStageLine("stage")).toBe("Next: in production");
     expect(nextStageLine("production")).toBeNull();
     expect(CHANGE_STAGE_TITLE).toBe("Change stage");

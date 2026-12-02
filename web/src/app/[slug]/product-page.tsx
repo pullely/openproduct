@@ -119,12 +119,14 @@ import { MakerReserve } from "./maker/reserve";
 import { MakerReserveBoot } from "./reserve-boot";
 import { AddSeatLink, SeatAction, SeatFormSlot, SeatsStarter } from "./maker/seats";
 import { MediaPanel } from "./media-panel";
+import { SectionEditLink } from "./maker/section-edit";
 import { ObservedRow } from "./observed-row";
 import { SECTION_ATTRIBUTE, SECTION_CARD, SECTION_PROSE } from "./sections";
 import { ShareControl } from "./share-control";
 import { liveAction, stageStartOf } from "./where-it-runs";
 import { WhereItRunsStrip, WorkspaceDoor } from "./where-it-runs-strip";
 import {
+  PRODUCT_HOME_TAB,
   PRODUCT_TABS_LABEL,
   PRODUCT_TAB_LABELS,
   pageKindOf,
@@ -228,7 +230,7 @@ export async function productMetadata(slug: string, tab: ProductTab): Promise<Me
     `/og/product/${profile.slug}`,
     productCopy(profile.slug, profile.tagline, cardMark(profile.launch)).alt,
   );
-  const root = tab === "updates";
+  const root = tab === PRODUCT_HOME_TAB;
   return {
     // `Name — tagline`, and the template adds `· openproduct` (RE2).
     title: root ? listingTitle(profile.slug, profile.tagline) : `${PRODUCT_TAB_LABELS[tab]} · ${profile.slug}`,
@@ -271,7 +273,7 @@ export async function ProductPage({ slug, tab, cursor = null }: ProductPageProps
 
   if (pageKindOf(profile.stage) === "idea") {
     // An idea has one page and no tabs: its tab addresses are that page.
-    if (tab !== "updates" || cursor) redirect(`/${profile.slug}`);
+    if (tab !== PRODUCT_HOME_TAB || cursor) redirect(`/${profile.slug}`);
     return <IdeaPage read={read!} profile={profile} />;
   }
   return <ShippingPage read={read!} profile={profile} tab={tab} cursor={cursor} />;
@@ -297,11 +299,11 @@ function Records({ profile, tab }: { profile: PublicProfile; tab: ProductTab }) 
   const trail = [
     { name: "Products", path: "/products" },
     { name: profile.slug, path: `/${profile.slug}` },
-    ...(tab === "updates" ? [] : [{ name: PRODUCT_TAB_LABELS[tab], path: productTabPath(profile.slug, tab) }]),
+    ...(tab === PRODUCT_HOME_TAB ? [] : [{ name: PRODUCT_TAB_LABELS[tab], path: productTabPath(profile.slug, tab) }]),
   ];
   return (
     <>
-      {tab === "updates" && profile.indexable ? <JsonLd data={listingJsonLd(profile, apex, publicApiBase())} /> : null}
+      {tab === PRODUCT_HOME_TAB && profile.indexable ? <JsonLd data={listingJsonLd(profile, apex, publicApiBase())} /> : null}
       <JsonLd data={breadcrumbJsonLd(trail, apex)} />
     </>
   );
@@ -565,7 +567,9 @@ async function ShippingPage({
             <>
               {profile.maintainers.length > 0 ? (
                 <section id="crew" aria-labelledby="crew-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
-                  <CardHead id="crew-heading" title={`On the crew · ${profile.maintainers.length}`} />
+                  <CardHead id="crew-heading" title={`On the crew · ${profile.maintainers.length}`}>
+                    <SectionEditLink slug={slug} card="people" what="the crew" />
+                  </CardHead>
                   <CrewPeople maintainers={profile.maintainers} size={44} />
                 </section>
               ) : null}
@@ -595,8 +599,11 @@ async function ShippingPage({
           {tab === "crew" ? null : (
             <CrewSideCard slug={slug} maintainers={profile.maintainers} openRoles={openRoles} />
           )}
-          <BuiltWithCard entries={builtWithOf(profile)} />
-          <InTheOpenCard profile={profile} />
+          {/* NOTHING TWICE ON ABOUT (2026-12-01): its Details card already
+              says where it is built and what it costs, so the rail drops
+              the hosting pill and the pricing row there. */}
+          <BuiltWithCard entries={builtWithOf(profile, { hosting: tab !== "about" })} editSlug={slug} />
+          <InTheOpenCard profile={profile} pricing={tab !== "about"} />
           <RepositoryPanel profile={profile} catalog={catalog} openRoles={openRoles} now={now} />
           {/* PP6 — LAUNCH HEALTH (PV1 carried): five observed facts, a
               checklist and no number. */}
@@ -644,6 +651,9 @@ function UpdatesTab({
           </MakerSlot>
         </>
       )}
+      <div data-updates-edit className="flex justify-end empty:hidden">
+        <SectionEditLink slug={slug} card="product" what="posts" />
+      </div>
       {posts === null ? (
         <p data-updates-failed className="m-0 rounded-[16px] bg-card p-6 text-center text-[15px] text-muted-foreground max-sm:p-4">
           Couldn&rsquo;t load the updates just now.
@@ -691,7 +701,9 @@ function AboutTab({ profile, now }: { profile: PublicProfile; now: number }) {
   return (
     <>
       <section id="about" aria-labelledby="about-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
-        <CardHead id="about-heading" title="What it does" />
+        <CardHead id="about-heading" title="What it does">
+          <SectionEditLink slug={profile.slug} card="about" what="what it does" />
+        </CardHead>
         {/* MD2 — THE PICTURES, above the pitch: the maker's hero and gallery,
             the automated capture with its date — and NOTHING when there are
             no rows. Never a generated image, never a stock one (VC4). */}
@@ -718,13 +730,13 @@ function AboutTab({ profile, now }: { profile: PublicProfile; now: number }) {
         ) : null}
       </section>
 
-      <MilestonesCard milestones={profile.milestones ?? []} counts={profile.milestoneCounts}>
+      <MilestonesCard milestones={profile.milestones ?? []} counts={profile.milestoneCounts} editSlug={profile.slug}>
         <MakerSlot name="milestones">
           <MilestonesManager slug={profile.slug} />
         </MakerSlot>
       </MilestonesCard>
 
-      <DetailsCard tiles={detailTiles(profile)} />
+      <DetailsCard tiles={detailTiles(profile)} editSlug={profile.slug} />
 
       {/* PV4 — WHAT CHANGED. Absent entirely when there is no earlier
           snapshot — see `changes.tsx`. */}
@@ -824,7 +836,7 @@ async function IdeaPage({ read, profile }: { read: ListingRead; profile: PublicP
   return (
     <main className={BOARD_PAGE}>
       {read.tombstone ? <DelistedNote tombstone={read.tombstone} /> : null}
-      <Records profile={profile} tab="updates" />
+      <Records profile={profile} tab={PRODUCT_HOME_TAB} />
 
       {/* ── the note (board `ProductIdea`) ────────────────────────────── */}
       {/* The lavender note with its one square corner: the shape that says
@@ -1473,7 +1485,10 @@ export function CrewSideCard({
       {/* The board's head: "Crew", and for the crew "Add a seat" — a link to
           where the seat form is, drawn after load. */}
       <CardHead id="crew-heading" title="Crew">
-        <AddSeatLink slug={slug} href={idea ? "#people-wanted" : `/${slug}/crew#people-wanted`} />
+        <span className="flex items-center gap-2">
+          <AddSeatLink slug={slug} href={idea ? "#people-wanted" : `/${slug}/crew#people-wanted`} />
+          <SectionEditLink slug={slug} card="people" what="the crew" />
+        </span>
       </CardHead>
       <CrewPeople maintainers={maintainers} />
       {needsBuilder ? (
@@ -1527,7 +1542,10 @@ export function OpenSeatsCard({
   return (
     <section id="people-wanted" aria-labelledby="seats-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
       <CardHead id="seats-heading" title="Open seats">
-        <AddSeatLink slug={slug} />
+        <span className="flex items-center gap-2">
+          <AddSeatLink slug={slug} />
+          <SectionEditLink slug={slug} card="people" what="the open seats" />
+        </span>
       </CardHead>
       {openRoles.length === 0 ? (
         <p className="m-0 text-[15px] text-muted-foreground">No seat is open right now.</p>
@@ -1577,26 +1595,26 @@ const STACK_DOTS = ["bg-muted-foreground", "bg-version", "bg-amber", "bg-seat", 
 
 /** What a listing is built with: its stated stack, the components its
  *  workspace published and where it is hosted — each said once. */
-export function builtWithOf(profile: PublicProfile): string[] {
+export function builtWithOf(profile: PublicProfile, options: { hosting?: boolean } = {}): string[] {
   const components = profile.components ?? [];
   return [
     ...new Set([
       ...profile.stack,
       ...components.map((component) => (component.kind ? `${component.kind} · ${component.name}` : component.name)),
-      ...(profile.hosting ? [labelOf("hosting", profile.hosting) ?? profile.hosting] : []),
+      ...(profile.hosting && options.hosting !== false ? [labelOf("hosting", profile.hosting) ?? profile.hosting] : []),
     ]),
   ];
 }
 
 /** BUILT WITH (board `Product`): pills, a dot and a word. ABSENT when the
  *  listing states nothing — which is different from being built with nothing. */
-export function BuiltWithCard({ entries }: { entries: readonly string[] }) {
+export function BuiltWithCard({ entries, editSlug }: { entries: readonly string[]; editSlug?: string }) {
   if (entries.length === 0) return null;
   return (
     <section className={SIDE_CARD} id="components" aria-labelledby="stack-heading">
-      <h2 id="stack-heading" className={SIDE_TITLE}>
-        Built with
-      </h2>
+      <CardHead id="stack-heading" title="Built with">
+        {editSlug ? <SectionEditLink slug={editSlug} card="topics" what="the stack" /> : null}
+      </CardHead>
       <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
         {entries.map((entry, index) => (
           <li key={entry} className={STACK_PILL}>
@@ -1622,12 +1640,16 @@ export function InTheOpenCard({
   profile,
   lead,
   emptyRepository = false,
+  pricing: showPricing = true,
 }: {
   profile: PublicProfile;
   lead?: ReactNode;
   emptyRepository?: boolean;
+  /** False where the page already shows the pricing (About's Details). */
+  pricing?: boolean;
 }) {
-  if (!lead && !(emptyRepository && !profile.repoUrl) && !profile.pricing) return null;
+  const pricing = showPricing ? profile.pricing : null;
+  if (!lead && !(emptyRepository && !profile.repoUrl) && !pricing) return null;
   return (
     <section className={SIDE_CARD} aria-labelledby="open-heading">
       <h2 id="open-heading" className={SIDE_TITLE}>
@@ -1645,15 +1667,15 @@ export function InTheOpenCard({
           </div>
         ) : null}
         {/* PP3 — pricing, authored, and the hover says so (WC-3). */}
-        {profile.pricing ? (
+        {pricing ? (
           <div className={SIDE_ROW}>
             <span className="text-muted-foreground">Pricing</span>
             <AppLink
-              href={pricingPath(profile.pricing)}
+              href={pricingPath(pricing)}
               title={PRICING_PROVENANCE_NOTE}
               className="tap-h text-right text-link underline-offset-[3px] hover:underline"
             >
-              {labelOf("pricing", profile.pricing) ?? profile.pricing}
+              {labelOf("pricing", pricing) ?? pricing}
             </AppLink>
           </div>
         ) : null}
@@ -1683,21 +1705,27 @@ export function shippedMark(counts: MilestoneCounts | null | undefined): string 
 export function MilestonesCard({
   milestones,
   counts,
+  editSlug,
   children,
 }: {
   milestones: readonly PublicMilestone[];
   counts: MilestoneCounts | null | undefined;
   children?: ReactNode;
+  /** The product whose crew gets "Edit" beside the heading (2026-12-01). */
+  editSlug?: string;
 }) {
   const mark = shippedMark(counts);
   return (
     <section id="milestones" aria-labelledby="milestones-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
       <CardHead id="milestones-heading" title="Milestones">
-        {mark ? (
-          <span data-shipped-mark className="font-mono text-mono-label uppercase text-amber-ink">
-            {mark}
-          </span>
-        ) : null}
+        <span className="flex items-center gap-2">
+          {mark ? (
+            <span data-shipped-mark className="font-mono text-mono-label uppercase text-amber-ink">
+              {mark}
+            </span>
+          ) : null}
+          {editSlug ? <SectionEditLink slug={editSlug} card="product" what="milestones" /> : null}
+        </span>
       </CardHead>
       {milestones.length === 0 ? (
         <p className="m-0 text-[15px] text-muted-foreground">No milestones yet.</p>
@@ -1787,11 +1815,13 @@ export function detailTiles(profile: PublicProfile): DetailTile[] {
   return tiles;
 }
 
-export function DetailsCard({ tiles }: { tiles: readonly DetailTile[] }) {
+export function DetailsCard({ tiles, editSlug }: { tiles: readonly DetailTile[]; editSlug?: string }) {
   if (tiles.length === 0) return null;
   return (
     <section id="details" aria-labelledby="details-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
-      <CardHead id="details-heading" title="Details" />
+      <CardHead id="details-heading" title="Details">
+        {editSlug ? <SectionEditLink slug={editSlug} card="topics" what="the details" /> : null}
+      </CardHead>
       <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2">
         {tiles.map((tile) => (
           <div key={tile.label} data-detail-tile className="flex flex-col rounded-[14px] bg-well px-3 py-2.5">

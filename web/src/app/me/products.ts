@@ -78,12 +78,19 @@ export function standingLine(standing: MyProductStanding): string {
 }
 
 /**
- * Where "Manage" goes. THE PRODUCT'S OWN PAGE once it has one — the page is
- * the dashboard (design §2.5). A listing that is still a draft has no public
- * page, so it is managed where it is set up: its settings in the studio.
+ * Where "Manage" goes: THE STUDIO, always (2026-12-01). Since the product
+ * page stopped being an editor (2026-11-30) it is the visitor's view for
+ * everybody, so Manage sending a published product there sent the owner
+ * away from every control. The studio is the one editor.
  */
-export function manageHref(listing: Pick<MyListing, "slug" | "visibility" | "orgId" | "id">): string {
-  return listing.visibility === "public" ? `/${listing.slug}` : listingSettingsPath(listing.orgId, listing.id);
+export function manageHref(listing: Pick<MyListing, "orgId" | "id">): string {
+  return listingSettingsPath(listing.orgId, listing.id);
+}
+
+/** Where the product's NAME goes: its public page once it has one, and the
+ *  studio for a draft, which has none. */
+export function productHref(listing: Pick<MyListing, "slug" | "visibility" | "orgId" | "id">): string {
+  return listing.visibility === "public" ? `/${listing.slug}` : manageHref(listing);
 }
 
 /** One unpublished post, with the product it is for. */

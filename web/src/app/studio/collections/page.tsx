@@ -168,6 +168,50 @@ function CollectionRow({
         ) : null}
       </p>
 
+      {/* ITS WORDS, EDITABLE (2026-12-01): a title could not be changed after
+          the collection was made. The address is not here — it is the
+          collection's link, and a link somebody shared must keep working. A
+          retired collection's words are its record, so they stay as they are. */}
+      {collection.state !== "retired" ? (
+        <details className="group mt-3 border-t border-border pt-3">
+          <summary className="cursor-pointer list-none text-[13px] font-medium text-foreground [&::-webkit-details-marker]:hidden">
+            <span className="mr-1.5 inline-block text-faint transition-transform group-open:rotate-90">›</span>
+            Edit title and blurb
+          </summary>
+          <form method="post" action={action} data-collection-rename className="mt-2.5">
+            <input type="hidden" name="intent" value="rename" />
+            <input type="hidden" name="collectionId" value={collection.id} />
+            <label className="block">
+              <span className={LABEL}>Title</span>
+              <input
+                name="title"
+                required
+                maxLength={MAX_COLLECTION_TITLE}
+                defaultValue={collection.title}
+                className={`${FIELD} max-w-[52ch]`}
+              />
+            </label>
+            <label className="mt-2.5 block">
+              <span className={LABEL}>
+                Blurb <span className="font-normal text-muted-foreground">(optional)</span>
+              </span>
+              <textarea
+                name="blurb"
+                rows={2}
+                maxLength={MAX_COLLECTION_BLURB}
+                defaultValue={collection.blurb ?? ""}
+                className={`${TEXTAREA} max-w-[62ch]`}
+              />
+            </label>
+            <div className="mt-2.5">
+              <button type="submit" className={BTN_OUTLINE}>
+                Save
+              </button>
+            </div>
+          </form>
+        </details>
+      ) : null}
+
       <form method="post" action={action} className="mt-3 border-t border-border pt-3">
         <input type="hidden" name="collectionId" value={collection.id} />
         <label className="block">
