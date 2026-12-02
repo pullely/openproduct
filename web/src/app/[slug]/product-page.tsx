@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Children, type ReactNode } from "react";
 
 import {
@@ -59,7 +59,6 @@ import {
   type ListingRead,
 } from "../public-api";
 import { initialsOf } from "../feed/tile";
-import { blockText } from "../posts/blocks";
 import { ProductPostCard } from "../posts/post-card";
 import { fetchProductPosts } from "../posts/posts-api";
 import { DASH, NewPill, PersonName } from "../ui/bits";
@@ -99,7 +98,7 @@ import { PENDING, pendingProps } from "../ui/pending";
 import { ProductTile } from "../ui/product-tile";
 import { ReportControl } from "../ui/report-control";
 import { SaveControl } from "../ui/save-control";
-import { IDEA_MARK, IDEA_NEEDS_BUILDER, milestoneProgress } from "../ui/stage";
+import { IDEA_NEEDS_BUILDER, milestoneProgress } from "../ui/stage";
 import { StageBadge } from "../ui/stage-badge";
 import { DelistedNote, ListingTombstone } from "../ui/tombstone";
 import { VoteBox } from "../ui/vote-box";
@@ -129,7 +128,6 @@ import {
   PRODUCT_HOME_TAB,
   PRODUCT_TABS_LABEL,
   PRODUCT_TAB_LABELS,
-  pageKindOf,
   productTabLinks,
   productTabPath,
   productUpdatesPagePath,
@@ -141,25 +139,15 @@ import { WouldUseButton } from "./would-use";
  * A product's page (openproduct-redesign OPR-3; boards `Product`,
  * `PhoneProduct`, `ProductIdea`, `PhoneProductIdea`).
  *
- * ONE ADDRESS, TWO PAGES. The public product document says the product's
- * stage, and that alone picks the page (`pageKindOf`): an `idea` draws the
- * idea page, and building, on stage and in production (SC-2) draw the
- * tabbed one. Both are public, cached, and the same bytes for every visitor.
- * Under either header, for everyone: Where it runs (SC-2, design §1.5).
- *
- *   shipping  the header card — the cover, the logo, the name with its stage
- *             badge (`ON STAGE · 3 OF 4`), the one-line pitch, a line of
- *             facts, Follow / Take a seat / Try it (Open it, in production)
- *             — then the four tabs, each
- *             a route of its own (`tabs.ts`): Updates (the product's posts),
- *             About (what it does, milestones, details), Crew (the people,
- *             the open seats), Talk (the discussion). Beside them: Crew,
- *             Built with, In the open.
- *   idea      the lavender note — `AN IDEA, NOT BUILT YET`, the name, the
- *             idea in one line as a serif quote, who it is by — with Take a
- *             seat / I'd use this / Follow and where the idea stands; then
- *             the problem, the open seats, anything posted, the discussion.
- *             No tabs.
+ * ONE ADDRESS, ONE LAYOUT, AT EVERY STAGE (owner request, 2026-12-02). It
+ * used to be two pages: an idea drew a lavender note with no tabs. Every
+ * listing — idea, building, on stage, in production — now draws the same
+ * page, public, cached, and the same bytes for every visitor: the header card
+ * (the cover, the logo, the name with its stage badge, the one-line pitch, a
+ * line of facts, Follow / Take a seat / Try it, and I'd use this for an
+ * idea), then the four tabs, each a route of its own (`tabs.ts`): About,
+ * Updates, Crew, Talk. Beside them: Crew, Built with, In the open. Under the
+ * header, for everyone: Where it runs (SC-2, design §1.5).
  *
  * THE MAKER VIEW IS NOT IN THIS RENDER (design §4). The switch, "Edit
  * details", "New post", "Needs you", the milestone manager, "Edit post" and
@@ -271,11 +259,9 @@ export async function ProductPage({ slug, tab, cursor = null }: ProductPageProps
   // three keeps this page from becoming the oracle the API refuses to be.
   if (!profile) notFound();
 
-  if (pageKindOf(profile.stage) === "idea") {
-    // An idea has one page and no tabs: its tab addresses are that page.
-    if (tab !== PRODUCT_HOME_TAB || cursor) redirect(`/${profile.slug}`);
-    return <IdeaPage read={read!} profile={profile} />;
-  }
+  // ONE LAYOUT FOR EVERY STAGE (owner request, 2026-12-02). An idea used to
+  // draw a page of its own with no tabs; every listing now draws the same
+  // header card and the same four tabs, and the stage is what its badge says.
   return <ShippingPage read={read!} profile={profile} tab={tab} cursor={cursor} />;
 }
 
@@ -488,6 +474,11 @@ async function ShippingPage({
               data-hero-actions
               className="flex flex-wrap justify-end gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2"
             >
+              {/* An idea asks whether people would use it (the endorsement it
+                  counts); every listing draws this one layout now (2026-12-02). */}
+              {profile.stage === "idea" ? (
+                <WouldUseButton slug={slug} count={endorsements ? endorsements.value : null} returnTo={here} />
+              ) : null}
               <VisitorOnly slug={slug}>
                 <FollowButton
                   kind="listing"
@@ -597,7 +588,14 @@ async function ShippingPage({
             <OrunbaseCard slug={slug} />
           </MakerSlot>
           {tab === "crew" ? null : (
-            <CrewSideCard slug={slug} maintainers={profile.maintainers} openRoles={openRoles} />
+            // An idea still says it needs its first builder (2026-12-02: one
+            // layout for every stage).
+            <CrewSideCard
+              slug={slug}
+              maintainers={profile.maintainers}
+              openRoles={openRoles}
+              needsBuilder={profile.stage === "idea" && profile.maintainers.length <= 1}
+            />
           )}
           {/* NOTHING TWICE ON ABOUT (2026-12-01): its Details card already
               says where it is built and what it costs, so the rail drops
@@ -797,249 +795,6 @@ function AboutTab({ profile, now }: { profile: PublicProfile; now: number }) {
 
 // ─── the idea page ─────────────────────────────────────────────────────────
 
-/** Where an idea stands (board `ProductIdea`): three steps, the first one
- *  current — an idea becomes a product being built when its crew moves it to
- *  Building (SC-2, with a repository and a first milestone), and then this
- *  page is the other one. */
-export const IDEA_STEPS = ["Idea", "First builder", "First milestone"] as const;
-
-/** The idea post's three blocks, as the page's "The problem" reads them. */
-function problemOf(post: PublicProductPost | null, pitch: string | null) {
-  if (post) {
-    return {
-      problem: blockText(post.blocks, "problem"),
-      who: blockText(post.blocks, "who"),
-      whyNow: blockText(post.blocks, "why-now"),
-    };
-  }
-  return { problem: pitch, who: null, whyNow: null };
-}
-
-async function IdeaPage({ read, profile }: { read: ListingRead; profile: PublicProfile }) {
-  const slug = profile.slug;
-  const [posts, discussion] = await Promise.all([fetchProductPosts(slug), fetchDiscussion(slug)]);
-  const openRoles = profile.roleOpenings.filter((role) => role.status === "open");
-  const thumbnail = thumbnailOf(profile.media);
-  const endorsements = metricsByKey(profile.metrics).get("endorsements.total");
-  const maker = profile.maintainers[0] ?? null;
-  // THE PROBLEM comes from the product's idea post when it has one — its
-  // Problem, Who has it and Why now blocks — and from the pitch otherwise.
-  const ideaPost = posts?.posts.find((post) => post.kind === "idea") ?? null;
-  const { problem, who, whyNow } = problemOf(ideaPost, profile.pitch);
-  // Anything else the idea has posted. The idea post itself is the section
-  // above, so it is not drawn a second time.
-  const updates = (posts?.posts ?? []).filter((post) => post.id !== ideaPost?.id);
-  const here = `/${slug}`;
-  const seatsHref = `#${SEATS_ANCHOR}`;
-  const posted = longDate(profile.publishedAt);
-
-  return (
-    <main className={BOARD_PAGE}>
-      {read.tombstone ? <DelistedNote tombstone={read.tombstone} /> : null}
-      <Records profile={profile} tab={PRODUCT_HOME_TAB} />
-
-      {/* ── the note (board `ProductIdea`) ────────────────────────────── */}
-      {/* The lavender note with its one square corner: the shape that says
-          "an idea" before a word is read. */}
-      <section
-        id={HERO_ID}
-        data-keyrow
-        data-idea-note
-        aria-label="Listing"
-        className="flex flex-col gap-4 rounded-[4px_16px_16px_16px] bg-idea-wash px-[30px] py-7 max-sm:gap-2.5 max-sm:p-[14px]"
-      >
-        <div className="flex flex-wrap items-center gap-4 max-sm:flex-nowrap max-sm:gap-3">
-          <ProductTile slug={slug} thumbnail={thumbnail} size={76} phoneSize={52} className={IDEA_TILE} />
-          <div className="flex min-w-0 flex-col gap-1">
-            <span data-hero-stage className="font-mono text-mono-label uppercase text-idea">
-              {IDEA_MARK}
-            </span>
-            <h1 className={`${PAGE_TITLE} min-w-0 break-words`}>{slug}</h1>
-          </div>
-        </div>
-        {/* The idea in one line, as the serif quote — and, for the crew, the
-            form that edits it in place. */}
-        <ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} start={stageStartOf(profile)} look="idea" facets={facetsOf(profile)} />
-        <HeroFacts tone="idea">
-          {maker ? (
-            <span>
-              by{" "}
-              <PersonName
-                name={maintainerLabel(maker.displayName)}
-                handle={maker.handle}
-                className="tap-h font-semibold text-idea-deep no-underline hover:underline"
-              />
-            </span>
-          ) : null}
-          {profile.category ? (
-            <AppLink href={topicPath(profile.category)} className="tap-h inline-flex text-inherit hover:underline hover:underline-offset-[3px]">
-              {labelOf("category", profile.category) ?? profile.category}
-            </AppLink>
-          ) : null}
-          {openRoles.length > 0 ? (
-            <a href={seatsHref} className="tap-h inline-flex text-inherit no-underline hover:underline hover:underline-offset-[3px]">
-              {openSeatsLabel(openRoles.length)}
-            </a>
-          ) : null}
-        </HeroFacts>
-        {/* LR-11 — the crew's "Finish your listing", after load. */}
-        <FinishListing slug={slug} tagline={profile.tagline} facets={facetsOf(profile)} stackCount={profile.stack.length} />
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3.5 max-sm:flex-col max-sm:items-stretch max-sm:gap-2.5">
-          {/* THE BOARD'S ACTIONS. Take a seat (when one is open), "I'd use
-              this" — the product upvote, relabelled, its count only above
-              zero — and Follow. The crew, on Manage: Edit details and New
-              post instead of Take a seat and Follow. */}
-          <div
-            data-hero-actions
-            className="flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>*:first-child:nth-last-child(odd)]:col-span-2"
-          >
-            <VisitorOnly slug={slug}>
-              {openRoles.length > 0 ? (
-                <a href={seatsHref} className={`${BTN_INK} !bg-idea-deep !text-idea-wash`}>
-                  Take a seat
-                </a>
-              ) : null}
-            </VisitorOnly>
-            <WouldUseButton slug={slug} count={endorsements ? endorsements.value : null} returnTo={here} />
-            <VisitorOnly slug={slug}>
-              <FollowButton
-                kind="listing"
-                value={slug}
-                followers={profile.followers}
-                returnTo={here}
-                size="hero"
-                tone="outline"
-                countHidden
-              />
-            </VisitorOnly>
-            <MakerHeaderActions slug={slug} look="idea" />
-            <WorkspaceDoor profile={profile} />
-          </div>
-          <ol aria-label="Where this idea stands" data-idea-track className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
-            {IDEA_STEPS.map((step, index) => (
-              <li
-                key={step}
-                aria-current={index === 0 ? "step" : undefined}
-                className={`inline-flex h-[28px] items-center gap-1.5 rounded-full px-3 text-[13px] ${
-                  index === 0 ? "bg-idea font-semibold text-card" : "bg-idea-deep/[0.06] text-idea-deep"
-                }`}
-              >
-                <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full max-sm:hidden ${index === 0 ? "bg-card" : "bg-idea-deep/30"}`} />
-                {step}
-              </li>
-            ))}
-          </ol>
-        </div>
-        {/* On an idea the upvote IS "I'd use this", above; Save and Share
-            stay in the header's secondary row. */}
-        <SecondaryActs profile={profile} upvote={null} />
-        {/* Where it runs (SC-2), inside the card (LR6): an idea usually runs
-            nowhere yet, and then this draws nothing. */}
-        <WhereItRunsStrip profile={profile} />
-      </section>
-
-      <MakerChrome slug={slug} />
-
-      <div className={BOARD_COLUMNS}>
-        <div className={BOARD_STACK}>
-          <MakerSlot name="needs-you">
-            <NeedsYou slug={slug} />
-          </MakerSlot>
-          {/* The idea's milestones, for its crew. Moving it on is Change
-              stage, inside Edit details (SC-2). Crew only, after load. */}
-          <MakerSlot name="milestones">
-            <MilestonesManager slug={slug} standalone />
-          </MakerSlot>
-
-          <section id="about" aria-labelledby="problem-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
-            <CardHead id="problem-heading" title="The problem">
-              {ideaPost ? <EditPostLink slug={slug} postId={ideaPost.id} label="Edit" /> : null}
-            </CardHead>
-            {problem ? (
-              <p className="m-0 max-w-[68ch] whitespace-pre-wrap text-card-title font-normal leading-[1.5] text-copy max-sm:text-[15px]">
-                {problem}
-              </p>
-            ) : (
-              <p className="m-0 text-[15px] text-muted-foreground">The problem has not been written up yet.</p>
-            )}
-          </section>
-
-          {who || whyNow ? (
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-[18px] max-sm:gap-2.5">
-              {who ? (
-                <section aria-labelledby="who-heading" className={TAB_CARD}>
-                  <CardHead id="who-heading" title="Who has it" />
-                  <p className="m-0 whitespace-pre-wrap text-[15px] text-copy">{who}</p>
-                </section>
-              ) : null}
-              {whyNow ? (
-                <section aria-labelledby="why-now-heading" className={TAB_CARD}>
-                  <CardHead id="why-now-heading" title="Why now" />
-                  <p className="m-0 whitespace-pre-wrap text-[15px] text-copy">{whyNow}</p>
-                </section>
-              ) : null}
-            </div>
-          ) : null}
-
-          <OpenSeatsCard slug={slug} openRoles={openRoles} idea />
-
-          {/* NO UPDATES UNTIL SOMETHING IS POSTED. An idea with posts shows
-              them; an idea without has no heading over nothing. */}
-          {updates.length > 0 ? (
-            <>
-              <h2 className={`${SIDE_TITLE} mx-1 mt-2`}>Updates</h2>
-              <PostList
-                slug={slug}
-                posts={updates}
-                milestoneCounts={profile.milestoneCounts}
-                returnTo={here}
-                seatHref={`${here}${seatsHref}`}
-              />
-            </>
-          ) : null}
-
-          <h2 id="talk" className={`${SIDE_TITLE} mx-1 mt-2 scroll-mt-[80px]`}>
-            Talk
-          </h2>
-          <TalkCards slug={slug} discussion={discussion} onPage />
-        </div>
-
-        <aside className={BOARD_STACK}>
-          <MakerSlot name="orunbase">
-            <OrunbaseCard slug={slug} />
-          </MakerSlot>
-          <CrewSideCard
-            slug={slug}
-            maintainers={profile.maintainers}
-            openRoles={[]}
-            // The dashed slot while the crew is only its maker.
-            needsBuilder={profile.maintainers.length <= 1}
-            idea
-          />
-          <InTheOpenCard
-            profile={profile}
-            emptyRepository
-            lead={
-              <>
-                <div className={SIDE_ROW}>
-                  <span className="text-muted-foreground">Stage</span>
-                  <span className="text-right text-foreground">Idea</span>
-                </div>
-                {posted ? (
-                  <div className={SIDE_ROW}>
-                    <span className="text-muted-foreground">Posted</span>
-                    <span className="text-right text-foreground">{posted}</span>
-                  </div>
-                ) : null}
-              </>
-            }
-          />
-          <ReportControl subjectKind="listing" subjectRef={slug} returnTo={here} bare />
-        </aside>
-      </div>
-    </main>
-  );
-}
 
 // ─── the side column's panels (OPR1, carried) ──────────────────────────────
 
@@ -1254,8 +1009,6 @@ const HERO_TILE =
 
 /** The idea note's tile (board `ProductIdea`): 72px at a 22px radius, white
  *  under a lavender hairline; the phone board's 52px at 16. */
-const IDEA_TILE =
-  "ring-[1.5px] ring-inset ring-idea/30 sm:!h-[72px] sm:!w-[72px] sm:!rounded-[22px] sm:!font-sans sm:!font-semibold max-sm:!rounded-[16px]";
 
 /** The line of facts under the pitch: 13px, a `·` between the entries that
  *  are there and none where one is absent. */

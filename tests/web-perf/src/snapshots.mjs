@@ -40,7 +40,7 @@ import { fileURLToPath } from "node:url";
 
 import { chromium } from "playwright";
 
-import { SAMPLE_DAY, SAMPLE_HANDLE, SAMPLE_IDEA_SLUG, SAMPLE_POST, SAMPLE_SLUG, SAMPLE_TOPIC } from "./fixture.mjs";
+import { SAMPLE_DAY, SAMPLE_HANDLE, SAMPLE_POST, SAMPLE_SLUG, SAMPLE_TOPIC } from "./fixture.mjs";
 import { newRampContext } from "./ramp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -54,9 +54,9 @@ export const ROUTES = [
   // geometry is compared with the feed's and never with the list's.
   { key: "feed", path: "/" },
   { key: "listing", path: `/${SAMPLE_SLUG}` },
-  // OPR-3 — a post's own page, and an idea's page (one page, no tabs).
+  // OPR-3 — a post's own page. (An idea's page had a baseline of its own
+  // until every stage drew one layout, 2026-12-02: `listing` is its layout.)
   { key: "post", path: `/${SAMPLE_SLUG}/posts/${SAMPLE_POST}` },
-  { key: "idea", path: `/${SAMPLE_IDEA_SLUG}` },
   // OB7 (#1875) — the leaderboard is the Upvoted order; OPR1 — and that
   // order is the Products page's, at `/products/by/upvoted`.
   { key: "upvoted", path: "/products/by/upvoted" },

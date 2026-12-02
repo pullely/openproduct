@@ -28,7 +28,6 @@
 //
 // PURE, AND NO JSX: the web test lane is module-level.
 
-import type { ProductStage } from "@openproduct/contracts";
 
 export const PRODUCT_TABS = ["about", "updates", "crew", "talk"] as const;
 export type ProductTab = (typeof PRODUCT_TABS)[number];
@@ -42,19 +41,6 @@ export const PRODUCT_TAB_LABELS: Record<ProductTab, string> = {
 
 /** The tab row's accessible name (board `Product`). */
 export const PRODUCT_TABS_LABEL = "Product sections";
-
-/** Which of the two pages an address draws. */
-export type ProductPageKind = "shipping" | "idea";
-
-/**
- * The page for a stage. Only the literal `idea` draws the idea page; the
- * other three stages draw the tabbed one. A document cached before the stage
- * existed carries none, and it draws the tabbed page — the page that address
- * has always been.
- */
-export function pageKindOf(stage: ProductStage | null | undefined | unknown): ProductPageKind {
-  return stage === "idea" ? "idea" : "shipping";
-}
 
 /** The tab the product's own address (`/{slug}`) draws. */
 export const PRODUCT_HOME_TAB: ProductTab = "about";

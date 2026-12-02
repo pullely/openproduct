@@ -189,9 +189,6 @@ describe("no maker element is in any server render", () => {
       '<MakerSlot name="needs-you">',
       '<MakerSlot name="post">',
       '<MakerSlot name="milestones">',
-      '<MakerSlot name="needs-you">',
-      '<MakerSlot name="milestones">',
-      '<MakerSlot name="orunbase">',
     ]);
     expect(page).toContain('<div data-maker-slot={name} className="maker-slot" style={{ minHeight: `var(${makerSlotProperty(name)}, 0px)` }}>');
     expect(makerSlotProperty("needs-you")).toBe("--maker-needs-you");
@@ -379,13 +376,9 @@ describe("no maker element is in any server render", () => {
       expect([use, /org|profile\b|crew\./.test(use)]).toEqual([use, false]);
     }
     expect(page).toMatch(/<MakerHeaderActions slug=\{slug\} look="(shipping|idea)" \/>/);
-    // The milestone manager is on the About tab, and on an idea's page —
-    // where the crew ships the first milestone and the idea becomes a
-    // shipping product.
-    expect(page.match(/<MilestonesManager\b[^>]*>/g)).toEqual([
-      "<MilestonesManager slug={profile.slug} />",
-      "<MilestonesManager slug={slug} standalone />",
-    ]);
+    // The milestone manager is on the About tab (one layout for every
+    // stage, 2026-12-02); the studio hosts it too.
+    expect(page.match(/<MilestonesManager\b[^>]*>/g)).toEqual(["<MilestonesManager slug={profile.slug} />"]);
     expect(page).toContain("<EditPostLink slug={slug} postId={post.id} />");
     expect(page).toContain(
       '<ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} start={stageStartOf(profile)} look="shipping" facets={facetsOf(profile)} />',
