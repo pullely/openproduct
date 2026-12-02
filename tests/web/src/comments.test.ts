@@ -198,7 +198,6 @@ describe("I6 — the section is one document with no actor in it", () => {
     const comments = read("[slug]/comments.tsx");
     expect(comments).toContain('{onPage ? <input type="hidden" name="at" value="page" /> : null}');
     expect(comments).toContain("const home = onPage ? `/${slug}` : `/${slug}/talk`;");
-    expect(read("[slug]/product-page.tsx")).toContain("<TalkCards slug={slug} discussion={discussion} onPage />");
     expect(box).toContain('answer === "ok"');
     expect(box).toContain("removeItem(key)");
   });

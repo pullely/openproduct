@@ -35,7 +35,6 @@ const PAGE = "[slug]/product-page.tsx";
 /** One page's own source: from its function to the next top-level piece. */
 const between = (source: string, from: string, to: string) => source.slice(source.indexOf(from), source.indexOf(to));
 const shippingOf = (source: string) => between(source, "async function ShippingPage(", "function UpdatesTab(");
-const ideaOf = (source: string) => between(source, "async function IdeaPage(", "type Catalog =");
 
 // openproduct-redesign OPR1 — THE FIGURES NO LONGER LEAD. The redesign's
 // first finding is that the page counted instead of showing (design §1), and
@@ -159,10 +158,10 @@ describe("the header card is the board's", () => {
   const shipping = shippingOf(page);
   const header = shipping.slice(shipping.indexOf("id={HERO_ID}"), shipping.indexOf("className={BOARD_COLUMNS}"));
 
-  it("has ONE h1 on each page, and it is the product's name in the page title", () => {
+  it("has ONE h1, and it is the product's name in the page title", () => {
     expect(shipping.match(/<h1\b/g)).toHaveLength(1);
-    expect(ideaOf(page).match(/<h1\b/g)).toHaveLength(1);
-    expect(page.match(/<h1\b/g)).toHaveLength(2);
+    // One layout for every stage (2026-12-02): one page, one h1.
+    expect(page.match(/<h1\b/g)).toHaveLength(1);
     expect(header).toContain("<h1 className={`${PAGE_TITLE} min-w-0 break-words`}>{slug}</h1>");
     // Lora 400 at 40px, 28 on a phone — the shared title, not a local size.
     expect(code("ui/design-core.ts")).toMatch(
@@ -182,7 +181,7 @@ describe("the header card is the board's", () => {
     expect(badge).toContain("${tone.soft} ${tone.ink}");
   });
 
-  it("draws a product's links INSIDE the header card, for everyone, on both pages (SC-2, LR6)", () => {
+  it("draws a product's links INSIDE the header card, for everyone (SC-2, LR6)", () => {
     // openproduct-left-rail LR6: where it runs and the repository sit in
     // the header card, before its tabs — not a card of their own under it,
     // and not rows of the side column. LR-9: each is its address alone, with
@@ -192,7 +191,6 @@ describe("the header card is the board's", () => {
     expect(card).toContain("<WhereItRunsStrip profile={profile} />");
     expect(card.indexOf("<WhereItRunsStrip profile={profile} />")).toBeLessThan(card.indexOf("<nav aria-label={PRODUCT_TABS_LABEL}"));
     expect(hero.slice(hero.indexOf("</section>"))).not.toContain("<WhereItRunsStrip");
-    expect(ideaOf(page)).toMatch(/<WhereItRunsStrip profile=\{profile\} \/>\s*<\/section>/);
     const links = code("[slug]/where-it-runs-strip.tsx");
     // Only what is there: no row for an environment with no address.
     expect(links).toContain(".filter((row) => row.url !== null)");
@@ -211,11 +209,10 @@ describe("the header card is the board's", () => {
     expect(links).toMatch(/label: link\.label,\s*shown: shownAddress\(link\.url\),/);
     expect(links.indexOf("profile.links ?? []")).toBeGreaterThan(links.indexOf('key: "repository"'));
     // LR-9 — the workspace is not a link of the strip: it is the header's
-    // second ink button, on both pages.
+    // second ink button.
     expect(links).not.toContain('key: "workspace"');
     expect(card).toMatch(/data-try-it className=\{BTN_INK\}[\s\S]*?<WorkspaceDoor profile=\{profile\} \/>/);
     expect(card.indexOf("<WorkspaceDoor profile={profile} />")).toBeLessThan(card.indexOf("<WhereItRunsStrip"));
-    expect(ideaOf(page)).toMatch(/<MakerHeaderActions slug=\{slug\} look="idea" \/>\s*<WorkspaceDoor profile=\{profile\} \/>/);
     const strip = code("[slug]/where-it-runs-strip.tsx");
     expect(strip).not.toContain('"use client"');
     expect(strip).toContain("aria-label={WHERE_IT_RUNS_LABEL}");
@@ -359,79 +356,29 @@ describe("the side column is the board's three cards, then what the repository s
 });
 
 // openproduct-redesign OPR-3 — board `ProductIdea`.
-describe("the idea page is the lavender note", () => {
+describe("every stage draws the one layout (2026-12-02)", () => {
   const page = code(PAGE);
-  const idea = ideaOf(page);
-  const note = idea.slice(idea.indexOf("data-idea-note"), idea.indexOf("className={BOARD_COLUMNS}"));
+  const shipping = shippingOf(page);
+  const header = shipping.slice(shipping.indexOf("id={HERO_ID}"), shipping.indexOf("className={BOARD_COLUMNS}"));
 
-  it("is a note with one square corner on the idea wash, marked AN IDEA, NOT BUILT YET", () => {
-    expect(note).toContain("rounded-[4px_16px_16px_16px] bg-idea-wash");
-    expect(note).toContain("{IDEA_MARK}");
-    expect(code("ui/stage.ts")).toContain('export const IDEA_MARK = "An idea, not built yet";');
-    const order = ["{IDEA_MARK}", "<h1", "<ProductPitch", "<HeroFacts", "data-hero-actions", "data-idea-track"].map((mark) => note.indexOf(mark));
-    expect(order.every((at) => at > -1)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  it("has no idea page: an idea draws the header card and the four tabs like any listing", () => {
+    expect(page).not.toContain("async function IdeaPage(");
+    expect(page).not.toContain("pageKindOf");
+    expect(page).not.toContain("data-idea-note");
+    expect(code("[slug]/tabs.ts")).not.toContain("pageKindOf");
+    expect(page).toContain("return <ShippingPage read={read!} profile={profile} tab={tab} cursor={cursor} />;");
   });
 
-  it("quotes the idea in one line, in the serif italic, from the tagline", () => {
-    expect(note).toContain(
-      '<ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} start={stageStartOf(profile)} look="idea" facets={facetsOf(profile)} />',
-    );
-    const pitch = code("[slug]/maker/details.tsx");
-    expect(pitch).toMatch(/idea: "[^"]*font-serif text-title italic/);
-    // In quotation marks, as the board's note quotes it.
-    expect(pitch).toMatch(/\{look === "idea" \? `(?:\\u201C|\u201C)\$\{shown\}(?:\\u201D|\u201D)` : shown\}/);
-  });
-
-  it("offers Take a seat, I'd use this and Follow — the upvote relabelled, its count only above zero", () => {
-    const actions = note.slice(note.indexOf("data-hero-actions"), note.indexOf("data-idea-track"));
-    const order = ["Take a seat", "<WouldUseButton", "<FollowButton"].map((mark) => actions.indexOf(mark));
-    expect(order.every((at) => at > -1)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  it("keeps what only an idea asks: I'd use this before Follow, and Needs a first builder", () => {
+    const actions = header.slice(header.indexOf("data-hero-actions"));
+    expect(actions).toMatch(/\{profile\.stage === "idea" \? \(\s*<WouldUseButton slug=\{slug\}/);
+    expect(actions.indexOf("<WouldUseButton")).toBeLessThan(actions.indexOf("<FollowButton"));
     const use = code("[slug]/would-use.tsx");
     expect(use).toMatch(/export const WOULD_USE_LABEL = "I(?:\\u2019|\u2019)d use this";/);
-    // The same act and the same two routes as the upvote: no second table.
     expect(use).toContain('useToggle("endorsed", slug, !pressed)');
-    expect(use).toContain("/me/endorse?slug=");
-    expect(use).toContain("/me/unendorse?slug=");
-    expect(use).toContain("{shown > 0 ? ");
-    // So the idea page has no second upvote in its secondary row.
-    expect(note).toContain("<SecondaryActs profile={profile} upvote={null} />");
-    expect(idea).not.toContain("<VoteBox");
-  });
-
-  it("marks where the idea stands: three steps, the first one current", () => {
-    expect(page).toContain('export const IDEA_STEPS = ["Idea", "First builder", "First milestone"] as const;');
-    expect(note).toContain('aria-label="Where this idea stands"');
-    expect(note).toContain('aria-current={index === 0 ? "step" : undefined}');
-  });
-
-  it("reads The problem from the idea post's blocks, and from the pitch without one", () => {
-    expect(idea).toContain('const ideaPost = posts?.posts.find((post) => post.kind === "idea") ?? null;');
-    const problem = between(page, "function problemOf(", "async function IdeaPage(");
-    for (const block of ['"problem"', '"who"', '"why-now"']) {
-      expect([block, problem.includes(`blockText(post.blocks, ${block})`)]).toEqual([block, true]);
-    }
-    expect(problem).toContain("return { problem: pitch, who: null, whyNow: null };");
-    for (const title of ["The problem", "Who has it", "Why now"]) {
-      expect([title, idea.includes(`title="${title}"`)]).toEqual([title, true]);
-    }
-  });
-
-  it("has no tabs and no Updates until something is posted; then it shows the posts", () => {
-    expect(idea).not.toContain("productTabLinks");
-    expect(idea).toContain("const updates = (posts?.posts ?? []).filter((post) => post.id !== ideaPost?.id);");
-    expect(idea).toMatch(/\{updates\.length > 0 \? \(\s*<>\s*<h2[^>]*>Updates<\/h2>\s*<PostList/);
-  });
-
-  it("draws the dashed Needs a first builder slot while the crew is only its maker", () => {
-    expect(idea).toContain("needsBuilder={profile.maintainers.length <= 1}");
+    expect(shipping).toContain('needsBuilder={profile.stage === "idea" && profile.maintainers.length <= 1}');
     const crew = between(page, "export function CrewSideCard(", "export function OpenSeatsCard(");
     expect(crew).toContain("{IDEA_NEEDS_BUILDER}");
-    expect(crew).toContain("border-dashed border-idea/[0.35]");
-    // In the open says the stage and that nothing is built yet.
-    expect(idea).toContain("emptyRepository");
-    expect(page).toContain("Not started");
   });
 });
 

@@ -55,9 +55,9 @@ describe("Finish your listing", () => {
     expect(card).toContain('crewWrite<unknown>(slug, "profile", { category })');
   });
 
-  it("is on both looks of the product page", () => {
+  it("is on the product page, which has one layout for every stage (2026-12-02)", () => {
     const page = code("[slug]/product-page.tsx");
-    expect(page.match(/<FinishListing slug=\{slug\}/g)).toHaveLength(2);
+    expect(page.match(/<FinishListing slug=\{slug\}/g)).toHaveLength(1);
   });
 });
 

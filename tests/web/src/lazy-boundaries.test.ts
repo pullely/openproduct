@@ -125,9 +125,8 @@ describe("every lazily-loaded component is mounted conditionally", () => {
     const page = code(resolve(SRC, "app/[slug]/product-page.tsx"));
     expect(page.match(/<TalkSection\b/g)).toHaveLength(1);
     expect(page).toMatch(/\{tab === "talk" \? <TalkCards slug=\{slug\} discussion=\{discussion\} \/> : null\}/);
-    // The only other mount is the idea's page, which shows Talk to everybody.
-    expect(page.match(/<TalkCards\b/g)).toHaveLength(2);
-    expect(page).toContain("<TalkCards slug={slug} discussion={discussion} onPage />");
+    // One layout for every stage (2026-12-02): there is no other mount.
+    expect(page.match(/<TalkCards\b/g)).toHaveLength(1);
     // No other file renders the section or reaches past the gate.
     for (const file of walk(SRC)) {
       const rel = file.slice(SRC.length + 1);

@@ -19,8 +19,9 @@ const code = (file: string) =>
 
 // "upvoted" was "leaderboard" until OB7 (#1875) folded the leaderboard into it.
 // "feed" was "home" until openproduct-redesign OPR-3 made `/` the feed of
-// posts; "post" and "idea" are the two pages that milestone added.
-const ROUTE_KEYS = ["feed", "listing", "post", "idea", "upvoted", "topic", "maker", "day", "forum", "listing-forum"];
+// posts; "post" is the page that milestone added. ("idea" had its own
+// baseline until every stage drew one layout, 2026-12-02.)
+const ROUTE_KEYS = ["feed", "listing", "post", "upvoted", "topic", "maker", "day", "forum", "listing-forum"];
 
 describe("the snapshot lane is a gate", () => {
   const lane = code("src/snapshots.mjs");
@@ -32,7 +33,7 @@ describe("the snapshot lane is a gate", () => {
     expect(lane).not.toContain("screenshot(");
   });
 
-  it("covers the routes — the eight, and OPR-3's three — at both viewports, in both ramps", () => {
+  it("covers the routes at both viewports, in both ramps", () => {
     // The list is the lane's own, key for key: nothing is compared that is
     // not listed, and no baseline is left behind for a page that moved.
     expect([...lane.matchAll(/\{ key: "([a-z-]+)", path:/g)].map((m) => m[1]).sort()).toEqual([...ROUTE_KEYS].sort());

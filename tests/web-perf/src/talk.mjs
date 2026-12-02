@@ -224,9 +224,9 @@ export async function runTalk(base, gateway) {
           (await page.locator("[data-resolve]").count()) === 0,
         rows.map((row) => row.text.slice(0, 60)).join(" | "),
       );
-      await page.goto(`${base}/${SAMPLE_IDEA_SLUG}`, { waitUntil: "networkidle" });
+      await page.goto(`${base}/${SAMPLE_IDEA_SLUG}/talk`, { waitUntil: "networkidle" });
       check(
-        "signed out: a resolved issue says Resolved to everybody (the idea page's Talk)",
+        "signed out: a resolved issue says Resolved to everybody (an idea's Talk tab)",
         (await page.locator(`[data-thread="${SAMPLE_ISSUE_THREAD}"] [data-resolved]`).innerText().catch(() => "")) === "Resolved" &&
           (await page.locator("form[data-talk-composer]").count()) === 1,
         "",

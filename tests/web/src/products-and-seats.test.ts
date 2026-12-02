@@ -573,6 +573,6 @@ describe("OPR-3 — the stage filter is an address, and it composes with the sor
     expect(needsFirstBuilder(undefined)).toBe(false);
     expect(needsFirstBuilder(Number.NaN)).toBe(false);
     // The same rule the product page draws its dashed slot by.
-    expect(code("[slug]/product-page.tsx")).toContain("needsBuilder={profile.maintainers.length <= 1}");
+    expect(code("[slug]/product-page.tsx")).toContain('needsBuilder={profile.stage === "idea" && profile.maintainers.length <= 1}');
   });
 });
