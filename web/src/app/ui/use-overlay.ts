@@ -94,6 +94,12 @@ export function hasVotedOnPost(state: OverlayState, postId: string): boolean {
   return state.status === "ready" && state.overlay.postVotes.includes(postId);
 }
 
+/** Whether the overlay says this visitor WROTE this comment (2026-12-01):
+ *  what draws Edit and Delete on it, after paint. */
+export function wrotePost(state: OverlayState, postId: string): boolean {
+  return state.status === "ready" && state.overlay.myPosts.includes(postId);
+}
+
 /**
  * Whether the overlay says this visitor FOLLOWS this target (FL0).
  *

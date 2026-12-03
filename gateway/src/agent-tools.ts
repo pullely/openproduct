@@ -825,6 +825,19 @@ const COMMUNITY_HANDLERS: Record<string, Handler> = {
     if (isRefusal(keyed)) return keyed;
     return answer(await ctx.asPerson("POST", `/v1/openproduct/threads/${id}/posts`, pick(args, ["body", "parentPostId"]), keyed));
   },
+  // 2026-12-01 — a person's own comments: read back, rewrite, take down.
+  edit_my_comment: async (args, ctx) => {
+    const id = idArg(args, "postId", MEDIA_ID_RE);
+    if (isRefusal(id)) return id;
+    if (typeof args.body !== "string") return answer(await ctx.asPerson("GET", `${ME}/posts/${id}`), true);
+    if (!text(args, "body")) return refusal("body cannot be empty; use delete_my_comment to take a comment down.");
+    return answer(await ctx.asPerson("PUT", `${ME}/posts/${id}`, pick(args, ["body"])));
+  },
+  delete_my_comment: async (args, ctx) => {
+    const id = idArg(args, "postId", MEDIA_ID_RE);
+    if (isRefusal(id)) return id;
+    return answer(await ctx.asPerson("DELETE", `${ME}/posts/${id}`));
+  },
   vote: async (args, ctx) => {
     const id = idArg(args, "postId", MEDIA_ID_RE);
     if (isRefusal(id)) return id;

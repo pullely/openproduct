@@ -22,6 +22,8 @@ const PROFILE_UUID = "55555555-5555-4555-8555-555555555555";
 
 const SUBJECT = "usr_0123456789abcdef0123456789abcdef";
 const BASE = "https://openproduct.internal/internal/openproduct/me";
+const POST_MINE = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaa1";
+const POST_THEIRS = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaa2";
 
 function env(): Env {
   return { ENVIRONMENT: "test" } as Env;
@@ -232,6 +234,24 @@ function harness(): Harness {
     async listPostVotesBy(_subjectId: string, postIds: readonly string[]) {
       calls.push(`postVotes:${postIds.join("|")}`);
       return postIds.slice(0, 1);
+    },
+    // 2026-12-01 — which of the page's comments are mine; the LAST one asked
+    // about, so it cannot be confused with the vote answer above.
+    async listOwnPostIds(_subjectId: string, postIds: readonly string[]) {
+      calls.push(`myPosts:${postIds.join("|")}`);
+      return postIds.slice(-1);
+    },
+    // A person's own comment, by author: only POST_MINE is theirs.
+    async getOwnPost(subjectId: string, postId: string) {
+      return subjectId === SUBJECT && postId === POST_MINE ? { id: postId, body: "As **typed**.", threadId: "t1" } : null;
+    },
+    async editOwnPost(subjectId: string, postId: string, body: string) {
+      calls.push(`editOwnPost:${postId}:${body}`);
+      return subjectId === SUBJECT && postId === POST_MINE;
+    },
+    async withdrawOwnPost(subjectId: string, postId: string) {
+      calls.push(`withdrawOwnPost:${postId}`);
+      return subjectId === SUBJECT && postId === POST_MINE;
     },
     // OPR-3 — the overlay's three new bounded questions. Each fake answers
     // about the FIRST thing it was asked about, so a handler that returned
@@ -696,7 +716,7 @@ describe("the personalisation overlay (openproduct-commons XP2)", () => {
       // the four reaction names, and `requestedOpenings` is a list of seat ids.
       const strings = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === "string");
       const ok =
-        key === "saved" || key === "endorsed" || key === "follows" || key === "postVotes" || key === "requestedOpenings"
+        key === "saved" || key === "endorsed" || key === "follows" || key === "postVotes" || key === "myPosts" || key === "requestedOpenings"
         ? strings(value)
         : key === "handle"
           ? value === null || typeof value === "string"
@@ -852,5 +872,30 @@ describe("the personalisation overlay (openproduct-commons XP2)", () => {
       const res = await route(req(`${BASE}/overlay`, method), env(), h.deps);
       expect([method, res.status]).toEqual([method, 405]);
     }
+  });
+});
+
+describe("a person's own comments (2026-12-01)", () => {
+  it("reads one back as typed, and somebody else's is a 404", async () => {
+    const h = harness();
+    const mine = await route(req(`${BASE}/posts/${POST_MINE}`, "GET"), env(), h.deps);
+    expect(mine.status).toBe(200);
+    expect(((await mine.json()) as { data: { post: unknown } }).data.post).toEqual({ id: POST_MINE, body: "As **typed**." });
+    expect((await route(req(`${BASE}/posts/${POST_THEIRS}`, "GET"), env(), h.deps)).status).toBe(404);
+    expect((await route(req(`${BASE}/posts/not-a-uuid`, "GET"), env(), h.deps)).status).toBe(404);
+  });
+
+  it("edits with a trimmed body, refuses an empty one, and 404s on somebody else's", async () => {
+    const h = harness();
+    expect((await route(req(`${BASE}/posts/${POST_MINE}`, "PUT", { body: "  Better.  " }), env(), h.deps)).status).toBe(200);
+    expect(h.calls).toContain(`editOwnPost:${POST_MINE}:Better.`);
+    expect((await route(req(`${BASE}/posts/${POST_MINE}`, "PUT", { body: "   " }), env(), h.deps)).status).toBe(422);
+    expect((await route(req(`${BASE}/posts/${POST_THEIRS}`, "PUT", { body: "Mine now" }), env(), h.deps)).status).toBe(404);
+  });
+
+  it("deletes your own and nobody else's", async () => {
+    const h = harness();
+    expect((await route(req(`${BASE}/posts/${POST_MINE}`, "DELETE"), env(), h.deps)).status).toBe(200);
+    expect((await route(req(`${BASE}/posts/${POST_THEIRS}`, "DELETE"), env(), h.deps)).status).toBe(404);
   });
 });
