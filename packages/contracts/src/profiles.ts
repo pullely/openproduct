@@ -23,6 +23,7 @@
 // in AND who maintains a public listing. Both gates live in the read; this
 // module describes what comes out the other side.
 
+import type { TipLink } from "./tip-links.js";
 import type { MediaThumbnail } from "./media.js";
 
 /** One listing on a profile. The card's identity, nothing more. */
@@ -53,6 +54,9 @@ export interface PublicContributor {
   readonly bio: string | null;
   readonly githubUrl: string | null;
   readonly siteUrl: string | null;
+  /** TP1 — where people can support them: one per platform and one other,
+   *  each platform read from its https address. */
+  readonly tipLinks: readonly TipLink[];
   /** The design's pill. Authored, and false by default: nobody is advertised
    *  as looking for work without having said so. */
   readonly openToProject: boolean;
@@ -107,6 +111,7 @@ export const PUBLIC_CONTRIBUTOR_KEYS = [
   "publishedAt",
   "reviews",
   "siteUrl",
+  "tipLinks",
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -443,6 +448,7 @@ export const PROFILE_DISCLOSURE: ReadonlyArray<{ readonly key: string; readonly 
   { key: "bio", label: "Your bio, as written" },
   { key: "githubUrl", label: "Your GitHub link, if you add one" },
   { key: "siteUrl", label: "Your site link, if you add one" },
+  { key: "tipLinks", label: "Your tip links (Patreon, Ko-fi and the like), if you add any" },
   { key: "openToProject", label: "Whether you are open to one more project, if you tick it" },
   { key: "publishedAt", label: "The month your profile became public" },
   { key: "maintains", label: "The published listings you maintain, by name" },

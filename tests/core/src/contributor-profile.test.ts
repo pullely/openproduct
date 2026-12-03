@@ -35,6 +35,12 @@ const RECORD: PublicContributorRecord = {
   bio: "Builds queues that can be read in an afternoon.",
   githubUrl: "https://github.com/ada",
   siteUrl: "https://ada.example",
+  // TP1 — one honest link and one that claims a platform its address is not
+  // on; the projection must re-read the second as `other`.
+  tipLinks: [
+    { platform: "ko-fi", url: "https://ko-fi.com/ada" },
+    { platform: "patreon", url: "https://evil.example/patreon" },
+  ],
   openToProject: true,
   publishedAt: "2026-01-04T00:00:00.000Z",
   maintains: [{ slug: "kettleworks", tagline: "A job queue" }],
@@ -298,6 +304,16 @@ describe("authored links are validated where they are written", () => {
       ok: true,
       url: "https://ada.example/x",
     });
+  });
+});
+
+describe("TP1 — tip links name only the platform their address is on", () => {
+  it("re-reads every stored link, so a row can never borrow a platform's name", async () => {
+    const { body } = await read("/internal/public/openproduct/people/ada");
+    expect(body.data!.contributor.tipLinks).toEqual([
+      { platform: "ko-fi", url: "https://ko-fi.com/ada" },
+      { platform: "other", url: "https://evil.example/patreon" },
+    ]);
   });
 });
 

@@ -119,6 +119,11 @@ const PROFILE_COPY: Record<string, Omit<DisclosureLine, "key">> = {
     label: "Your links",
     note: "The links you add in Edit details, each with the label you gave it, shown in your product's main card",
   },
+  // TP1 — where people can support the product, in the header card.
+  tipLinks: {
+    label: "Your tip links",
+    note: "The tip links you add in Edit details (Patreon, Open Collective and the like), each named for its platform, shown in your product's main card",
+  },
   milestones: {
     label: "Your milestones",
     note: "Each one's code, title and summary, in your order, and the date it shipped",

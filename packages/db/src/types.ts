@@ -21,6 +21,13 @@ export type ProductPostReactionName = "useful" | "would_use" | "impressive" | "c
 /** A profile as this schema stores it. Ids are UUIDs; actors are opaque text. */
 /** One curated snapshot entry (OH4). Name and kind, nothing else — an
  *  architecture map is exactly what the projection must not become. */
+/** One tip link (TP1, migration 2330): a platform read from the address, and
+ *  the address. Core validated it; reads re-check it with `tipLinksOf`. */
+export interface TipLinkRecord {
+  platform: string;
+  url: string;
+}
+
 /** One link the crew wrote for a product (LR-8, migration 2300). */
 export interface ProfileLink {
   label: string;
@@ -71,6 +78,9 @@ export interface ProfileRecord {
   /** LR-8 — the crew's own links (migration 2300), in their order. Optional,
    *  like the stage's later columns: a record built before 2300 has none. */
   links?: ProfileLink[] | undefined;
+  /** TP1 — where people can support the product (migration 2330). Optional,
+   *  like `links`: a record built before 2330 has none. */
+  tipLinks?: TipLinkRecord[] | undefined;
   /**
    * SC-2 — what each step wrote (migration 2285). Optional, because a row
    * read against a database that has not applied 2285 has none of them: no
@@ -623,6 +633,8 @@ export interface UpdateProfileInput {
   tryUrl?: string | null | undefined;
   /** LR-8 — the crew's own links, replaced whole. Omitted leaves unchanged. */
   links?: ProfileLink[] | undefined;
+  /** TP1 — tip links, replaced whole. Omitted leaves unchanged. */
+  tipLinks?: TipLinkRecord[] | undefined;
   updatedBy: string;
 }
 
@@ -700,6 +712,8 @@ export interface ContributorRecord {
   openToProject: boolean;
   githubUrl: string | null;
   siteUrl: string | null;
+  /** TP1 — where people can support them (migration 2330). */
+  tipLinks: TipLinkRecord[];
   /** When the PUBLIC page began, not when the account was created. */
   publishedAt: string | null;
   createdAt: string;
@@ -714,6 +728,8 @@ export interface UpsertContributorInput {
    *  because clearing a link is a thing people do. */
   githubUrl?: string | null;
   siteUrl?: string | null;
+  /** TP1 — replaced whole; omitted leaves them, `[]` clears them. */
+  tipLinks?: TipLinkRecord[];
   openToProject?: boolean;
 }
 
@@ -730,6 +746,8 @@ export interface PublicContributorRecord {
   bio: string | null;
   githubUrl: string | null;
   siteUrl: string | null;
+  /** TP1 — where people can support them. */
+  tipLinks: TipLinkRecord[];
   openToProject: boolean;
   publishedAt: string;
   maintains: Array<{ slug: string; tagline: string | null }>;

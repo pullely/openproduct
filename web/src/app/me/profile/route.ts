@@ -16,6 +16,8 @@
 // person sees exactly the one thing that was not accepted.
 import { NextResponse, type NextRequest } from "next/server";
 
+import { tipLinksFromText } from "@openproduct/contracts";
+
 import { SESSION_COOKIE, decodeSession } from "../../auth/auth";
 import { claimHandle, setProfileVisibility, updateMe, type MeWriteResult } from "../me-api";
 import { SETTINGS_PATH, planProfileSave, redirectFor } from "./plan";
@@ -30,6 +32,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     bio: text(form?.get("bio")),
     githubUrl: text(form?.get("githubUrl")),
     siteUrl: text(form?.get("siteUrl")),
+    ...tipLinksField(form?.get("tipLinks")),
     openToProject: checked(form?.get("openToProject")),
     handle: text(form?.get("handle")),
     profilePublic: checked(form?.get("profilePublic")),
@@ -62,6 +65,11 @@ function text(value: FormDataEntryValue | null | undefined): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed.length === 0 ? null : trimmed;
+}
+
+/** TP1 — the tip-links box, one address per line; absent leaves them alone. */
+function tipLinksField(value: FormDataEntryValue | null | undefined): { tipLinks?: string[] } {
+  return typeof value === "string" ? { tipLinks: tipLinksFromText(value) } : {};
 }
 
 /** A checkbox posts `on` when ticked and nothing at all when not. */

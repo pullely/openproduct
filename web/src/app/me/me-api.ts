@@ -137,6 +137,8 @@ export function updateMe(
     bio: string | null;
     githubUrl?: string | null;
     siteUrl?: string | null;
+    /** TP1 — tip link addresses, replaced whole; core reads each platform. */
+    tipLinks?: string[];
     openToProject?: boolean;
   },
   fetchImpl?: MeFetch,

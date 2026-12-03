@@ -491,7 +491,14 @@ function harness(overrides: Partial<ProfileRecord> = {}) {
     async updateProfile(
       _o: string,
       _p: string,
-      input: { tryUrl?: string | null; tagline?: string | null; slug?: string; repoUrl?: string | null; links?: Array<{ label: string; url: string }> },
+      input: {
+        tryUrl?: string | null;
+        tagline?: string | null;
+        slug?: string;
+        repoUrl?: string | null;
+        links?: Array<{ label: string; url: string }>;
+        tipLinks?: Array<{ platform: string; url: string }>;
+      },
     ) {
       store.calls.push(
         `updateProfile:${JSON.stringify({ tryUrl: input.tryUrl, tagline: input.tagline, slug: input.slug, repoUrl: input.repoUrl })}`,
@@ -500,6 +507,7 @@ function harness(overrides: Partial<ProfileRecord> = {}) {
         ...store.profile,
         ...(input.repoUrl !== undefined ? { repoUrl: input.repoUrl } : {}),
         ...(input.links !== undefined ? { links: input.links } : {}),
+        ...(input.tipLinks !== undefined ? { tipLinks: input.tipLinks } : {}),
         ...(input.tryUrl !== undefined ? { tryUrl: input.tryUrl } : {}),
         ...(input.tagline !== undefined ? { tagline: input.tagline } : {}),
         ...(input.slug !== undefined ? { slug: input.slug } : {}),
@@ -1469,6 +1477,45 @@ describe("the profile PATCH takes the crew's own links", () => {
     const res = await call(h, "PATCH", BASE, ADA, { links: value });
     expect(res.status).toBe(422);
     expect(Object.keys(res.fields)).toEqual(["links"]);
+    expect(h.store.calls.some((c) => c.startsWith("updateProfile:"))).toBe(false);
+  });
+});
+
+// TP1 — where people can support the product.
+describe("the profile PATCH takes the product's tip links", () => {
+  it("stores each address with the platform read from it, and the maintainer shape carries them", async () => {
+    const h = harness();
+    const res = await call(h, "PATCH", BASE, ADA, {
+      tipLinks: ["https://opencollective.com/acme", "https://github.com/sponsors/ada"],
+    });
+    expect(res.status).toBe(200);
+    expect((res.data.profile as { tipLinks: unknown }).tipLinks).toEqual([
+      { platform: "opencollective", url: "https://opencollective.com/acme" },
+      { platform: "github-sponsors", url: "https://github.com/sponsors/ada" },
+    ]);
+  });
+
+  it("clears them with an empty list, and leaves them alone when the body does not name them", async () => {
+    const h = harness();
+    await call(h, "PATCH", BASE, ADA, { tipLinks: ["https://ko-fi.com/acme"] });
+    const kept = await call(h, "PATCH", BASE, ADA, { tagline: "A better line" });
+    expect((kept.data.profile as { tipLinks: unknown[] }).tipLinks).toHaveLength(1);
+    const cleared = await call(h, "PATCH", BASE, ADA, { tipLinks: [] });
+    expect((cleared.data.profile as { tipLinks: unknown[] }).tipLinks).toEqual([]);
+  });
+
+  it.each([
+    "https://ko-fi.com/acme",
+    ["http://ko-fi.com/acme"],
+    ["javascript:alert(1)"],
+    ["https://ko-fi.com/a", "https://ko-fi.com/b"],
+    ["https://a.example/x", "https://b.example/y"],
+    ["https://patreon.com/"],
+  ])("refuses %j, and writes nothing", async (value) => {
+    const h = harness();
+    const res = await call(h, "PATCH", BASE, ADA, { tipLinks: value });
+    expect(res.status).toBe(422);
+    expect(Object.keys(res.fields)).toEqual(["tipLinks"]);
     expect(h.store.calls.some((c) => c.startsWith("updateProfile:"))).toBe(false);
   });
 });

@@ -8,6 +8,8 @@ export interface ProfileFormInput {
   bio: string | null;
   githubUrl: string | null;
   siteUrl: string | null;
+  /** TP1 — one address per entry; `undefined` when the form had no box. */
+  tipLinks?: string[];
   openToProject: boolean;
   handle: string | null;
   profilePublic: boolean;
@@ -22,6 +24,7 @@ export interface ProfileSavePlan {
     bio: string | null;
     githubUrl: string | null;
     siteUrl: string | null;
+    tipLinks?: string[];
     openToProject: boolean;
   };
   /** `undefined` = unchanged; a string claims; null releases. */
@@ -61,6 +64,9 @@ export function planProfileSave(input: ProfileFormInput): ProfileSavePlan {
       // leaves alone) — the form always shows both, so both are always sent.
       githubUrl: input.githubUrl,
       siteUrl: input.siteUrl,
+      // TP1 — a sent, empty box is `[]`, which clears them; no box at all
+      // leaves them as they are.
+      ...(input.tipLinks !== undefined ? { tipLinks: input.tipLinks } : {}),
       openToProject: input.openToProject,
     },
     handle,
