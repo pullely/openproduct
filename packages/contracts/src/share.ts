@@ -67,11 +67,15 @@ export interface ShareIntent {
 /**
  * The intents, as ordinary links.
  *
- * THREE, AND THE LIST IS SHORT ON PURPOSE. Every extra row is another logo
- * this page has to carry and another reader wondering why theirs is missing.
- * These are the three places a product launch is actually posted; anywhere
- * else is served by the address itself, which is why `Copy` is not an
- * afterthought here but the first control.
+ * WHERE PEOPLE ACTUALLY POST (owner request 2026-12-03: "LinkedIn or other
+ * social apps"). LinkedIn first, because that is where a maker's update is
+ * most often shared; then the other networks and the two messengers people
+ * forward links in; then email. Anywhere else is served by the address
+ * itself and by the browser's own share sheet, which is why `Copy` stays the
+ * first control.
+ *
+ * EVERY ONE IS A NAVIGATION, never a script: an `<a href>` that leaves this
+ * site only when a person clicks it (RE3's zero third-party requests).
  *
  * NO MASTODON INTENT, and it is the one omission worth explaining: there is no
  * such thing as *the* Mastodon, so an intent needs the reader's own instance —
@@ -83,20 +87,47 @@ export interface ShareIntent {
 export function shareIntents(url: string, text: string): readonly ShareIntent[] {
   const u = encodeURIComponent(url);
   const t = encodeURIComponent(text);
+  const both = encodeURIComponent(`${text} ${url}`);
   return [
-    { id: "x", label: "X", href: `https://x.com/intent/post?text=${t}&url=${u}` },
-    { id: "bluesky", label: "Bluesky", href: `https://bsky.app/intent/compose?text=${encodeURIComponent(`${text} ${url}`)}` },
     {
       id: "linkedin",
       label: "LinkedIn",
       href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
     },
+    { id: "x", label: "X", href: `https://x.com/intent/post?text=${t}&url=${u}` },
+    { id: "facebook", label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+    { id: "whatsapp", label: "WhatsApp", href: `https://wa.me/?text=${both}` },
+    { id: "bluesky", label: "Bluesky", href: `https://bsky.app/intent/compose?text=${both}` },
+    { id: "threads", label: "Threads", href: `https://www.threads.net/intent/post?text=${both}` },
+    { id: "reddit", label: "Reddit", href: `https://www.reddit.com/submit?url=${u}&title=${t}` },
+    { id: "telegram", label: "Telegram", href: `https://t.me/share/url?url=${u}&text=${t}` },
+    { id: "email", label: "Email", href: `mailto:?subject=${t}&body=${both}` },
   ];
 }
 
 /** The origins an intent may point at — exported so a test can assert the
- *  list rather than the absence of everything else. */
-export const SHARE_INTENT_ORIGINS = ["https://x.com", "https://bsky.app", "https://www.linkedin.com"] as const;
+ *  list rather than the absence of everything else. `mailto:` is the reader's
+ *  own mail app, not a site. */
+export const SHARE_INTENT_ORIGINS = [
+  "https://www.linkedin.com",
+  "https://x.com",
+  "https://www.facebook.com",
+  "https://wa.me",
+  "https://bsky.app",
+  "https://www.threads.net",
+  "https://www.reddit.com",
+  "https://t.me",
+  "mailto:",
+] as const;
+
+/**
+ * What a shared product post says: its headline, and the product it is
+ * about. The words are the crew's own; nothing of ours is added.
+ */
+export function postShareText(headline: string, productName: string): string {
+  const line = headline.trim();
+  return line.length > 0 ? `${line} — ${productName}` : productName;
+}
 
 /** What the control says it does, in the one place both the button and its
  *  accessible name read it from. */

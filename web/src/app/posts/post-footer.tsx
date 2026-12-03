@@ -1,10 +1,15 @@
 import type { PublicProductPost } from "@openproduct/contracts";
 
-import { productPostPagePath } from "@openproduct/contracts";
+import { postShareText, productPostPagePath } from "@openproduct/contracts";
+
+import { siteOrigin } from "@/lib/platform";
+
+import { ShareControl } from "../[slug]/share-control";
 
 import { FOCUS } from "../ui/design";
 import { AppLink } from "../ui/link";
 
+import { postHeadline } from "./blocks";
 import { ReactionPicker, ReactionSummary } from "./reaction-control";
 import { commentCountLine, safeCounts } from "./reactions";
 
@@ -23,9 +28,25 @@ import { commentCountLine, safeCounts } from "./reactions";
  * COUNTS ARE SHOWN ONLY ABOVE ZERO. With no reactions and no comments the
  * summary row is empty and takes no room.
  */
-export function PostFooter({ post, returnTo }: { post: PublicProductPost; returnTo: string }) {
+export function PostFooter({
+  post,
+  returnTo,
+  share = true,
+}: {
+  post: PublicProductPost;
+  returnTo: string;
+  /** Draw Share. Off for the composer's preview: a draft has no address yet. */
+  share?: boolean;
+}) {
   const page = productPostPagePath(post.product.slug, post.id);
   const comments = commentCountLine(post.commentCount);
+  // Share (owner request 2026-12-03): the post's own address, to LinkedIn and
+  // the rest. Only where the deployment knows its public origin, the same
+  // gate canonical links sit behind: a share of a preview host's address is
+  // a link that dies with the preview.
+  const origin = siteOrigin();
+  const url = share && origin ? `${origin}${page}` : null;
+  const text = postShareText(postHeadline(post), post.product.name);
   return (
     // ONE ROW OF ICONS (LR3, openproduct-left-rail design §5.2): the reaction
     // picker and the comment link as icons with no fill until hovered, and
@@ -45,6 +66,7 @@ export function PostFooter({ post, returnTo }: { post: PublicProductPost; return
         </svg>
         {post.commentCount > 0 ? <span aria-hidden="true">{post.commentCount}</span> : null}
       </AppLink>
+      {url ? <ShareControl url={url} text={text} align="left" /> : null}
       <div data-post-summary className="ml-auto flex items-center pr-1.5 text-[13px] text-muted-foreground empty:hidden">
         <ReactionSummary postId={post.id} reactions={safeCounts(post.reactions)} />
       </div>

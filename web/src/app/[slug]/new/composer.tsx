@@ -797,7 +797,7 @@ export function Composer(props: ComposerProps) {
                   // Under the page's `h1` ("New post"): no level is skipped.
                   headingLevel={2}
                   // The reader's own two rows, inert like the rest of the preview.
-                  footer={<PostFooter post={previewPost(kind, draft.values, draft.placed, product, props.now)} returnTo={here} />}
+                  footer={<PostFooter post={previewPost(kind, draft.values, draft.placed, product, props.now)} returnTo={here} share={false} />}
                 />
               </div>
             </section>
