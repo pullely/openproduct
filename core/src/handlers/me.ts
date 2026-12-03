@@ -627,7 +627,7 @@ export async function handleGetOverlay(
  * silence `parseOverlayIds` gives a malformed slug, and for the same reason:
  * the keys come from whatever the page rendered.
  */
-async function resolveFollowKeys(
+export async function resolveFollowKeys(
   deps: MeHandlerDeps,
   subjectId: string,
   targets: readonly FollowTarget[],
@@ -645,15 +645,20 @@ async function resolveFollowKeys(
     if (key) subjectToKey.set(subject, key);
   }
 
+  // A topic and a listing (PP1) are stored as the value the page sent — a
+  // topic id, a product slug — so they are asked about as they are; only a
+  // person needs the handle → subject translation above. Leaving `listing`
+  // out here is what made every product Follow forget itself on the next
+  // page: the row was written, and this read never asked about it.
   const asked = [
     ...targets
-      .filter((t) => t.kind === "topic")
-      .map((t) => ({ kind: "topic" as const, target: t.value })),
+      .filter((t) => t.kind === "topic" || t.kind === "listing")
+      .map((t) => ({ kind: t.kind, target: t.value })),
     ...[...subjectToKey.keys()].map((subject) => ({ kind: "person" as const, target: subject })),
   ];
   const rows = await deps.repo.listFollowed(subjectId, asked);
   return rows.map((row) =>
-    row.kind === "topic" ? `topic:${row.target}` : (subjectToKey.get(row.target) ?? ""),
+    row.kind === "person" ? (subjectToKey.get(row.target) ?? "") : `${row.kind}:${row.target}`,
   ).filter((key) => key.length > 0);
 }
 

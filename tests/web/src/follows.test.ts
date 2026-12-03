@@ -187,4 +187,13 @@ describe("the write route", () => {
     // `routes.test.ts` pins that it is the only one.
     expect(markupOf("me/follow/route.ts")).toContain('actAnswer(request, "signin"');
   });
+
+  it("answers a write core did not make as a FAILURE, so the button undoes itself", () => {
+    // The enhanced control flips to `Following` first and reverts only on a
+    // non-2xx. An `ok` for a write that never happened left it lying until
+    // the next page, which then read `Follow` again.
+    expect(markupOf("me/follow/route.ts")).toContain(
+      'if (result.kind !== "ok") return actAnswer(request, "failed"',
+    );
+  });
 });

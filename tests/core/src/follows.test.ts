@@ -13,6 +13,7 @@ import type { OpenproductRepository } from "@openproduct/db";
 import { route } from "@openproduct-worker/router";
 import type { Env } from "@openproduct-worker/env";
 import type { FollowsHandlerDeps } from "@openproduct-worker/handlers/follows";
+import { resolveFollowKeys, type MeHandlerDeps } from "@openproduct-worker/handlers/me";
 
 const BASE = "https://openproduct.internal/internal/openproduct/me/follows";
 const ME = "usr_0000000000000000000000000000ada0";
@@ -226,5 +227,41 @@ describe("PP1 — a listing is a target", () => {
     await route(req("/listing/acme-thing"), env(), h.deps as never);
     const res = await route(req("/listing/acme-thing", "DELETE"), env(), h.deps as never);
     expect(await body(res)).toEqual({ kind: "listing", value: "acme-thing", following: false, followers: 0 });
+  });
+});
+
+describe("the overlay remembers every kind it was asked about", () => {
+  // A product Follow wrote its row and then read "Follow" again on the next
+  // page: the overlay asked the table about topics and people only, so a
+  // listing follow was never in the answer.
+  function overlayDeps(h: Harness): MeHandlerDeps {
+    const repo = {
+      ...(h.deps.repo as object),
+      async getSubjectsForHandles(asked: readonly string[]) {
+        return new Map(asked.filter((x) => x === "bob").map((x) => [x, BOB] as const));
+      },
+    };
+    return { repo } as unknown as MeHandlerDeps;
+  }
+
+  it("answers a followed product, topic and person in the keys the page sent", async () => {
+    const h = harness();
+    await route(req("/listing/acme-thing"), env(), h.deps as never);
+    await route(req(`/topic/${DEV}`), env(), h.deps as never);
+    await route(req("/person/bob"), env(), h.deps as never);
+    const keys = await resolveFollowKeys(overlayDeps(h), ME, [
+      { kind: "listing", value: "acme-thing" },
+      { kind: "listing", value: "not-followed" },
+      { kind: "topic", value: DEV },
+      { kind: "person", value: "bob" },
+    ]);
+    expect([...keys].sort()).toEqual(["listing:acme-thing", "person:bob", `topic:${DEV}`]);
+  });
+
+  it("forgets a product once it is unfollowed", async () => {
+    const h = harness();
+    await route(req("/listing/acme-thing"), env(), h.deps as never);
+    await route(req("/listing/acme-thing", "DELETE"), env(), h.deps as never);
+    expect(await resolveFollowKeys(overlayDeps(h), ME, [{ kind: "listing", value: "acme-thing" }])).toEqual([]);
   });
 });
