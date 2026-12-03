@@ -83,6 +83,8 @@ export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
   THREAD_POSTS_RE: { POST: tool("reply") },
   THREAD_COMMENT_PATH: { POST: tool("comment") },
   POST_VOTE_RE: { PUT: tool("vote"), DELETE: tool("vote") },
+  // 2026-12-01 — a person's own comment, read back, rewritten, taken down.
+  ME_POST_RE: { GET: tool("edit_my_comment"), PUT: tool("edit_my_comment"), DELETE: tool("delete_my_comment") },
   REPORTS_PATH: { POST: tool("report") },
   ME_PATH: { GET: tool("whoami"), PUT: tool("update_my_profile"), DELETE: excluded("account") },
   ME_EXPORT_PATH: { GET: excluded("account") },

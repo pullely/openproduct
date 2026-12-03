@@ -122,6 +122,8 @@ describe("a malformed answer degrades, it does not leak", () => {
       reactions: {},
       crew: [],
       requestedOpenings: [],
+      // 2026-12-01 — nor `myPosts`: nothing reads as mine.
+      myPosts: [],
     });
     // Not about an attacker — this is our own origin. It is that a shape
     // change downstream must degrade to an anonymous-looking page (always
@@ -316,6 +318,7 @@ function emptyOverlay() {
     reactions: {} as Record<string, string>,
     crew: [] as Array<{ slug: string; org: string; profile: string }>,
     requestedOpenings: [] as string[],
+    myPosts: [] as string[],
   };
 }
 

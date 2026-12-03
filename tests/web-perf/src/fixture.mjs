@@ -2098,6 +2098,9 @@ function overlayExtras(search, token) {
     // SC-3 — Ada is the crew's Lead: the Edit crew lane is hers.
     crew: onCrew && asked("ids").includes(CREW_SLUG) ? [{ slug: CREW_SLUG, org: CREW_ORG, profile: CREW_PROFILE, role: "lead" }] : [],
     requestedOpenings: asked("openings").filter((id) => id === SAMPLE_REQUESTED_OPENING),
+    // 2026-12-01 — which asked-about comments are the walker's own: none of
+    // the sample comments are, so no Edit or Delete draws.
+    myPosts: [],
   };
 }
 

@@ -148,6 +148,10 @@ export function parseOverlay(body: unknown): MeOverlay | null {
     requestedOpenings: Array.isArray(o.requestedOpenings)
       ? o.requestedOpenings.filter((id): id is string => typeof id === "string")
       : [],
+    // 2026-12-01 — the comments on this page that are mine. Read member by
+    // member like the three above, so an older body without it is still an
+    // overlay (nothing reads as mine).
+    myPosts: Array.isArray(o.myPosts) ? o.myPosts.filter((id): id is string => typeof id === "string") : [],
   };
 }
 

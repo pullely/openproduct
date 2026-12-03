@@ -13,6 +13,7 @@ import { conversationKey } from "../ui/live-posts";
 import { initialsOf } from "../feed/tile";
 import { PersonName } from "../ui/bits";
 import { CommentVote } from "../ui/comment-vote";
+import { OwnComment } from "../ui/own-comment";
 import { PostBody } from "../ui/post-body";
 import { ReportControl } from "../ui/report-control";
 
@@ -182,6 +183,8 @@ function Comment({ post, home }: { post: PublicPost; home: string }) {
         {post.state === "removed" ? null : (
           <div className="mt-1.5 flex items-center gap-3.5">
             <CommentVote postId={post.id} votes={post.votes} returnTo={home} />
+            {/* 2026-12-01 — Edit and Delete, on your own comment only. */}
+            <OwnComment postId={post.id} />
           </div>
         )}
       </div>

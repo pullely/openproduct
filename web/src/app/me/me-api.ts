@@ -424,6 +424,34 @@ export function setCommentVote(
   );
 }
 
+/** 2026-12-01 — one of my own comments, as typed, for its edit box. */
+export function fetchOwnPost(
+  token: string,
+  postId: string,
+  fetchImpl?: MeFetch,
+): Promise<MeResult<{ post: { id: string; body: string } }>> {
+  return meRequest(token, `/v1/openproduct/me/posts/${encodeURIComponent(postId)}`, { method: "GET" }, fetchImpl);
+}
+
+/** 2026-12-01 — rewrite one of my own comments; the page says "edited". */
+export function editOwnPost(
+  token: string,
+  postId: string,
+  body: string,
+  fetchImpl?: MeFetch,
+): Promise<MeWriteResult<{ edited: boolean }>> {
+  return meWrite(token, `/v1/openproduct/me/posts/${encodeURIComponent(postId)}`, { method: "PUT", body: { body } }, fetchImpl);
+}
+
+/** 2026-12-01 — take one of my own comments down. */
+export function deleteOwnPost(
+  token: string,
+  postId: string,
+  fetchImpl?: MeFetch,
+): Promise<MeResult<{ removed: boolean }>> {
+  return meRequest(token, `/v1/openproduct/me/posts/${encodeURIComponent(postId)}`, { method: "DELETE" }, fetchImpl);
+}
+
 export function createComment(
   token: string,
   input: { slug: string; body: string; tag?: string | null },

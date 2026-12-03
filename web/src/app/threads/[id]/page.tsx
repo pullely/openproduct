@@ -19,6 +19,7 @@ import {
 
 import { PersonName } from "../../ui/bits";
 import { CommentVote } from "../../ui/comment-vote";
+import { OwnComment } from "../../ui/own-comment";
 import { BTN_PRIMARY, CRUMBS, EYEBROW, FOCUS, LINK_QUIET, PAGE_TITLE, PANEL, TEXTAREA } from "../../ui/design";
 import { MaintainerBadge } from "../../ui/maintainer-badge";
 
@@ -190,6 +191,8 @@ function Post({
         // reply form.
         <div className="mt-2.5 flex flex-wrap items-start gap-x-4 gap-y-2">
           <CommentVote postId={post.id} votes={post.votes} returnTo={`/threads/${threadId}`} />
+          {/* 2026-12-01 — Edit and Delete, on your own comment only. */}
+          <OwnComment postId={post.id} />
           {/* CV1 — A DISCLOSURE, NOT A CLIENT COMPONENT. `<details>` is the
               estate's own idiom for "more, on request" and costs no bundle:
               this page stays a server component and the form inside is the

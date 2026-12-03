@@ -1207,3 +1207,67 @@ describe("openproduct — open roles across listings (openproduct-launch FL1)", 
     expect(await repo.listOpenRoles(10_000)).toHaveLength(3);
   });
 });
+
+describe("openproduct — a person's own comments (2026-12-01)", () => {
+  const ADA = "usr_0000000000000000000000000000ada0";
+  const BOB = "usr_0000000000000000000000000000bob0";
+  const TH = asUuid("aaaaaaaa-eeee-4eee-8eee-aaaaaaaaaaa2");
+  const P1 = asUuid("bbbbbbbb-eeee-4eee-8eee-bbbbbbbbbbb3");
+  const P2 = asUuid("bbbbbbbb-eeee-4eee-8eee-bbbbbbbbbbb4");
+  const AT = "2026-08-17T12:00:00.000Z";
+  const LATER = "2026-08-17T13:00:00.000Z";
+
+  async function seedComments() {
+    await seedPublished();
+    await repo.createThread({
+      id: TH as never,
+      profileId: PROFILE,
+      tag: "question",
+      title: "Does it import CSV?",
+      authorSubjectId: ADA,
+      at: AT,
+    });
+    await repo.createPost({ id: P1 as never, threadId: TH, authorSubjectId: ADA, body: "Ada's words.", at: AT });
+    await repo.createPost({ id: P2 as never, threadId: TH, authorSubjectId: BOB, body: "Bob's words.", at: LATER });
+  }
+
+  it("says which of the page's comments are yours, and reads yours back as typed", async () => {
+    await seedComments();
+    expect(await repo.listOwnPostIds(ADA, [P1, P2])).toEqual([P1]);
+    expect(await repo.getOwnPost(ADA, P1)).toEqual({ id: P1, body: "Ada's words.", threadId: TH });
+    // Somebody else's comment is not found, never handed over.
+    expect(await repo.getOwnPost(ADA, P2)).toBeNull();
+  });
+
+  it("an edit rewrites your own comment and moves edited_at; somebody else's is untouched", async () => {
+    await seedComments();
+    expect(await repo.editOwnPost(ADA, P1, "Ada's better words.", LATER)).toBe(true);
+    expect(await repo.editOwnPost(ADA, P2, "Not mine.", LATER)).toBe(false);
+    const posts = await repo.listPosts(TH);
+    const ada = posts.find((p) => p.id === P1)!;
+    expect(ada.body).toBe("Ada's better words.");
+    expect(ada.editedAt).not.toBeNull();
+    expect(posts.find((p) => p.id === P2)!.body).toBe("Bob's words.");
+  });
+
+  it("a locked thread takes no edits", async () => {
+    await seedComments();
+    await sql.execute(`UPDATE openproduct.threads SET state = 'locked' WHERE id = $1`, [TH]);
+    expect(await repo.editOwnPost(ADA, P1, "Too late.", LATER)).toBe(false);
+  });
+
+  it("a delete keeps the row as removed, drops the words, and is yours alone", async () => {
+    await seedComments();
+    expect(await repo.withdrawOwnPost(BOB, P1, LATER)).toBe(false);
+    expect(await repo.withdrawOwnPost(ADA, P1, LATER)).toBe(true);
+    const posts = await repo.listPosts(TH);
+    const ada = posts.find((p) => p.id === P1)!;
+    expect(ada.state).toBe("removed");
+    expect(ada.body).toBe("");
+    const stored = await sql.execute<{ body: string }>(`SELECT body FROM openproduct.posts WHERE id = $1`, [P1]);
+    expect(stored.rows[0]!.body).not.toContain("Ada's words");
+    // Gone from "yours", and not editable once removed.
+    expect(await repo.listOwnPostIds(ADA, [P1])).toEqual([]);
+    expect(await repo.editOwnPost(ADA, P1, "Back again.", LATER)).toBe(false);
+  });
+});

@@ -3,6 +3,7 @@ import { nestPosts, type PublicPost } from "@openproduct/contracts";
 import { initialsOf } from "../../feed/tile";
 import { PersonName } from "../../ui/bits";
 import { CommentVote } from "../../ui/comment-vote";
+import { OwnComment } from "../../ui/own-comment";
 import { ConversationLive } from "../../ui/conversation-live";
 import { FOCUS } from "../../ui/design";
 import { ChevronIcon } from "../../ui/icons";
@@ -168,6 +169,8 @@ function Comment({
           <time dateTime={post.createdAt} className="text-muted-foreground">
             {absoluteOf(post.createdAt)}
           </time>
+          {/* 2026-12-01 — Edit and Delete, on your own comment only. */}
+          {post.state === "removed" ? null : <OwnComment postId={post.id} />}
           {replies.length > 0 ? (
             <label className={`ml-auto hidden min-h-[44px] cursor-pointer items-center gap-1 text-[13px] font-semibold text-copy has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring max-sm:flex`}>
               <input type="checkbox" defaultChecked={first} className="sr-only" data-replies-toggle />
@@ -203,6 +206,7 @@ function Comment({
                       <time dateTime={reply.createdAt} className="text-muted-foreground">
                         {absoluteOf(reply.createdAt)}
                       </time>
+                      {reply.state === "removed" ? null : <OwnComment postId={reply.id} />}
                     </div>
                   </div>
                 </li>
