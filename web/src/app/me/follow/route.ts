@@ -46,6 +46,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return actAnswer(request, "signin", { returnTo, ...(pending ? { pending } : {}) });
   }
   // A failure returns them to the page rather than to an error screen: the
-  // control will simply still read "Follow", which is the truth.
+  // control will simply still read "Follow", which is the truth. It must be
+  // ANSWERED as a failure, though: the enhanced button has already flipped to
+  // "Following" and only undoes that on a non-2xx, so an `ok` here left it
+  // claiming a follow that was never written.
+  if (result.kind !== "ok") return actAnswer(request, "failed", { returnTo });
   return actAnswer(request, "ok", { returnTo });
 }
