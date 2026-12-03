@@ -288,6 +288,8 @@ describe("settings holds the settings that existed", () => {
         "githubUrl",
         "handle",
         "siteUrl",
+        // TP1 — tip links, one address per line
+        "tipLinks",
         // …and its two switches, which are the two checkboxes it always had
         "openToProject",
         "profilePublic",

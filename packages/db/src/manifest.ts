@@ -620,5 +620,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: observed repo health — a README at the root, tests in the tree, the head's check runs passing (repo_has_readme, repo_has_tests, repo_builds_passing)",
     },
+    {
+      id: "2330_openproduct_tip_links",
+      context: "openproduct",
+      path: "2330_openproduct_tip_links/up.sql",
+      checksum:
+        "c34efe5e208905e8345abc38a4ec870e902ea53104086dedc6d1081b99ffa4ec",
+      description:
+        "openproduct: contributors.tip_links and profiles.tip_links, JSON arrays of at most eight https tip links (one per known platform, read from the address, and one other) shown on a person's page and a product's (TP1)",
+    },
   ],
 };

@@ -29,6 +29,9 @@ import {
   parseProfileLink,
   thumbnailOf,
   type MediaThumbnail,
+  parseTipLinks,
+  tipLinksOf,
+  type TipLink,
 } from "@openproduct/contracts";
 import type {
   ApplicationRecord,
@@ -133,6 +136,8 @@ function contributorView(
     openToProject: record.openToProject,
     githubUrl: record.githubUrl,
     siteUrl: record.siteUrl,
+    // TP1 — re-checked by today's rules, so the form shows what a page would.
+    tipLinks: tipLinksOf(record.tipLinks),
     publishedAt: record.publishedAt,
     hasStanding: extras.hasStanding,
     createdAt: record.createdAt,
@@ -257,6 +262,16 @@ export async function handleUpsertMe(
     siteUrl = checked.url;
   }
 
+  // TP1 — tip links, replaced whole: omitted leaves them, `[]` clears them.
+  // The contract's parser reads each platform from its address, so a
+  // "Patreon" button can only lead to patreon.com.
+  let tipLinks: TipLink[] | undefined;
+  if (obj.tipLinks !== undefined) {
+    const parsed = parseTipLinks(obj.tipLinks === null ? [] : obj.tipLinks);
+    if ("error" in parsed) return validationError(requestId, { tipLinks: [parsed.error] });
+    tipLinks = parsed.links;
+  }
+
   let openToProject: boolean | undefined;
   if (obj.openToProject !== undefined) {
     if (typeof obj.openToProject !== "boolean") {
@@ -271,6 +286,7 @@ export async function handleUpsertMe(
     ...(bio !== undefined ? { bio } : {}),
     ...(githubUrl !== undefined ? { githubUrl } : {}),
     ...(siteUrl !== undefined ? { siteUrl } : {}),
+    ...(tipLinks !== undefined ? { tipLinks } : {}),
     ...(openToProject !== undefined ? { openToProject } : {}),
   });
   return successResponse(

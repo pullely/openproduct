@@ -161,6 +161,12 @@ export function propsFor(keys: readonly string[], deprecations: readonly ApiDepr
         description:
           "The links the crew wrote for the product, in their order: an array of at most six `{label, url}`. `label` is 1 to 40 characters; `url` is an absolute http(s) address of at most 200. ALWAYS `authored` — nothing here has checked that an address answers. `[]` means the crew gave none. Not an ordering input.",
       };
+    } else if (key === "tipLinks") {
+      out[key] = {
+        $ref: "#/components/schemas/Fact",
+        description:
+          "Where people can support the product, in the crew's order: an array of at most eight `{platform, url}`. `url` is an absolute https address of at most 200; `platform` is read from it — `patreon`, `ko-fi`, `buymeacoffee`, `github-sponsors`, `opencollective`, `liberapay` or `paypal` — and is `other` for any other address, at most one of each. ALWAYS `authored` — nothing here has checked that an address answers, and nothing is paid through this site. `[]` means the crew gave none. Not an ordering input.",
+      };
     } else if (key === "tryUrl") {
       out[key] = {
         $ref: "#/components/schemas/Fact",

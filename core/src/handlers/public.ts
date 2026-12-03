@@ -48,6 +48,7 @@ import {
   pageSize,
   milestoneCountsOf,
   whereItRunsOf,
+  tipLinksOf,
 } from "@openproduct/contracts";
 import type { ProductStage, WhereItRunsSource } from "@openproduct/contracts";
 import type {
@@ -463,6 +464,8 @@ function profileOf(
     tryUrl: profile.tryUrl,
     // LR-8 — the crew's own links, for the header card.
     links: profile.links ?? [],
+    // TP1 — where people can support it, re-checked by today's rules.
+    tipLinks: tipLinksOf(profile.tipLinks ?? []),
     // SC-2 — Where it runs. Who set a row is named THROUGH THE PUBLIC ROSTER
     // (the same rows `maintainers` below lists): a crew member who has not
     // agreed to be shown is "the crew", never a subject id.
@@ -788,6 +791,8 @@ export function contributorProjection(
     bio: record.bio,
     githubUrl: record.githubUrl,
     siteUrl: record.siteUrl,
+    // TP1 — re-checked by today's rules before a stranger sees them.
+    tipLinks: tipLinksOf(record.tipLinks),
     openToProject: record.openToProject,
     publishedAt: record.publishedAt,
     maintains: record.maintains.map((listing) => ({

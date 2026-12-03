@@ -22,6 +22,7 @@ import type { Change } from "./snapshots.js";
 import type { MilestoneCounts, ProductStage, PublicMilestone } from "./product-posts.js";
 import type { WhereItRuns } from "./stage-change.js";
 import type { ProductLink } from "./product-links.js";
+import type { TipLink } from "./tip-links.js";
 
 /** One row of the catalog, as a machine reads it. */
 export interface CatalogCard {
@@ -173,6 +174,9 @@ export interface CatalogProduct extends CatalogCard {
   /** LR-8 — the crew's own links, in their order: a label and an address
    *  each. I8: the product page shows them. */
   links: Fact<ProductLink[]>;
+  /** TP1 — where people can support the product: one per platform and one
+   *  other, the platform read from the address. I8: the product page shows them. */
+  tipLinks: Fact<TipLink[]>;
   /** OPR-3 — the product's milestones in the crew's order: a code, a title,
    *  a summary, and the moment each shipped (null until it has). */
   milestones: Fact<PublicMilestone[]>;
@@ -248,7 +252,7 @@ export interface CatalogFacetGroup {
 // CS0 — bumped with the changelog: `api-changelog.ts` is the record of what
 // changed under which version, and a test holds this literal to its newest
 // release. `1.1.0` is everything the worldclass epic added to `1.0.0`.
-export const CATALOG_API_VERSION = "1.7.0";
+export const CATALOG_API_VERSION = "1.8.0";
 
 /**
  * The keys `/v1/products` and `/v1/products/{slug}` serialize.
@@ -332,6 +336,8 @@ export const CATALOG_PRODUCT_KEYS = [
   "whereItRuns",
   // LR-8 — the crew's own links; I8, the product page shows them.
   "links",
+  // TP1 — where people can support it; I8, the product page shows them.
+  "tipLinks",
 ]
   .slice()
   .sort() as readonly string[];

@@ -124,6 +124,7 @@ import { SECTION_ATTRIBUTE, SECTION_CARD, SECTION_PROSE } from "./sections";
 import { ShareControl } from "./share-control";
 import { liveAction, stageStartOf } from "./where-it-runs";
 import { WhereItRunsStrip, WorkspaceDoor } from "./where-it-runs-strip";
+import { TipLinks } from "../ui/tip-links";
 import {
   PRODUCT_HOME_TAB,
   PRODUCT_TABS_LABEL,
@@ -518,6 +519,13 @@ async function ShippingPage({
 
         {/* ── where it runs (SC-2), inside the header card (LR6) ───── */}
         <WhereItRunsStrip profile={profile} />
+
+        {/* ── TP1: where people can support it, in the header card ─── */}
+        {profile.tipLinks?.length ? (
+          <div className="px-[22px] pb-4 max-sm:px-[14px] max-sm:pb-3">
+            <TipLinks links={profile.tipLinks} label={`Support ${profile.slug}`} />
+          </div>
+        ) : null}
 
         {/* ── the tabs ─────────────────────────────────────────────── */}
         {/* LINKS, NOT BUTTONS: each tab is an address of its own and a

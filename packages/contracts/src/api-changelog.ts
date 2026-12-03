@@ -85,6 +85,13 @@ const added = (shape: ApiShape, milestone: string, key: string, sentence: string
  */
 export const API_CHANGELOG: readonly ApiRelease[] = [
   {
+    version: "1.8.0",
+    date: "2026-12-03",
+    entries: [
+      added("product", "TP1", "tipLinks", "Where people can support the product, in the crew's order: at most eight `{platform, url}`, one per platform (`patreon`, `ko-fi`, `buymeacoffee`, `github-sponsors`, `opencollective`, `liberapay`, `paypal`) and one `other`; the platform is read from the https address, never typed. An empty array when there are none."),
+    ],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-01",
     entries: [
