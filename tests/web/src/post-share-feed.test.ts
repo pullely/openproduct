@@ -12,7 +12,9 @@ const read = (file: string) => readFileSync(resolve(APP_DIR, file), "utf-8");
 describe("a feed card's Share", () => {
   it("is the one share control, with the post's own address and words", () => {
     const footer = read("posts/post-footer.tsx");
-    expect(footer).toContain("<ShareControl url={url} text={text} intents={shareIntents(url, text)}");
+    // The links are built in the browser from the address and the words,
+    // so a page of cards does not carry nine links per card in its HTML.
+    expect(footer).toContain("<ShareControl url={url} text={text} align=\"left\" />");
     expect(footer).toContain("productPostPagePath(post.product.slug, post.id)");
     expect(footer).toContain("postShareText(postHeadline(post), post.product.name)");
   });

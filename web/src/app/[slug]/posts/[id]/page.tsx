@@ -9,7 +9,6 @@ import {
   thumbnailOf,
   type PublicProductPost,
   postShareText,
-  shareIntents,
 } from "@openproduct/contracts";
 
 import { postAnchor, postHeadline } from "../../../posts/blocks";
@@ -225,7 +224,6 @@ export default async function ProductPostPage({ params }: PageProps) {
               <ShareControl
                 url={`${apex}${here}`}
                 text={postShareText(postHeadline(post), post.product.name)}
-                intents={shareIntents(`${apex}${here}`, postShareText(postHeadline(post), post.product.name))}
                 look="row"
                 align="right"
               />

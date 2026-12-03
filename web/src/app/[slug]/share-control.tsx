@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { SHARE_LABEL, type ShareIntent } from "@openproduct/contracts";
+import { SHARE_LABEL, shareIntents, type ShareIntent } from "@openproduct/contracts";
 
 /**
  * The share control (openproduct-worldclass RE3).
@@ -51,7 +51,10 @@ export function ShareControl({
 }: {
   url: string;
   text: string;
-  intents: readonly ShareIntent[];
+  /** The destinations. Left out, they are built here from `url` and `text`
+   *  — what a feed does, so a page of cards does not carry nine links per
+   *  card in its HTML. */
+  intents?: readonly ShareIntent[];
   className?: string;
   /** `icon`: the 36px round button (a header's small acts). `row`: the icon
    *  and the word, filling its cell — a post's React / Comment / Share row. */
@@ -63,6 +66,7 @@ export function ShareControl({
   align?: "header" | "left" | "right";
 }) {
   const [open, setOpen] = React.useState(false);
+  const links = intents ?? shareIntents(url, text);
   const [copied, setCopied] = React.useState(false);
   const box = React.useRef<HTMLDivElement>(null);
 
@@ -174,7 +178,7 @@ export function ShareControl({
             </button>
           </div>
           <ul className="m-0 mt-2.5 flex list-none flex-wrap gap-1.5 p-0">
-            {intents.map((intent) => (
+            {links.map((intent) => (
               <li key={intent.id}>
                 <a
                   href={intent.href}

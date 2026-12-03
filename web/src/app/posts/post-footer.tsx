@@ -1,6 +1,6 @@
 import type { PublicProductPost } from "@openproduct/contracts";
 
-import { postShareText, productPostPagePath, shareIntents } from "@openproduct/contracts";
+import { postShareText, productPostPagePath } from "@openproduct/contracts";
 
 import { siteOrigin } from "@/lib/platform";
 
@@ -66,7 +66,7 @@ export function PostFooter({
         </svg>
         {post.commentCount > 0 ? <span aria-hidden="true">{post.commentCount}</span> : null}
       </AppLink>
-      {url ? <ShareControl url={url} text={text} intents={shareIntents(url, text)} align="left" /> : null}
+      {url ? <ShareControl url={url} text={text} align="left" /> : null}
       <div data-post-summary className="ml-auto flex items-center pr-1.5 text-[13px] text-muted-foreground empty:hidden">
         <ReactionSummary postId={post.id} reactions={safeCounts(post.reactions)} />
       </div>
