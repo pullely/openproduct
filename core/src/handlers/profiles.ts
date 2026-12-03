@@ -41,6 +41,9 @@ import {
   publishDecision,
   type PublishBlocker,
   type PublishDecision,
+  parseTipLinks,
+  tipLinksOf,
+  type TipLink,
 } from "@openproduct/contracts";
 import { canonicalDocBody, docDigest } from "@openproduct/db/content";
 
@@ -253,6 +256,8 @@ function toMaintainerProfile(
     tryUrl: profile.tryUrl,
     // LR-8 — the crew's own links.
     links: profile.links ?? [],
+    // TP1 — the product's tip links, re-checked by today's rules.
+    tipLinks: tipLinksOf(profile.tipLinks ?? []),
     // SC-2 — what each step wrote, so the Change stage popup starts from the
     // crew's own words. Never who moved it: that is the audit log's.
     stageNote: profile.stageNote ?? null,
@@ -716,6 +721,15 @@ export async function handleUpdateProfile(
     else links = parsed.links;
   }
 
+  // TP1 — tip links, replaced whole the same way. The parser reads each
+  // platform from its address; the crew never types one.
+  let tipLinks: TipLink[] | undefined;
+  if (body.tipLinks !== undefined) {
+    const parsed = parseTipLinks(body.tipLinks);
+    if ("error" in parsed) fields.tipLinks = [parsed.error];
+    else tipLinks = parsed.links;
+  }
+
   const stack = parseStack(body.stack, fields);
   const category = parseFacet("category", body.category, fields);
   const hosting = parseFacet("hosting", body.hosting, fields);
@@ -726,6 +740,7 @@ export async function handleUpdateProfile(
     .updateProfile(orgId, profileId, {
       tryUrl,
       links,
+      tipLinks,
       slug,
       tagline,
       pitchBody,

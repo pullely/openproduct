@@ -1776,7 +1776,8 @@ export const ROUTES = [
   { path: `/${SAMPLE_SLUG}/updates`, name: "product · updates", expect: "data-update" },
   { path: `/${SAMPLE_SLUG}/crew`, name: "product · crew", expect: 'id="people-wanted"' },
   { path: `/${SAMPLE_SLUG}/talk`, name: "product · talk", expect: 'id="discussion"' },
-  { path: `/${SAMPLE_IDEA_SLUG}`, name: "product (an idea)", expect: "data-idea-note" },
+  // An idea draws the one layout every stage draws (2026-12-02).
+  { path: `/${SAMPLE_IDEA_SLUG}`, name: "product (an idea)", expect: "data-hero-stage" },
   // QE2 — every public address is walked. These had none of the three lanes
   // over them: HB2's year, PP3's pricing pages, FO1's forum and its two
   // variants, FO2's listing forum. A public route the axe pass does not

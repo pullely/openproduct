@@ -14,6 +14,7 @@ import { publicApexOrigin } from "../../public-api";
 import { StatInline } from "../../ui/bits";
 import { BOARD_PAGE, EMPTY_NOTE, HEAD_META, SIDE_CARD, SIDE_TITLE } from "../../ui/design";
 import { ReportControl } from "../../ui/report-control";
+import { TipLinks } from "../../ui/tip-links";
 import { JsonLd } from "../../ui/json-ld";
 import { CopyLink } from "./copy-link";
 import { MakerView, loadMaker, makerMetadata } from "./maker-view";
@@ -192,6 +193,12 @@ export default async function ContributorProfilePage({ params }: PageProps) {
                     </a>
                   ) : null}
                 </span>
+              ) : null}
+              {/* TP1 — where people can support them, on its own row. */}
+              {profile.tipLinks?.length ? (
+                <div className="basis-full pt-1">
+                  <TipLinks links={profile.tipLinks} label={`Support ${profile.displayName ?? `@${profile.handle}`}`} />
+                </div>
               ) : null}
             </>
           }

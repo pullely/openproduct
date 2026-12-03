@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { TIP_LINKS_HINT, tipLinksToText } from "@openproduct/contracts";
+
 import { consoleOrigin, mcpEndpoint } from "@/lib/platform";
 
 import { readSession } from "../../auth/session-server";
@@ -306,6 +308,22 @@ export default async function SettingsPage(props: {
                 </label>
               </div>
 
+              {/* TP1 — where people can support you. Addresses only: the page
+                  names each platform from its address, so nobody types a
+                  label that could lie about where a button goes. */}
+              <label className="flex flex-col gap-1.5 max-sm:gap-1">
+                <span className={FIELD_LABEL}>Tip links</span>
+                <textarea
+                  name="tipLinks"
+                  rows={3}
+                  maxLength={2000}
+                  defaultValue={tipLinksToText(authored?.tipLinks ?? [])}
+                  placeholder={"https://patreon.com/you\nhttps://ko-fi.com/you"}
+                  className={`box-border w-full rounded-[22px] border-0 px-[18px] py-3 text-nozoom leading-[1.5] text-foreground outline-none placeholder:text-muted-foreground max-sm:rounded-[14px] max-sm:px-3.5 ${FIELD_SKIN}`}
+                />
+                <span className="text-[13px] text-muted-foreground">{TIP_LINKS_HINT}</span>
+              </label>
+
               <div className="flex flex-col">
                 {/* The second line is a STATE, not an explanation of the
                     control: without a listed product the public page cannot
@@ -487,6 +505,8 @@ function fieldLabel(field: string | undefined): string | null {
       return "GitHub";
     case "siteUrl":
       return "Website";
+    case "tipLinks":
+      return "Tip links";
     case "public":
       return "Public page";
     case "openToProject":

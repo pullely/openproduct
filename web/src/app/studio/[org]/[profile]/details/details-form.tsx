@@ -6,7 +6,7 @@
 // `from` names the step to come back to; on the overview it is left out, and
 // the actions route answers with the overview.
 
-import { MAX_INSTALL_LINE, productLinksToText, type MaintainerProfile } from "@openproduct/contracts";
+import { MAX_INSTALL_LINE, TIP_LINKS_HINT, productLinksToText, tipLinksToText, type MaintainerProfile } from "@openproduct/contracts";
 
 import { BTN_PRIMARY, FIELD, LABEL, TEXTAREA } from "../../../../ui/design";
 import { CARD_FORM, CARD_RULE, CancelLink, CardSubhead, FIELD_PAIR, FORM_FOOT } from "../editor";
@@ -19,7 +19,7 @@ export function DetailsForm({
   from,
   cancelHref,
 }: {
-  profile: Pick<MaintainerProfile, "slug" | "repoUrl" | "liveUrl" | "tryUrl" | "links" | "pitch" | "installLine">;
+  profile: Pick<MaintainerProfile, "slug" | "repoUrl" | "liveUrl" | "tryUrl" | "links" | "tipLinks" | "pitch" | "installLine">;
   /** IN2 — `authored ?? observed`: the maintainer's sentence, or the repository's. */
   tagline: string | null;
   action: string;
@@ -124,6 +124,25 @@ export function DetailsForm({
         />
         <p id="links-note" className="m-0 mt-1.5 text-[13px] leading-[1.5] text-muted-foreground">
           One per line, as &quot;Label | https://address&quot;. Up to 6.
+        </p>
+      </div>
+      {/* TP1 — where people can support the product. Addresses only: the page
+          names each platform from its address. */}
+      <div>
+        <label htmlFor="tipLinks" className={LABEL}>
+          Tip links
+        </label>
+        <textarea
+          id="tipLinks"
+          name="tipLinks"
+          rows={3}
+          defaultValue={tipLinksToText(profile.tipLinks ?? [])}
+          placeholder={"https://opencollective.com/your-product\nhttps://github.com/sponsors/you"}
+          aria-describedby="tip-links-note"
+          className={TEXTAREA}
+        />
+        <p id="tip-links-note" className="m-0 mt-1.5 text-[13px] leading-[1.5] text-muted-foreground">
+          {TIP_LINKS_HINT}
         </p>
       </div>
       <div className={CARD_RULE}>

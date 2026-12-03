@@ -70,7 +70,12 @@ const EXEMPT = new Map([
     "/product-00/talk",
     new Map([["AL", "the conversation's author avatar (36px), beside the name link that is the equivalent target"], ...OBSERVED_LABELS]),
   ],
-  ["/product-01", new Map([["AL", "the conversation's author avatar (36px), beside the name link"]])],
+  // An idea draws the one product layout since 2026-12-02, so its side
+  // column has the same observed-frame labels as every listing's.
+  [
+    "/product-01",
+    new Map([...OBSERVED_LABELS, ["AL", "the conversation's author avatar (36px), beside the name link"]]),
+  ],
   ["/product-00/forum", new Map([["AL", "the conversation's author avatar, beside the name link"]])],
   [
     "/people/ada",

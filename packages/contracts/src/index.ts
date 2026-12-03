@@ -4,6 +4,7 @@ import type { Change } from "./snapshots.js";
 import type { MilestoneCounts, ProductStage, PublicMilestone } from "./product-posts.js";
 import type { WhereItRuns } from "./stage-change.js";
 import type { ProductLink } from "./product-links.js";
+import type { TipLink } from "./tip-links.js";
 
 // The public plane's wire contracts (saas-openproduct OD0).
 //
@@ -295,6 +296,12 @@ export interface PublicProfile {
    * has no such key, and the page then draws none.
    */
   links?: ProductLink[];
+  /**
+   * TP1 — where people can support the product, for the header card.
+   * Optional on the wire, like `links`: a document cached before TP1 has no
+   * such key, and the page then draws none.
+   */
+  tipLinks?: TipLink[];
   /** OPR-3 — the product's milestones, in the crew's order. */
   milestones: PublicMilestone[];
   /** OPR-3 — "3 of 4": how many of them have shipped. */
@@ -558,6 +565,9 @@ export const PUBLIC_PROFILE_KEYS = [
   "stage",
   "tagline",
   // OPR-3 — the address of the running product, shown as "Try it".
+  // TP1 — where people can support it. The exact-key-set test forces this
+  // literal edit.
+  "tipLinks",
   "tryUrl",
   // SC-2 — Where it runs: the stage and production rows. This literal edit is
   // the reviewable act the exact-key-set test forces.
@@ -651,6 +661,8 @@ export interface MaintainerProfile {
   tryUrl?: string | null;
   /** LR-8 — the crew's own links. */
   links?: ProductLink[];
+  /** TP1 — the product's tip links. */
+  tipLinks?: TipLink[];
   /** SC-2 — what each step wrote, so the Change stage popup starts from the
    *  crew's own words. */
   stageNote?: string | null;
@@ -690,6 +702,9 @@ export type UpdateProfileRequest = Partial<Omit<CreateProfileRequest, "projectId
   tryUrl?: string | null;
   /** LR-8 — the crew's own links, replaced whole; `[]` clears them. */
   links?: ProductLink[];
+  /** TP1 — tip links as addresses, replaced whole; `[]` clears them. Core
+   *  reads the platform from each address. */
+  tipLinks?: string[];
 };
 
 export interface UpsertRoleOpeningRequest {
@@ -738,6 +753,8 @@ export interface ContributorProfile {
   openToProject: boolean;
   githubUrl: string | null;
   siteUrl: string | null;
+  /** TP1 — where people can support them. */
+  tipLinks: TipLink[];
   /** When the PUBLIC page began. Null while it never has. */
   publishedAt: string | null;
   /**
@@ -1256,6 +1273,8 @@ export * from "./product-post-blocks.js";
 export * from "./stage-change.js";
 // LR-8 — a product's own links: the shape, the bounds and the one parser.
 export * from "./product-links.js";
+// TP1 — tip links on a person and on a product: the platforms, the one parser.
+export * from "./tip-links.js";
 /** SC-3 (openproduct-stages-crew) — crew roles, and the crew's own list. */
 export * from "./crew-roles.js";
 export * from "./orunbase-sync.js";

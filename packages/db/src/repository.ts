@@ -29,7 +29,7 @@ import {
   tombstoneSql,
   type SubjectColumn,
 } from "./subject-registry.js";
-import type { ProfileLink } from "./types.js";
+import type { ProfileLink, TipLinkRecord } from "./types.js";
 import type {
   ActivityEventRecord,
   AgentCredentialRecord,
@@ -301,6 +301,24 @@ function linksOf(value: unknown): ProfileLink[] {
   return out;
 }
 
+/**
+ * Tip links from the stored JSON (2330): whatever is a `{ platform, url }`
+ * pair of strings, in order. Core re-checks them by the contract's rules
+ * before any page sees them.
+ */
+function tipLinksRowOf(value: unknown): TipLinkRecord[] {
+  const parsed = typeof value === "string" ? safeJson(value) : value;
+  if (!Array.isArray(parsed)) return [];
+  const out: TipLinkRecord[] = [];
+  for (const entry of parsed) {
+    if (entry && typeof entry === "object") {
+      const { platform, url } = entry as { platform?: unknown; url?: unknown };
+      if (typeof platform === "string" && typeof url === "string") out.push({ platform, url });
+    }
+  }
+  return out;
+}
+
 function safeJson(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -312,7 +330,7 @@ function safeJson(text: string): unknown {
 /** Every column of a profile, in one place, named once. */
 const PROFILE_COLUMNS = `
   id, org_id, project_id, slug, visibility, tagline,
-  pitch_body, pitch_digest, repo_url, live_url, try_url, links, stage, install_line, stack,
+  pitch_body, pitch_digest, repo_url, live_url, try_url, links, tip_links, stage, install_line, stack,
   stage_note, production_url, production_since, production_version, production_access,
   stage_changed_at, stage_changed_by,
   stack_canonical, category, hosting, pricing,
@@ -348,6 +366,8 @@ type ProfileRow = {
   try_url?: string | null;
   // LR-8 — optional, against a database before 2300: no links.
   links?: unknown;
+  // TP1 — optional, against a database before 2330: no tip links.
+  tip_links?: unknown;
   stage?: string | null;
   // SC-2 — optional for the same reason, against a database before 2285.
   stage_note?: string | null;
@@ -599,6 +619,8 @@ function profileOf(row: ProfileRow): ProfileRecord {
     tryUrl: row.try_url ?? null,
     // LR-8 — the crew's own links, as stored.
     links: linksOf(row.links),
+    // TP1 — tip links, as stored.
+    tipLinks: tipLinksRowOf(row.tip_links),
     // SC-2 — what each step wrote.
     stageNote: row.stage_note ?? null,
     productionUrl: row.production_url ?? null,
@@ -720,6 +742,8 @@ type ContributorRow = {
   open_to_project?: boolean | null;
   github_url?: string | null;
   site_url?: string | null;
+  // TP1 — optional, against a database before 2330.
+  tip_links?: unknown;
   published_at?: string | Date | null;
   created_at: string | Date;
   updated_at: string | Date;
@@ -732,6 +756,7 @@ type PublicContributorRowSql = {
   bio: string | null;
   github_url: string | null;
   site_url: string | null;
+  tip_links?: unknown;
   open_to_project: boolean | null;
   published_at: string | Date | null;
   maintains: unknown;
@@ -1030,6 +1055,7 @@ function contributorOf(row: ContributorRow): ContributorRecord {
     openToProject: row.open_to_project === true,
     githubUrl: row.github_url ?? null,
     siteUrl: row.site_url ?? null,
+    tipLinks: tipLinksRowOf(row.tip_links),
     publishedAt: iso(row.published_at ?? null),
     createdAt: iso(row.created_at)!,
     updatedAt: iso(row.updated_at)!,
@@ -3821,6 +3847,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
            try_url      = CASE WHEN $24::boolean THEN $25 ELSE try_url END,
            -- LR-8 — the crew's own links, replaced whole.
            links        = CASE WHEN $26::boolean THEN $27::text::jsonb ELSE links END,
+           -- TP1 — tip links, replaced whole.
+           tip_links    = CASE WHEN $28::boolean THEN $29::text::jsonb ELSE tip_links END,
            updated_by   = $19,
            updated_at   = now()
          WHERE org_id = $1 AND id = $2
@@ -3853,6 +3881,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           input.tryUrl ?? null,
           input.links !== undefined,
           JSON.stringify(input.links ?? []),
+          input.tipLinks !== undefined,
+          JSON.stringify(input.tipLinks ?? []),
         ],
       );
     },
@@ -4087,7 +4117,7 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
 
     async getContributor(subjectId) {
       const res = await sql.execute<ContributorRow>(
-        `SELECT subject_id, display_name, bio, profile_public, open_to_project, github_url, site_url, published_at, created_at, updated_at
+        `SELECT subject_id, display_name, bio, profile_public, open_to_project, github_url, site_url, tip_links, published_at, created_at, updated_at
            FROM openproduct.contributors WHERE subject_id = $1`,
         [subjectId],
       );
@@ -4102,16 +4132,18 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // somebody delete their profile to remove one would be absurd.
       const res = await sql.execute<ContributorRow>(
         `INSERT INTO openproduct.contributors
-           (subject_id, display_name, bio, github_url, site_url, open_to_project)
-         VALUES ($1, $2, $3, $5, $7, COALESCE($8, FALSE))
+           (subject_id, display_name, bio, github_url, site_url, open_to_project, tip_links)
+         VALUES ($1, $2, $3, $5, $7, COALESCE($8, FALSE), $12::text::jsonb)
          ON CONFLICT (subject_id) DO UPDATE
            SET display_name    = CASE WHEN $9::boolean THEN EXCLUDED.display_name ELSE openproduct.contributors.display_name END,
                bio             = CASE WHEN $10::boolean THEN EXCLUDED.bio ELSE openproduct.contributors.bio END,
                github_url      = CASE WHEN $4::boolean THEN $5 ELSE openproduct.contributors.github_url END,
                site_url        = CASE WHEN $6::boolean THEN $7 ELSE openproduct.contributors.site_url END,
                open_to_project = COALESCE($8, openproduct.contributors.open_to_project),
+               -- TP1 — replaced whole when sent, like the links beside it.
+               tip_links       = CASE WHEN $11::boolean THEN $12::text::jsonb ELSE openproduct.contributors.tip_links END,
                updated_at      = now()
-         RETURNING subject_id, display_name, bio, profile_public, open_to_project, github_url, site_url, published_at, created_at, updated_at`,
+         RETURNING subject_id, display_name, bio, profile_public, open_to_project, github_url, site_url, tip_links, published_at, created_at, updated_at`,
         [
           input.subjectId,
           input.displayName ?? null,
@@ -4126,6 +4158,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           // reverse). null or "" clears.
           input.displayName !== undefined,
           input.bio !== undefined,
+          input.tipLinks !== undefined,
+          JSON.stringify(input.tipLinks ?? []),
         ],
       );
       return contributorOf(res.rows[0]!);
@@ -4142,7 +4176,7 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
                 published_at   = CASE WHEN $2 THEN COALESCE(published_at, $3) ELSE published_at END,
                 updated_at     = now()
           WHERE subject_id = $1
-         RETURNING subject_id, display_name, bio, profile_public, open_to_project, github_url, site_url, published_at, created_at, updated_at`,
+         RETURNING subject_id, display_name, bio, profile_public, open_to_project, github_url, site_url, tip_links, published_at, created_at, updated_at`,
         [subjectId, isPublic, at],
       );
       return res.rows[0] ? contributorOf(res.rows[0]) : null;
@@ -4283,7 +4317,7 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // whoever reads them next.
       const res = await sql.execute<PublicContributorRowSql>(
         `SELECT h.handle,
-                c.display_name, c.bio, c.github_url, c.site_url,
+                c.display_name, c.bio, c.github_url, c.site_url, c.tip_links,
                 c.open_to_project, c.published_at,
                 COALESCE((
                   SELECT jsonb_agg(jsonb_build_object('slug', p.slug, 'tagline', p.tagline)
@@ -4334,6 +4368,7 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         bio: row.bio,
         githubUrl: row.github_url,
         siteUrl: row.site_url,
+        tipLinks: tipLinksRowOf(row.tip_links),
         openToProject: row.open_to_project === true,
         publishedAt: iso(row.published_at)!,
         maintains: maintainsOf(row.maintains),

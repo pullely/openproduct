@@ -14,6 +14,7 @@ import {
   listingStepOf,
   normaliseInstallLine,
   productLinksFromText,
+  tipLinksFromText,
   type AuthoredMediaKind,
   type MaintainerEntry,
 } from "@openproduct/contracts";
@@ -107,6 +108,8 @@ export async function POST(
         // form cannot clear them.
         ...(form?.has("tryUrl") ? { tryUrl: textOrNull(form.get("tryUrl")) } : {}),
         ...(form?.has("links") ? { links: productLinksFromText(text(form.get("links"))) } : {}),
+        // TP1 — tip links, one address per line; core reads each platform.
+        ...(form?.has("tipLinks") ? { tipLinks: tipLinksFromText(text(form.get("tipLinks"))) } : {}),
       });
       if (result.kind === "ok") return back("?notice=saved");
       if (result.kind === "refused" && result.status === 409) return back("?error=slug_taken");

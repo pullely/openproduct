@@ -29,6 +29,9 @@ import {
   parseProfileLink,
   thumbnailOf,
   type MediaThumbnail,
+  parseTipLinks,
+  tipLinksOf,
+  type TipLink,
 } from "@openproduct/contracts";
 import type {
   ApplicationRecord,
@@ -134,6 +137,8 @@ function contributorView(
     openToProject: record.openToProject,
     githubUrl: record.githubUrl,
     siteUrl: record.siteUrl,
+    // TP1 — re-checked by today's rules, so the form shows what a page would.
+    tipLinks: tipLinksOf(record.tipLinks),
     publishedAt: record.publishedAt,
     hasStanding: extras.hasStanding,
     createdAt: record.createdAt,
@@ -258,6 +263,16 @@ export async function handleUpsertMe(
     siteUrl = checked.url;
   }
 
+  // TP1 — tip links, replaced whole: omitted leaves them, `[]` clears them.
+  // The contract's parser reads each platform from its address, so a
+  // "Patreon" button can only lead to patreon.com.
+  let tipLinks: TipLink[] | undefined;
+  if (obj.tipLinks !== undefined) {
+    const parsed = parseTipLinks(obj.tipLinks === null ? [] : obj.tipLinks);
+    if ("error" in parsed) return validationError(requestId, { tipLinks: [parsed.error] });
+    tipLinks = parsed.links;
+  }
+
   let openToProject: boolean | undefined;
   if (obj.openToProject !== undefined) {
     if (typeof obj.openToProject !== "boolean") {
@@ -272,6 +287,7 @@ export async function handleUpsertMe(
     ...(bio !== undefined ? { bio } : {}),
     ...(githubUrl !== undefined ? { githubUrl } : {}),
     ...(siteUrl !== undefined ? { siteUrl } : {}),
+    ...(tipLinks !== undefined ? { tipLinks } : {}),
     ...(openToProject !== undefined ? { openToProject } : {}),
   });
   return successResponse(
@@ -633,7 +649,7 @@ export async function handleGetOverlay(
  * silence `parseOverlayIds` gives a malformed slug, and for the same reason:
  * the keys come from whatever the page rendered.
  */
-async function resolveFollowKeys(
+export async function resolveFollowKeys(
   deps: MeHandlerDeps,
   subjectId: string,
   targets: readonly FollowTarget[],
@@ -651,15 +667,20 @@ async function resolveFollowKeys(
     if (key) subjectToKey.set(subject, key);
   }
 
+  // A topic and a listing (PP1) are stored as the value the page sent — a
+  // topic id, a product slug — so they are asked about as they are; only a
+  // person needs the handle → subject translation above. Leaving `listing`
+  // out here is what made every product Follow forget itself on the next
+  // page: the row was written, and this read never asked about it.
   const asked = [
     ...targets
-      .filter((t) => t.kind === "topic")
-      .map((t) => ({ kind: "topic" as const, target: t.value })),
+      .filter((t) => t.kind === "topic" || t.kind === "listing")
+      .map((t) => ({ kind: t.kind, target: t.value })),
     ...[...subjectToKey.keys()].map((subject) => ({ kind: "person" as const, target: subject })),
   ];
   const rows = await deps.repo.listFollowed(subjectId, asked);
   return rows.map((row) =>
-    row.kind === "topic" ? `topic:${row.target}` : (subjectToKey.get(row.target) ?? ""),
+    row.kind === "person" ? (subjectToKey.get(row.target) ?? "") : `${row.kind}:${row.target}`,
   ).filter((key) => key.length > 0);
 }
 

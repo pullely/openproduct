@@ -21,7 +21,6 @@ import {
   PRODUCT_TABS_LABEL,
   PRODUCT_TAB_LABELS,
   forwardedAddress,
-  pageKindOf,
   productTabLinks,
   productTabPath,
   productUpdatesPagePath,
@@ -46,34 +45,17 @@ const TAB_ROUTES: Record<string, string> = {
   talk: "[slug]/talk/page.tsx",
 };
 
-describe("one address, two pages: the stage decides", () => {
-  it("draws the idea page for an idea and the shipping page for everything else", () => {
-    expect(pageKindOf("idea")).toBe("idea");
-    expect(pageKindOf("shipping")).toBe("shipping");
-    // A document cached before the stage existed carries none: it is the
-    // page that address has always been.
-    for (const absent of [undefined, null, "", "IDEA", 1]) {
-      expect([absent, pageKindOf(absent)]).toEqual([absent, "shipping"]);
-    }
-  });
-
-  it("reads the stage off the public product document, and off nothing about the visitor", () => {
+describe("one address, one layout, at every stage (2026-12-02)", () => {
+  it("draws the same page for every stage, from the public document, and off nothing about the visitor", () => {
     const page = markupOf(PAGE);
     const chooser = page.slice(page.indexOf("export async function ProductPage("), page.indexOf("function shareOf("));
     expect(chooser).toContain("const read = await fetchListing(slug);");
-    expect(chooser).toContain('if (pageKindOf(profile.stage) === "idea") {');
-    expect(chooser).toContain("return <IdeaPage read={read!} profile={profile} />;");
+    expect(chooser).not.toContain("IdeaPage");
     expect(chooser).toContain("return <ShippingPage read={read!} profile={profile} tab={tab} cursor={cursor} />;");
+    // An idea's tab addresses are tabs like anyone's: no redirect to one page.
+    expect(page).not.toContain("redirect(`/${profile.slug}`)");
     // Nothing else is consulted: no session, no cookie, no query.
     expect(chooser).not.toMatch(/cookies|headers|searchParams|session/i);
-  });
-
-  it("gives an idea one page: its tab addresses go to it", () => {
-    const page = markupOf(PAGE);
-    expect(page).toContain("if (tab !== PRODUCT_HOME_TAB || cursor) redirect(`/${profile.slug}`);");
-    const idea = page.slice(page.indexOf("async function IdeaPage("), page.indexOf("type Catalog ="));
-    expect(idea).not.toContain("<nav");
-    expect(idea).not.toContain("productTabLinks");
   });
 
   it("still 404s what is not there and still draws a tombstone for what was removed", () => {

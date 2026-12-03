@@ -341,9 +341,9 @@ describe("XP-5 — a person's name is a link or plain text, never a dead link", 
     // ONCE, as Makers chips — so the count is one now — but the rule is the
     // same: the branch lives in `PersonName`, never in a ternary on the page.
     const page = code("[slug]/product-page.tsx");
-    // OPR-3 — twice now: a person on the crew, and an idea's "by" line. Both
-    // are the one component.
-    expect((page.match(/<PersonName\b/g) ?? []).length).toBe(2);
+    // Once: a person on the crew. (The idea's own page and its "by" line
+    // went with the one layout for every stage, 2026-12-02.)
+    expect((page.match(/<PersonName\b/g) ?? []).length).toBe(1);
     expect(page).not.toMatch(/href=\{`\/@\$\{/);
     // And nowhere near them is a second, hand-rolled branch.
     expect(page).not.toMatch(/maintainer\.handle \?/);
