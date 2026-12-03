@@ -596,7 +596,12 @@ const BUDGETS = {
  *   /product-00/about                                    js   180_605 →  180_796  (measured 180,696)
  *   /product-00/crew                                     js   180_605 →  180_796  (measured 180,696)
  */
-  "/": { js: 168_100, doc: 18_073, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  // 2026-12-03 — SHARE ON EVERY POST (#63): the share control and its nine
+  // links are in every page's bundle now (the feed's cards and the post's
+  // page draw it; the header already did). The links are built in the
+  // browser, so a feed's HTML carries an address and a sentence per card,
+  // not nine links. Measured in CI; each limit is that plus ~100 B.
+  "/": { js: 169_090, doc: 18_370, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // THREE, AND IT HAS BEEN THREE SINCE CB1 — the number here was stale, and
   // it took a lane that failed on one run and passed on the next to notice.
   //
@@ -676,8 +681,9 @@ const BUDGETS = {
   // tab imports: measured in CI at 182,996 B of JS on the tabs (+993),
   // 187,204 on Talk and 188,821 on the post's page. Each new limit is the
   // measurement plus ~100 B of room.
-  [`/${SAMPLE_SLUG}`]: { js: 183_100, doc: 27_310, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
-  [`/${SAMPLE_SLUG}/updates`]: { js: 183_100, doc: 26_673, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  // 2026-12-03 — #63, measured 184,445 B (see the note at `/`).
+  [`/${SAMPLE_SLUG}`]: { js: 184_545, doc: 27_310, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}/updates`]: { js: 184_545, doc: 26_863, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // OPR-3 — THE PRODUCT PAGE'S OTHER THREE TABS, each an address of its own
   // (design §5), budgeted the day they were added (2026-11-15).
   //
@@ -696,7 +702,8 @@ const BUDGETS = {
   // READS: the listing and the directory on every tab; Updates adds the
   // product's posts and Talk the discussion, so About and Crew read twice
   // and Talk three times — concurrently, as the note above says of Updates.
-  [`/${SAMPLE_SLUG}/crew`]: { js: 183_100, doc: 23_830, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  // 2026-12-03 — #63: JS 184,445 B, document 24,033 B.
+  [`/${SAMPLE_SLUG}/crew`]: { js: 184_545, doc: 24_133, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   //
   // OPR-4 — TALK RE-MEASURED, AND ONLY TALK, WITH THE NUMBERS NAMED
   // (2026-11-15). Talk gained its composer (a field, the thread's kind, the
@@ -728,7 +735,8 @@ const BUDGETS = {
   // tab embeds; Talk was the one with no room left: measured in CI at
   // 28,066 B (+41). The limit is that plus ~100 B.
   // 2026-12-03 — #59, measured 187,204 B (see the note at `/{slug}`).
-  [`/${SAMPLE_SLUG}/talk`]: { js: 187_300, doc: 28_170, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  // 2026-12-03 — #63: JS 188,653 B, document 28,355 B.
+  [`/${SAMPLE_SLUG}/talk`]: { js: 188_753, doc: 28_455, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // OPR-3 — A POST'S OWN PAGE (design §5: `/{slug}/posts/{id}`), budgeted the
   // day it was added. 183,214 B across 19 chunks: the full card with its
   // reaction controls, and the live thread under it (the comment field, the
@@ -739,7 +747,8 @@ const BUDGETS = {
   // for: the post, the product's document (the side card), the post's thread
   // and the product's other posts ("More from").
   // 2026-12-03 — #59, measured 188,821 B (see the note at `/{slug}`).
-  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 188_920, doc: 16_454, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
+  // 2026-12-03 — #63: JS 189,752 B, document 16,489 B (Share and the OG tags).
+  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 189_852, doc: 16_589, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
   // OPP1 RE-BASELINED THE JS HERE, AND ONLY HERE, WITH THE NUMBER NAMED.
   //
   // Converting the public surface to `next/link` pulls the App Router's
@@ -840,7 +849,8 @@ const BUDGETS = {
   // rendered from what somebody is typing. A read appearing here would mean
   // this page had started asking the server about a draft — which is the one
   // thing IN0's design is built to prevent.
-  "/submit": { js: 179_907, doc: 9_606, cls: 0.02, lcp: 2000, reads: 0 },
+  // 2026-12-03 — #63, measured 181,178 B (the shared chunk carries Share).
+  "/submit": { js: 181_278, doc: 9_606, cls: 0.02, lcp: 2000, reads: 0 },
 };
 
 /**
