@@ -171,7 +171,20 @@ describe("nothing personal is in the post page's server render (I6)", () => {
     expect(share).toContain("navigator.clipboard.writeText(address)");
     expect(share).toContain("href={path}");
     expect(share).not.toMatch(/https?:\/\//);
-    expect(code(PAGE)).toContain("<PostShare path={here} url={apex ? `${apex}${here}` : null} />");
+    // Where the deployment knows its address, the full share control: the
+    // browser's sheet, the address and plain links to the networks (no
+    // widget, no script). Without one, the copy-only control.
+    const page = code(PAGE);
+    expect(page).toContain("<ShareControl");
+    expect(page).toContain("url={`${apex}${here}`}");
+    expect(page).toContain('look="row"');
+    expect(page).toContain("<PostShare path={here} url={null} />");
+  });
+
+  it("tells a network what to show when the post is shared", () => {
+    const page = code(PAGE);
+    expect(page).toContain('type: "article"');
+    expect(page).toContain("`/og/product/${post.product.slug}`");
   });
 });
 

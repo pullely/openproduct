@@ -4,6 +4,7 @@ import {
   SHARE_INTENT_ORIGINS,
   SHARE_LABEL,
   SHARE_NOTE,
+  postShareText,
   shareIntents,
   shareText,
   shareUrl,
@@ -47,12 +48,21 @@ describe("the intents are links and nothing else", () => {
   const url = "https://openproduct.live/my-product";
   const intents = shareIntents(url, "my-product — A tiny CLI");
 
-  it("names three destinations, and the list is short on purpose", () => {
-    // Every extra row is another logo this page has to carry and another
-    // reader wondering why theirs is missing. Anywhere else is served by the
-    // address itself, which is why `Copy` is the first control rather than an
-    // afterthought.
-    expect(intents.map((i) => i.id)).toEqual(["x", "bluesky", "linkedin"]);
+  it("leads with LinkedIn, then the other networks, the messengers and email", () => {
+    // Owner request 2026-12-03: posts share to LinkedIn and the other apps
+    // people use. Anywhere else is served by the address and the browser's
+    // own sheet, which is why `Copy` stays the first control.
+    expect(intents.map((i) => i.id)).toEqual([
+      "linkedin",
+      "x",
+      "facebook",
+      "whatsapp",
+      "bluesky",
+      "threads",
+      "reddit",
+      "telegram",
+      "email",
+    ]);
   });
 
   it("points only at the origins it declares", () => {
@@ -62,7 +72,7 @@ describe("the intents are links and nothing else", () => {
   });
 
   it("escapes what it puts in a query string", () => {
-    const [x] = shareIntents("https://openproduct.live/a b", "a & b");
+    const x = shareIntents("https://openproduct.live/a b", "a & b").find((i) => i.id === "x");
     expect(x!.href).toContain("%20");
     expect(x!.href).toContain("%26");
     expect(x!.href).not.toMatch(/text=a & b/);
@@ -82,6 +92,13 @@ describe("the intents are links and nothing else", () => {
     // this whole milestone exists to avoid. Copy works, and works everywhere.
     expect(intents.map((i) => i.id)).not.toContain("mastodon");
     expect(SHARE_INTENT_ORIGINS.join(" ")).not.toMatch(/mastodon/i);
+  });
+});
+
+describe("a shared post says the crew's own words", () => {
+  it("is the headline and the product, and the product alone with no headline", () => {
+    expect(postShareText("  Dark mode shipped ", "kettleworks")).toBe("Dark mode shipped — kettleworks");
+    expect(postShareText("", "kettleworks")).toBe("kettleworks");
   });
 });
 

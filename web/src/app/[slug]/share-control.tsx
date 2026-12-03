@@ -46,11 +46,21 @@ export function ShareControl({
   text,
   intents,
   className = "",
+  look = "icon",
+  align = "header",
 }: {
   url: string;
   text: string;
   intents: readonly ShareIntent[];
   className?: string;
+  /** `icon`: the 36px round button (a header's small acts). `row`: the icon
+   *  and the word, filling its cell — a post's React / Comment / Share row. */
+  look?: "icon" | "row";
+  /** Which edge the panel hangs from: `header` (the default) hangs it from
+   *  the right, and from the left on a phone, where the header wraps; `right`
+   *  under a control at the end of a row; `left` under one near its start (a
+   *  feed card's footer). */
+  align?: "header" | "left" | "right";
 }) {
   const [open, setOpen] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
@@ -100,8 +110,13 @@ export function ShareControl({
           }
         }}
         title={SHARE_LABEL}
-        aria-label={SHARE_LABEL}
-        className="tap inline-flex h-[36px] w-[36px] items-center justify-center rounded-full border border-transparent bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        aria-label={look === "icon" ? SHARE_LABEL : undefined}
+        data-share-control
+        className={
+          look === "row"
+            ? "flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full border-0 bg-transparent text-[13px] font-medium text-copy hover:bg-foreground/[0.04] max-sm:min-h-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            : "tap inline-flex h-[36px] w-[36px] items-center justify-center rounded-full border border-transparent bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        }
       >
         <svg
           width="16"
@@ -117,13 +132,14 @@ export function ShareControl({
         >
           <path d="M8 10.5V3M5.5 5.5 8 3l2.5 2.5M3.5 9.5V13h9V9.5" />
         </svg>
+        {look === "row" ? SHARE_LABEL : null}
       </button>
 
       {open ? (
         <div
           role="group"
           aria-label={SHARE_LABEL}
-          className="absolute right-0 top-[calc(100%+6px)] max-sm:left-0 max-sm:right-auto z-50 w-[min(320px,calc(100vw-32px))] rounded-[16px] bg-card p-3 shadow-menu"
+          className={`absolute ${align === "left" ? "left-0" : align === "right" ? "right-0" : "right-0 max-sm:left-0 max-sm:right-auto"} top-[calc(100%+6px)] z-50 w-[min(320px,calc(100vw-32px))] rounded-[16px] bg-card p-3 shadow-menu`}
         >
           <div className="flex items-center gap-2">
             {/* The same reachable-scroll-region treatment as the badge

@@ -8,6 +8,8 @@ import {
   productPostPagePath,
   thumbnailOf,
   type PublicProductPost,
+  postShareText,
+  shareIntents,
 } from "@openproduct/contracts";
 
 import { postAnchor, postHeadline } from "../../../posts/blocks";
@@ -37,6 +39,8 @@ import {
   visibleCommentCount,
 } from "../post-page";
 import { PostShare } from "../post-share";
+import { ShareControl } from "../../share-control";
+import { cardMeta, productCopy } from "../../../ui/og";
 import { PostThread } from "../post-thread";
 
 /**
@@ -87,10 +91,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const path = productPostPagePath(post.product.slug, post.id);
   const title = postPageTitle(post);
   const description = postPageDescription(post);
+  // What LinkedIn, X and the rest show when the post is shared: its own
+  // title and words, and the product's card as the picture. `cardMeta` is
+  // null on a host with no canonical origin, where an image URL would break.
+  const card = cardMeta(apex, `/og/product/${post.product.slug}`, productCopy(post.product.slug, null, null).alt);
   return {
     title,
     description,
     ...(apex ? { alternates: { canonical: `${apex}${path}` } } : {}),
+    openGraph: {
+      title,
+      description,
+      type: "article",
+      ...(apex ? { url: `${apex}${path}` } : {}),
+      ...(card ? { images: card.images } : {}),
+    },
+    ...(card ? { twitter: card.twitter } : {}),
   };
 }
 
@@ -202,7 +218,20 @@ export default async function ProductPostPage({ params }: PageProps) {
               </svg>
               Comment
             </a>
-            <PostShare path={here} url={apex ? `${apex}${here}` : null} />
+            {/* Share: the browser's own sheet, the address and the networks
+                (LinkedIn first). On a host with no canonical address it can
+                only copy, which `PostShare` does from the browser's origin. */}
+            {apex ? (
+              <ShareControl
+                url={`${apex}${here}`}
+                text={postShareText(postHeadline(post), post.product.name)}
+                intents={shareIntents(`${apex}${here}`, postShareText(postHeadline(post), post.product.name))}
+                look="row"
+                align="right"
+              />
+            ) : (
+              <PostShare path={here} url={null} />
+            )}
           </div>
 
           <PostThread
