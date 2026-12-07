@@ -60,3 +60,22 @@ describe("the crew can find where links are edited (LI-2)", () => {
     expect(card).toContain("profile.tipLinks.map((link) => tipLinkLabel(link))");
   });
 });
+
+describe("support in the links row (SU-1)", () => {
+  it("says Support for one tip link and names the platform for several", async () => {
+    const { supportWords } = await import("@openproduct-web/app/[slug]/where-it-runs");
+    expect(supportWords("Patreon", 1)).toBe("Support");
+    expect(supportWords("Ko-fi", 2)).toBe("Support on Ko-fi");
+  });
+
+  it("treats a link and a tip link to the same place as one", async () => {
+    const { sameAddress } = await import("@openproduct-web/app/[slug]/where-it-runs");
+    expect(sameAddress("https://www.patreon.com/c/Atomicflee", "https://WWW.patreon.com/c/Atomicflee/")).toBe(true);
+    expect(sameAddress("https://www.patreon.com/c/a", "https://www.patreon.com/c/b")).toBe(false);
+  });
+
+  it("drops a crew link that a tip link already covers", () => {
+    const strip = read("[slug]/where-it-runs-strip.tsx");
+    expect(strip).toContain("if (tips.some((tip) => sameAddress(tip.url, link.url))) continue;");
+  });
+});
