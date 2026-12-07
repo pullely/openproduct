@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { composePostPagePath, productLinksToText, type ProductLink } from "@openproduct/contracts";
+import { composePostPagePath, productLinksToText, tipLinksToText, type ProductLink, type TipLink } from "@openproduct/contracts";
 
 import { BTN_INK, BTN_SOFT, FOCUS } from "../../ui/design";
 import { PlusIcon } from "../../ui/icons";
@@ -49,6 +49,7 @@ export function ProductPitch({
   tagline,
   tryUrl,
   links,
+  tipLinks,
   start,
   look,
   facets,
@@ -58,6 +59,8 @@ export function ProductPitch({
   tryUrl: string | null;
   /** LR-8 — the crew's own links, as the page read them. */
   links: readonly ProductLink[];
+  /** TP1 — where people can support the product, as the page read them. */
+  tipLinks: readonly TipLink[];
   /** SC-2 — where the product is, for the Stage row and Change stage. */
   start: StageStart;
   look: Look;
@@ -77,7 +80,7 @@ export function ProductPitch({
     // The pitch stays where it is until the form has arrived.
     return (
       <React.Suspense fallback={pitch}>
-        <DetailsForm slug={slug} tagline={shown ?? ""} tryUrl={tryUrl ?? ""} links={productLinksToText(links)} start={start} look={look} facets={facets} />
+        <DetailsForm slug={slug} tagline={shown ?? ""} tryUrl={tryUrl ?? ""} links={productLinksToText(links)} tipLinks={tipLinksToText(tipLinks)} start={start} look={look} facets={facets} />
       </React.Suspense>
     );
   }

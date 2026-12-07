@@ -408,6 +408,8 @@ export interface CrewProfilePatch {
   tryUrl?: string | null;
   /** LR-8 — the crew's own links, as the form's lines read; core judges them. */
   links?: Array<{ label: string; url: string }>;
+  /** TP1 — tip links, one address per line read; core reads each platform. */
+  tipLinks?: string[];
   slug?: string;
   tagline?: string | null;
   pitch?: string | null;

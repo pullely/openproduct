@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import { PRODUCT_LINKS_HINT, facet } from "@openproduct/contracts";
+import { PRODUCT_LINKS_HINT, TIP_LINKS_HINT, facet } from "@openproduct/contracts";
 
 import { BTN_INK, FOCUS } from "../../ui/design";
 import { AppLink } from "../../ui/link";
@@ -29,6 +29,7 @@ export function DetailsForm({
   tagline,
   tryUrl,
   links,
+  tipLinks,
   start,
   look,
   facets,
@@ -38,6 +39,8 @@ export function DetailsForm({
   tryUrl: string;
   /** LR-8 — the crew's own links, one `Label | address` per line. */
   links: string;
+  /** TP1 — tip links, one address per line. */
+  tipLinks: string;
   start: StageStart;
   look: Look;
   /** LR-11 — the listing's category, hosting and pricing, as the page read them. */
@@ -49,6 +52,7 @@ export function DetailsForm({
   const [pitch, setPitch] = React.useState(tagline);
   const [address, setAddress] = React.useState(tryUrl);
   const [linkLines, setLinkLines] = React.useState(links);
+  const [tipLines, setTipLines] = React.useState(tipLinks);
   const [busy, setBusy] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string[]>>({});
   const [failed, setFailed] = React.useState<string | null>(null);
@@ -56,6 +60,7 @@ export function DetailsForm({
   const pitchError = fieldError(errors, "tagline");
   const addressError = fieldError(errors, "tryUrl");
   const linksError = fieldError(errors, "links");
+  const tipLinksError = fieldError(errors, "tipLinks");
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -67,6 +72,7 @@ export function DetailsForm({
         tagline: pitch.trim(),
         tryUrl: address.trim(),
         links: linkLines,
+        tipLinks: tipLines,
         category: picked.category ?? "",
         hosting: picked.hosting ?? "",
         pricing: picked.pricing ?? "",
@@ -144,6 +150,23 @@ export function DetailsForm({
         />
         <span className="text-[13px] text-muted-foreground">{PRODUCT_LINKS_HINT}</span>
         {linksError ? <FieldError>{linksError}</FieldError> : null}
+      </label>
+      {/* TP1 — where people can support the product (Patreon, Ko-fi, …):
+          drawn as heart buttons, not in the links row. The same field the
+          Studio's Edit details has, so a crew need not leave the page. */}
+      <label className="flex flex-col gap-1.5">
+        <span className="text-[13px] font-semibold text-foreground">Tip links</span>
+        <textarea
+          name="tipLinks"
+          rows={2}
+          value={tipLines}
+          onChange={(event) => setTipLines(event.target.value)}
+          aria-invalid={tipLinksError !== null}
+          placeholder="https://www.patreon.com/yourname"
+          className={`box-border w-full resize-y rounded-[14px] border-0 px-3.5 py-2.5 text-nozoom leading-[1.5] text-foreground outline-none ring-1 ring-inset ring-foreground/[0.08] placeholder:text-muted-foreground focus:ring-2 focus:ring-ring ${look === "idea" ? "bg-well" : "bg-card max-sm:bg-well"}`}
+        />
+        <span className="text-[13px] text-muted-foreground">{TIP_LINKS_HINT}</span>
+        {tipLinksError ? <FieldError>{tipLinksError}</FieldError> : null}
       </label>
       {/* LR-11 — the three facets, so the category that puts a listing on
           the products list is set where a crew edits everything else. */}

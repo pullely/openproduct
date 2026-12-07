@@ -230,7 +230,7 @@ describe("the header card is the board's", () => {
     // The pitch is the listing's one line, and the same paragraph for
     // everybody on the server.
     expect(header).toContain(
-      '<ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} start={stageStartOf(profile)} look="shipping" facets={facetsOf(profile)} />',
+      '<ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} tipLinks={profile.tipLinks ?? []} start={stageStartOf(profile)} look="shipping" facets={facetsOf(profile)} />',
     );
     // The band is decoration and the desktop board's alone.
     expect(header).toContain('<div aria-hidden="true" className={COVER_PRODUCT} />');
