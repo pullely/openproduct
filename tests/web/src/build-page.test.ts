@@ -233,7 +233,15 @@ describe("the header card is the board's", () => {
       '<ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} tipLinks={profile.tipLinks ?? []} start={stageStartOf(profile)} look="shipping" facets={facetsOf(profile)} />',
     );
     // The band is decoration and the desktop board's alone.
-    expect(header).toContain('<div aria-hidden="true" className={COVER_PRODUCT} />');
+    expect(header).toContain('<div aria-hidden="true" className={COVER_PRODUCT}>');
+    // CB-1 — the studio's "background" (the hero image) fills the band; lazy,
+    // decorative and from the srcset, so a phone never fetches it.
+    expect(header).toContain("<CoverImage media={profile.media} />");
+    const cover = page.slice(page.indexOf("function CoverImage("));
+    expect(cover).toContain("const hero = heroOf(media ?? []);");
+    expect(cover).toContain('alt=""');
+    expect(cover).toContain('loading="lazy"');
+    expect(cover).toContain("srcSet={image.srcSet}");
     expect(code("ui/design.ts")).toMatch(/export const COVER_PRODUCT =\s*"h-\[140px\][^"]*max-sm:hidden"/);
     // The logo at the board's 92px with the card's colour ringed round it.
     expect(page).toContain("ring-[5px] ring-card");
