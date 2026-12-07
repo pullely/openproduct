@@ -39,7 +39,11 @@ describe("the buttons", () => {
 
   it("are drawn on a person's page and in a product's header card", () => {
     expect(read("people/[handle]/page.tsx")).toContain("<TipLinks links={profile.tipLinks}");
-    expect(read("[slug]/product-page.tsx")).toContain("<TipLinks links={profile.tipLinks}");
+    // SU-1 — on a product, in the header's links row as "♥ Support".
+    const strip = read("[slug]/where-it-runs-strip.tsx");
+    expect(strip).toContain("for (const [index, tip] of tips.entries()) {");
+    expect(strip).toContain('rel={link.glyph === "heart" ? "noopener noreferrer nofollow ugc" : "noreferrer noopener"}');
+    expect(read("[slug]/product-page.tsx")).not.toContain("<TipLinks");
   });
 });
 

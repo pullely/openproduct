@@ -96,6 +96,29 @@ export function shortRepository(url: string): string {
   return parts[1]?.replace(/\.git$/, "") ?? shortHost(url);
 }
 
+/** The same place, whatever the trailing slash or the host's case. */
+export function sameAddress(a: string, b: string): boolean {
+  const norm = (url: string) => {
+    try {
+      const parsed = new URL(url);
+      return `${parsed.protocol}//${parsed.host.toLowerCase()}${parsed.pathname.replace(/\/+$/, "")}${parsed.search}`;
+    } catch {
+      return url.replace(/\/+$/, "");
+    }
+  };
+  return norm(a) === norm(b);
+}
+
+/**
+ * SU-1 (owner, 2026-12-07): a tip link's words in the header row. One tip
+ * link is just "Support" (the heart says what kind of link it is, and the
+ * title says where); several name their platform, so two hearts never read
+ * the same.
+ */
+export function supportWords(platformName: string, count: number): string {
+  return count > 1 ? `Support on ${platformName}` : "Support";
+}
+
 /** `Nov 12, 2026`, in UTC so every visitor reads the same day. */
 export function shortDay(iso: string): string | null {
   const at = Date.parse(iso.length === 10 ? `${iso}T00:00:00Z` : iso);

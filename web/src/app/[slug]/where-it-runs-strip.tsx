@@ -1,4 +1,4 @@
-import type { PublicProfile } from "@openproduct/contracts";
+import { tipLinkLabel, type PublicProfile } from "@openproduct/contracts";
 
 import { BTN_INK, FOCUS } from "../ui/design";
 
@@ -7,9 +7,11 @@ import { SectionEditLink } from "./maker/section-edit";
 import {
   WHERE_IT_RUNS_LABEL,
   linkGlyphOf,
+  sameAddress,
   shortHost,
   shortRepository,
   shownAddress,
+  supportWords,
   whereItRunsOfProfile,
   whereItRunsRows,
   type LinkGlyph,
@@ -24,8 +26,9 @@ interface PlainLink {
   readonly label: string;
   /** LI-1 — the short name drawn: a host, a repository's name, the crew's word. */
   readonly shown: string;
-  /** LI-1 — the glyph before it: a brand's mark on its own host only. */
-  readonly glyph: LinkGlyph;
+  /** LI-1 — the glyph before it: a brand's mark on its own host only;
+   *  SU-1's heart for a tip link. */
+  readonly glyph: LinkGlyph | "heart";
   /** Whether the drawn name is already the label (a crew link), so the
    *  screen reader is not told it twice. */
   readonly named: boolean;
@@ -66,7 +69,7 @@ const LINK = `tap-h inline-flex min-h-[28px] min-w-0 max-w-full items-center gap
 export function WhereItRunsStrip({
   profile,
 }: {
-  profile: Pick<PublicProfile, "whereItRuns" | "repoUrl" | "links" | "slug">;
+  profile: Pick<PublicProfile, "whereItRuns" | "repoUrl" | "links" | "slug" | "tipLinks">;
 }) {
   const found: PlainLink[] = whereItRunsRows(whereItRunsOfProfile(profile))
     .filter((row) => row.url !== null)
@@ -91,8 +94,11 @@ export function WhereItRunsStrip({
       href: profile.repoUrl,
     });
   }
-  // LR-8 — the crew's own links, last and in their order.
+  // LR-8 — the crew's own links, in their order. SU-1: a link to the same
+  // place as a tip link is the tip link's, drawn once, as "Support".
+  const tips = profile.tipLinks ?? [];
   for (const [index, link] of (profile.links ?? []).entries()) {
+    if (tips.some((tip) => sameAddress(tip.url, link.url))) continue;
     found.push({
       key: `link-${index}`,
       label: link.label,
@@ -101,6 +107,20 @@ export function WhereItRunsStrip({
       named: true,
       meta: null,
       href: link.url,
+    });
+  }
+  // SU-1 (owner, 2026-12-07) — tip links, last: a heart and "Support",
+  // in the same row, rather than a second row of buttons.
+  for (const [index, tip] of tips.entries()) {
+    const name = tipLinkLabel(tip);
+    found.push({
+      key: `tip-${index}`,
+      label: `Support on ${name}`,
+      shown: supportWords(name, tips.length),
+      glyph: "heart",
+      named: false,
+      meta: null,
+      href: tip.url,
     });
   }
   if (found.length === 0) return null;
@@ -125,7 +145,8 @@ export function WhereItRunsStrip({
         <a
           key={link.key}
           href={link.href}
-          rel="noreferrer noopener"
+          // A tip link is a stranger's address out (TP1): `nofollow ugc`.
+          rel={link.glyph === "heart" ? "noopener noreferrer nofollow ugc" : "noreferrer noopener"}
           data-where-row={link.key}
           title={`${link.meta ? `${link.label} · ${link.meta}` : link.label} · ${shownAddress(link.href)}`}
           className={LINK}
@@ -149,8 +170,8 @@ export function WhereItRunsStrip({
  * `link` the chain for everything else. Decoration only: the name beside it
  * is what a screen reader hears.
  */
-function Glyph({ glyph }: { glyph: LinkGlyph }) {
-  const solid = glyph === "github" || glyph === "producthunt" || glyph === "patreon";
+function Glyph({ glyph }: { glyph: LinkGlyph | "heart" }) {
+  const solid = glyph === "github" || glyph === "producthunt" || glyph === "patreon" || glyph === "heart";
   return (
     <svg
       width="14"
@@ -169,6 +190,9 @@ function Glyph({ glyph }: { glyph: LinkGlyph }) {
       {glyph === "github" ? <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /> : null}
       {glyph === "producthunt" ? <path d="M13.604 8.4h-3.405V12h3.405c.995 0 1.801-.806 1.801-1.801 0-.993-.805-1.799-1.801-1.799zM12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zm1.604 14.4h-3.405V18H7.801V6h5.804c2.319 0 4.2 1.88 4.2 4.199 0 2.321-1.881 4.201-4.201 4.201z" /> : null}
       {glyph === "patreon" ? <path d="M22.957 7.21c-.004-3.064-2.391-5.576-5.191-6.482-3.478-1.125-8.064-.962-11.384.604C2.357 3.231 1.093 7.391 1.046 11.54c-.039 3.411.302 12.396 5.369 12.46 3.765.047 4.326-4.804 6.068-7.141 1.24-1.662 2.836-2.132 4.801-2.618 3.376-.836 5.678-3.501 5.673-7.031Z" /> : null}
+      {glyph === "heart" ? (
+        <path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.5 5c2 0 3.4 1.1 4.2 2.4h2.6C14.1 6.1 15.5 5 17.5 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z" />
+      ) : null}
       {glyph === "site" ? (
         <>
           <circle cx="12" cy="12" r="9" />
