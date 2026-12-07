@@ -682,6 +682,11 @@ const BUDGETS = {
   // 187,204 on Talk and 188,821 on the post's page. Each new limit is the
   // measurement plus ~100 B of room.
   // 2026-12-03 — #63, measured 184,445 B (see the note at `/`).
+  // 2026-12-07 — #67 (CB-1), the hero image in the header's cover band: the
+  // fixture's listing has a hero, so each product document carries one more
+  // <img> with its srcset (~300 B). Measured in CI (run 47816628138), each
+  // limit is that plus 100 B; JS did not move:
+  //   /product-00 28,241 · /updates 28,025 · /crew 25,213 · /talk 29,566
   // 2026-12-07 — #65, a Tip links box in the product page's Edit details:
   // the page's own code now turns tip links into the box's lines (77 B of
   // JS; the form itself stays a lazy chunk). Measured in CI (run
@@ -692,8 +697,8 @@ const BUDGETS = {
   // on GitHub, so every product document carries its ~720 B path. Measured in
   // CI (run 47762908643), each limit is that plus 100 B; JS did not move:
   //   /product-00 28,154 · /updates 27,683 · /crew 24,938 · /talk 29,224
-  [`/${SAMPLE_SLUG}`]: { js: 184_722, doc: 28_254, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
-  [`/${SAMPLE_SLUG}/updates`]: { js: 184_722, doc: 27_783, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  [`/${SAMPLE_SLUG}`]: { js: 184_722, doc: 28_341, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}/updates`]: { js: 184_722, doc: 28_125, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // OPR-3 — THE PRODUCT PAGE'S OTHER THREE TABS, each an address of its own
   // (design §5), budgeted the day they were added (2026-11-15).
   //
@@ -713,7 +718,7 @@ const BUDGETS = {
   // product's posts and Talk the discussion, so About and Crew read twice
   // and Talk three times — concurrently, as the note above says of Updates.
   // 2026-12-03 — #63: JS 184,445 B, document 24,033 B.
-  [`/${SAMPLE_SLUG}/crew`]: { js: 184_722, doc: 25_038, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}/crew`]: { js: 184_722, doc: 25_313, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   //
   // OPR-4 — TALK RE-MEASURED, AND ONLY TALK, WITH THE NUMBERS NAMED
   // (2026-11-15). Talk gained its composer (a field, the thread's kind, the
@@ -746,7 +751,7 @@ const BUDGETS = {
   // 28,066 B (+41). The limit is that plus ~100 B.
   // 2026-12-03 — #59, measured 187,204 B (see the note at `/{slug}`).
   // 2026-12-03 — #63: JS 188,653 B, document 28,355 B.
-  [`/${SAMPLE_SLUG}/talk`]: { js: 188_930, doc: 29_324, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  [`/${SAMPLE_SLUG}/talk`]: { js: 188_930, doc: 29_666, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // OPR-3 — A POST'S OWN PAGE (design §5: `/{slug}/posts/{id}`), budgeted the
   // day it was added. 183,214 B across 19 chunks: the full card with its
   // reaction controls, and the live thread under it (the comment field, the
