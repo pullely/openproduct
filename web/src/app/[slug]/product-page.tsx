@@ -37,6 +37,7 @@ import {
   shareUrl,
   takingOffersLine,
   thumbnailOf,
+  heroOf,
   topicPath,
   type Alternative,
   type Demand,
@@ -117,6 +118,7 @@ import { CrewNoticeLine } from "./maker/notice";
 import { MakerReserve } from "./maker/reserve";
 import { MakerReserveBoot } from "./reserve-boot";
 import { AddSeatLink, SeatAction, SeatFormSlot, SeatsStarter } from "./maker/seats";
+import { imageSourceOf } from "./media";
 import { MediaPanel } from "./media-panel";
 import { SectionEditLink } from "./maker/section-edit";
 import { ObservedRow } from "./observed-row";
@@ -388,8 +390,15 @@ async function ShippingPage({
       {/* FR4 — a listing is ONE row, so `u` upvotes it without the reader
           having tabbed to anything first. */}
       <section id={HERO_ID} data-keyrow aria-label="Listing" className={CARD}>
-        {/* The cover band: decoration, and on the desktop board only. */}
-        <div aria-hidden="true" className={COVER_PRODUCT} />
+        {/* The cover band: decoration, and on the desktop board only. CB-1
+            (owner, 2026-12-07): the hero image the studio calls its
+            "background" fills it here too, as it does the studio's own band;
+            without one it is the plain fill. Lazy, so a phone — where the
+            band is hidden — never fetches it; the srcset picks a derivative
+            of the band's width, never the original. */}
+        <div aria-hidden="true" className={COVER_PRODUCT}>
+          <CoverImage media={profile.media} />
+        </div>
         <div className="flex flex-wrap items-end justify-between gap-5 px-[30px] pb-6 max-sm:flex-col max-sm:items-stretch max-sm:gap-2.5 max-sm:p-[14px]">
           <div className="-mt-[44px] flex min-w-0 flex-[1_1_480px] flex-col gap-2.5 max-sm:mt-0 max-sm:flex-none">
             <div className="flex flex-col gap-2.5 max-sm:flex-row max-sm:items-center max-sm:gap-3">
@@ -1728,5 +1737,24 @@ export function TalkCards({
       </section>
 
     </>
+  );
+}
+
+/** CB-1 — the hero image as the header's band, or nothing (the plain fill). */
+function CoverImage({ media }: { media: PublicProfile["media"] }) {
+  const hero = heroOf(media ?? []);
+  if (!hero) return null;
+  const image = imageSourceOf(hero.value, publicApiBase(), "(min-width: 1400px) 1340px, 100vw");
+  return (
+    <img
+      src={image.src}
+      srcSet={image.srcSet}
+      sizes={image.sizes}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      data-cover-image
+      className="h-full w-full object-cover"
+    />
   );
 }
