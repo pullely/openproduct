@@ -62,3 +62,24 @@ describe("the forms", () => {
     expect(read("me/settings/page.tsx")).toContain('case "tipLinks":');
   });
 });
+
+describe("the product page's Edit details writes tip links too", () => {
+  it("reads the box into the patch core validates; an emptied box clears them", async () => {
+    const { readProfilePatch } = await import("@openproduct-web/app/posts/crew-forms");
+    expect(readProfilePatch({ tipLinks: "https://www.patreon.com/c/Atomicflee\n\n https://ko-fi.com/x " })).toEqual({
+      tipLinks: ["https://www.patreon.com/c/Atomicflee", "https://ko-fi.com/x"],
+    });
+    expect(readProfilePatch({ tagline: "x", tipLinks: "" })).toEqual({ tagline: "x", tipLinks: [] });
+    // An older form that never sent the box leaves them alone.
+    expect(readProfilePatch({ tagline: "x" })).not.toHaveProperty("tipLinks");
+  });
+
+  it("draws the box with the Studio's hint, and the page hands it the saved ones", () => {
+    const form = read("[slug]/maker/details-form.tsx");
+    expect(form).toContain('name="tipLinks"');
+    expect(form).toContain("tipLinks: tipLines,");
+    expect(form).toContain("{TIP_LINKS_HINT}");
+    expect(read("[slug]/maker/details.tsx")).toContain("tipLinks={tipLinksToText(tipLinks)}");
+    expect(read("[slug]/product-page.tsx")).toContain("tipLinks={profile.tipLinks ?? []}");
+  });
+});

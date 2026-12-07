@@ -23,6 +23,7 @@ import {
   isProductStage,
   parsePostBlocks,
   productLinksFromText,
+  tipLinksFromText,
   type AuthoredProductPostKind,
   type ChangeStageRequest,
   type MilestoneRequest,
@@ -333,6 +334,9 @@ export function readProfilePatch(fields: Fields): CrewProfilePatch | FormError {
   // LR-8 — the crew's own links: the form's lines, read into the list core
   // validates. A sent, empty box is `[]`, which clears them.
   if (typeof fields.links === "string") patch.links = productLinksFromText(fields.links);
+  // TP1 — tip links from the product page's Edit details too, not only the
+  // Studio. A sent, empty box is `[]`, which clears them.
+  if (typeof fields.tipLinks === "string") patch.tipLinks = tipLinksFromText(fields.tipLinks);
   const slug = text(fields, "slug");
   if (slug !== null) {
     if (slug.trim().length === 0) return invalid("slug", "A product needs a name");

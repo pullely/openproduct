@@ -430,7 +430,7 @@ async function ShippingPage({
             </div>
             {/* The one-line pitch — and, for the crew, the form that edits
                 it in place. */}
-            <ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} start={stageStartOf(profile)} look="shipping" facets={facetsOf(profile)} />
+            <ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} tipLinks={profile.tipLinks ?? []} start={stageStartOf(profile)} look="shipping" facets={facetsOf(profile)} />
             {/* The line of facts: category · licence · hosting · followers ·
                 open seats. Each is what the data holds and is absent when it
                 holds nothing (TP0, CT1). */}

@@ -381,7 +381,7 @@ describe("no maker element is in any server render", () => {
     expect(page.match(/<MilestonesManager\b[^>]*>/g)).toEqual(["<MilestonesManager slug={profile.slug} />"]);
     expect(page).toContain("<EditPostLink slug={slug} postId={post.id} />");
     expect(page).toContain(
-      '<ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} start={stageStartOf(profile)} look="shipping" facets={facetsOf(profile)} />',
+      '<ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} tipLinks={profile.tipLinks ?? []} start={stageStartOf(profile)} look="shipping" facets={facetsOf(profile)} />',
     );
     // The one wrapper that does take children wraps what a VISITOR sees
     // (Follow, Take a seat) and only hides it for the crew.
@@ -403,7 +403,7 @@ describe("no maker element is in any server render", () => {
     // Editing: the form, fetched when it is opened — and the pitch stays
     // where it is until the form has arrived.
     expect(pitch).toContain("<React.Suspense fallback={pitch}>");
-    expect(pitch).toContain('<DetailsForm slug={slug} tagline={shown ?? ""} tryUrl={tryUrl ?? ""} links={productLinksToText(links)} start={start} look={look} facets={facets} />');
+    expect(pitch).toContain('<DetailsForm slug={slug} tagline={shown ?? ""} tryUrl={tryUrl ?? ""} links={productLinksToText(links)} tipLinks={tipLinksToText(tipLinks)} start={start} look={look} facets={facets} />');
     expect(code(`${MAKER_DIR}/use-maker.ts`)).toContain("savedTagline: crew === null ? undefined : savedTaglines.get(slug),");
   });
 });
