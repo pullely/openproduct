@@ -2,6 +2,8 @@ import type { PublicProfile } from "@openproduct/contracts";
 
 import { BTN_INK, FOCUS } from "../ui/design";
 
+import { SectionEditLink } from "./maker/section-edit";
+
 import {
   WHERE_IT_RUNS_LABEL,
   linkGlyphOf,
@@ -64,7 +66,7 @@ const LINK = `tap-h inline-flex min-h-[28px] min-w-0 max-w-full items-center gap
 export function WhereItRunsStrip({
   profile,
 }: {
-  profile: Pick<PublicProfile, "whereItRuns" | "repoUrl" | "links">;
+  profile: Pick<PublicProfile, "whereItRuns" | "repoUrl" | "links" | "slug">;
 }) {
   const found: PlainLink[] = whereItRunsRows(whereItRunsOfProfile(profile))
     .filter((row) => row.url !== null)
@@ -133,6 +135,10 @@ export function WhereItRunsStrip({
           <span className="truncate">{link.shown}</span>
         </a>
       ))}
+      {/* LI-2 — the crew's way to these links: "Edit", to the studio's About
+          card, whose form holds Links and Tip links. Nothing for a visitor
+          (the overlay decides, after load), so the cached page is unchanged. */}
+      <SectionEditLink slug={profile.slug} card="about" what="the links and tip links" />
     </section>
   );
 }
