@@ -46,6 +46,56 @@ export function shownAddress(url: string): string {
   return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
 
+/**
+ * LINK ICONS (LI-1): which glyph a link of the header strip wears. The
+ * owner's rule changed on 2026-12-07: a row of whole addresses was too long
+ * to scan, so each link is a small glyph and a short name, and the whole
+ * address moves to the hover title.
+ *
+ * A HOST ALLOWLIST, the same as tip links': `github.com.example` is not
+ * GitHub, so a brand mark only ever sits on a link to that brand.
+ */
+export type LinkGlyph = "github" | "producthunt" | "patreon" | "site" | "link";
+
+const BRAND_HOSTS: ReadonlyArray<{ glyph: Exclude<LinkGlyph, "site" | "link">; hosts: readonly string[] }> = [
+  { glyph: "github", hosts: ["github.com", "www.github.com"] },
+  { glyph: "producthunt", hosts: ["producthunt.com", "www.producthunt.com"] },
+  { glyph: "patreon", hosts: ["patreon.com", "www.patreon.com"] },
+];
+
+/** The host of an address, lower-cased, or null when it does not parse. */
+function hostOfAddress(url: string): string | null {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/** A brand's glyph for an address on its host, else `fallback`. */
+export function linkGlyphOf(url: string, fallback: "site" | "link" = "link"): LinkGlyph {
+  const host = hostOfAddress(url);
+  if (host === null) return fallback;
+  return BRAND_HOSTS.find((brand) => brand.hosts.includes(host))?.glyph ?? fallback;
+}
+
+/** `brokecrm.cloud`: a live address as the strip names it — its host, no `www.`. */
+export function shortHost(url: string): string {
+  const host = hostOfAddress(url);
+  return host === null ? shownAddress(url) : host.replace(/^www\./, "");
+}
+
+/** `openproduct-crm`: a repository named by its last path part, else its host. */
+export function shortRepository(url: string): string {
+  let parts: string[];
+  try {
+    parts = new URL(url).pathname.split("/").filter(Boolean);
+  } catch {
+    return shownAddress(url);
+  }
+  return parts[1]?.replace(/\.git$/, "") ?? shortHost(url);
+}
+
 /** `Nov 12, 2026`, in UTC so every visitor reads the same day. */
 export function shortDay(iso: string): string | null {
   const at = Date.parse(iso.length === 10 ? `${iso}T00:00:00Z` : iso);

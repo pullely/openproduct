@@ -197,16 +197,18 @@ describe("the header card is the board's", () => {
     expect(links).toContain("if (found.length === 0) return null;");
     // One address, once: a later link to the same place folds into the first.
     expect(links).toContain("const at = links.findIndex((earlier) => earlier.href === link.href);");
-    // LR-9 — the address is what is drawn; what the link is, is its
-    // accessible name and its title. No shaded tile.
-    expect(links).toMatch(/key: "repository",\s*label: "Repository",\s*shown: shownAddress\(profile\.repoUrl\),/);
-    expect(links).toContain('<span className="sr-only">{link.label}: </span>');
+    // LI-1 (replaces LR-9's whole address) — a glyph and a short name; the
+    // whole address is in the title. No shaded tile.
+    expect(links).toMatch(/key: "repository",\s*label: "Repository",\s*shown: shortRepository\(profile\.repoUrl\),/);
+    expect(links).toContain("shown: shortHost(row.url!),");
+    expect(links).toContain('{link.named ? null : <span className="sr-only">{link.label}: </span>}');
     expect(links).toContain('<span className="truncate">{link.shown}</span>');
-    expect(links).toContain("title={link.meta ? `${link.label} · ${link.meta}` : link.label}");
+    expect(links).toContain("<Glyph glyph={link.glyph} />");
+    expect(links).toContain("· ${shownAddress(link.href)}`}");
     expect(links).not.toContain("bg-secondary");
-    // LR-8 — and the crew's own links, last and in their order.
+    // LR-8 — and the crew's own links, last and in their order, by their label.
     expect(links).toContain("for (const [index, link] of (profile.links ?? []).entries()) {");
-    expect(links).toMatch(/label: link\.label,\s*shown: shownAddress\(link\.url\),/);
+    expect(links).toMatch(/label: link\.label,\s*shown: link\.label,\s*glyph: linkGlyphOf\(link\.url\),/);
     expect(links.indexOf("profile.links ?? []")).toBeGreaterThan(links.indexOf('key: "repository"'));
     // LR-9 — the workspace is not a link of the strip: it is the header's
     // second ink button.
