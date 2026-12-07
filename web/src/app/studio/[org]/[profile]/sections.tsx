@@ -21,6 +21,7 @@ import {
   heroOf,
   labelOf,
   logoOf,
+  tipLinkLabel,
   type LaunchPolicy,
   type MaintainerProfile,
   type MediaFact,
@@ -42,7 +43,7 @@ export function AboutCard({
   hrefs,
   editing,
 }: {
-  profile: Pick<MaintainerProfile, "pitch" | "installLine">;
+  profile: Pick<MaintainerProfile, "pitch" | "installLine" | "links" | "tipLinks">;
   hrefs: StepHrefs;
   /** The details step's form, when this card is the one open. */
   editing?: ReactNode;
@@ -71,6 +72,30 @@ export function AboutCard({
             ) : (
               <DashedAdd href={hrefs.details} inplace="about" className="mt-2">
                 Add an install command
+              </DashedAdd>
+            )}
+          </div>
+          {/* LI-2 (owner, 2026-12-07): the header's links and tip links are
+              edited in this card's form, so the card SAYS so: each list by
+              name, or an "Add" that opens the form. Before, nothing on the
+              page pointed at them. */}
+          <div className={CARD_RULE}>
+            <CardSubhead>Links</CardSubhead>
+            {profile.links?.length ? (
+              <p className="m-0 mt-2 text-[14px] leading-[1.6] text-copy">{profile.links.map((link) => link.label).join(" · ")}</p>
+            ) : (
+              <DashedAdd href={hrefs.details} inplace="about" className="mt-2">
+                Add links (docs, a demo, Product Hunt)
+              </DashedAdd>
+            )}
+          </div>
+          <div className={CARD_RULE}>
+            <CardSubhead>Tip links</CardSubhead>
+            {profile.tipLinks?.length ? (
+              <p className="m-0 mt-2 text-[14px] leading-[1.6] text-copy">{profile.tipLinks.map((link) => tipLinkLabel(link)).join(" · ")}</p>
+            ) : (
+              <DashedAdd href={hrefs.details} inplace="about" className="mt-2">
+                Add a tip link (Patreon, Ko-fi, GitHub Sponsors)
               </DashedAdd>
             )}
           </div>
