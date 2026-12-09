@@ -2844,13 +2844,25 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // One statement, both consequences: no grant to publish against, and no
       // page still serving. A private workspace with a live listing is the
       // drift the visibility_narrowed event exists to prevent.
+      //
+      // LX6 — AND EVERY COPY GOES WITH IT. The catalogue's card is a copy the
+      // front page and the API read without a visibility filter (it is
+      // rebuilt on the next tick, which is up to ten minutes too late), so
+      // the same statement deletes it; and the search index is marked dirty,
+      // because the rebuild is what removes the listing from search.
       const res = await sql.execute<{ id: string }>(
-        `UPDATE openproduct.profiles
-            SET link_grant = NULL, visibility = 'private', updated_at = now()
-          WHERE org_id = $1 AND (link_grant IS NOT NULL OR visibility = 'public')
-         RETURNING id`,
-        [orgId],
+        `WITH revoked AS (
+           UPDATE openproduct.profiles
+              SET link_grant = NULL, visibility = 'private', updated_at = $2::timestamptz
+            WHERE org_id = $1 AND (link_grant IS NOT NULL OR visibility = 'public')
+           RETURNING id
+         ), uncarded AS (
+           DELETE FROM openproduct.catalog_cards c USING revoked r WHERE c.profile_id = r.id
+         )
+         SELECT id FROM revoked`,
+        [orgId, new Date().toISOString()],
       );
+      if (res.rows.length > 0) await touchIndex();
       return res.rows.map((row) => row.id);
     },
 
@@ -3262,6 +3274,11 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       );
       const row = res.rows[0];
       if (!row) return null;
+      // LX6 — a listing taken off the public plane loses its catalogue copy
+      // now, not on the next rebuild; a relisted one is re-carded by it.
+      if (input.state !== "visible") {
+        await sql.execute(`DELETE FROM openproduct.catalog_cards WHERE profile_id = $1`, [row.id]);
+      }
       // The document changed: a delisted listing leaves the index, and a
       // relisted one comes back. Marked here for the same reason every other
       // write marks here — a handler that forgets leaves a removed listing
@@ -4018,11 +4035,18 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
 
     async unpublishProfile(orgId: Uuid, profileId: Uuid, actor: string): Promise<ProfileRecord | null> {
       const unpublished = await profileRow(
-        `UPDATE openproduct.profiles
-            SET visibility = 'private', updated_by = $3, updated_at = now()
-          WHERE org_id = $1 AND id = $2
-          RETURNING ${PROFILE_COLUMNS}`,
-        [orgId, profileId, actor],
+        `WITH unpublished AS (
+           UPDATE openproduct.profiles
+              SET visibility = 'private', updated_by = $3, updated_at = $4::timestamptz
+            WHERE org_id = $1 AND id = $2
+            RETURNING *
+         ), uncarded AS (
+           -- LX6 — the catalogue's copy goes in the same statement (see
+           -- revokeWorkspaceEligibility).
+           DELETE FROM openproduct.catalog_cards c USING unpublished u WHERE c.profile_id = u.id
+         )
+         SELECT ${PROFILE_COLUMNS} FROM unpublished`,
+        [orgId, profileId, actor, new Date().toISOString()],
       );
       // Marked even though the row is now private: the index still HOLDS it,
       // and the rebuild is what removes it. This is the mark that matters
@@ -4043,13 +4067,22 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
     // OD-G: the project went away while its profile was live. Unpublish rather
     // than delete — the row is the record of what was public and when.
     async unpublishByProject(projectId: Uuid): Promise<number> {
-      const res = await sql.execute(
-        `UPDATE openproduct.profiles
-            SET visibility = 'private', updated_at = now()
-          WHERE project_id = $1 AND visibility = 'public'`,
-        [projectId],
+      // LX6 — the same two copies as a workspace revoke: the catalogue card
+      // in the statement, and the search index marked dirty.
+      const res = await sql.execute<{ id: string }>(
+        `WITH unpublished AS (
+           UPDATE openproduct.profiles
+              SET visibility = 'private', updated_at = $2::timestamptz
+            WHERE project_id = $1 AND visibility = 'public'
+           RETURNING id
+         ), uncarded AS (
+           DELETE FROM openproduct.catalog_cards c USING unpublished u WHERE c.profile_id = u.id
+         )
+         SELECT id FROM unpublished`,
+        [projectId, new Date().toISOString()],
       );
-      return res.rowCount;
+      if (res.rows.length > 0) await touchIndex();
+      return res.rows.length;
     },
 
     async upsertRoleOpening(input: UpsertRoleOpeningInput): Promise<RoleOpeningRecord> {
