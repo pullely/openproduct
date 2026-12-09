@@ -149,6 +149,7 @@ export function purgeTagsForSweep(result: {
   boardsRanked: number;
   digest: { queued: number; sent: number };
   captures: { looked: number; captured: number; failed: number };
+  reconciled?: number;
 }): string[] {
   const tags: string[] = [];
   const add = (...names: string[]) => {
@@ -169,6 +170,9 @@ export function purgeTagsForSweep(result: {
   // MD4 — a new capture changes the listing page and nothing else: the row's
   // tile is the hero (MD3), never the screenshot, so the feed stands.
   if (result.captures.captured > 0) add(TAG_LISTING);
+  // LX6 — a listing the reconcile took down may be on any public document
+  // (its page, cards, feed rows, people's pages, search): the whole plane.
+  if ((result.reconciled ?? 0) > 0) add(TAG_PUBLIC);
 
   return tags;
 }

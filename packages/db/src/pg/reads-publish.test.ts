@@ -458,6 +458,26 @@ describe("revokeWorkspaceEligibility — the visibility_narrowed consequence (OX
   });
 });
 
+describe("listListedOrgIds — the reconcile's set (LX6)", () => {
+  it("lists the orgs with a public or granted listing, and drops them once revoked", async () => {
+    await seedPublished();
+    await repo.createProfile({
+      id: PROFILE_TWO, orgId: ORG_OTHER, projectId: PROJECT_TWO, slug: "other-thing",
+      createdBy: ACTOR, tagline: null, pitchBody: null, pitchDigest: null, stack: [],
+      linkGrant: { doorRef: "tok_two", grantedBy: ADMIN, grantedAt: NOW, workspaceVisibility: "public" },
+    });
+    expect([...(await repo.listListedOrgIds())].sort()).toEqual([ORG, ORG_OTHER].sort());
+
+    await repo.revokeWorkspaceEligibility(ORG);
+    expect(await repo.listListedOrgIds()).toEqual([ORG_OTHER]);
+  });
+
+  it("does not list an org whose only listing is a private draft with no grant", async () => {
+    await seedDraft();
+    expect(await repo.listListedOrgIds()).toEqual([]);
+  });
+});
+
 describe("eraseSubject — the subject's own exit, by the registry (OX5c; CS2)", () => {
   const T = "2026-08-17T13:00:00.000Z";
   const THREAD_X = asUuid("c5c5c5c5-c5c5-4c5c-8c5c-c5c5c5c5c5c5");

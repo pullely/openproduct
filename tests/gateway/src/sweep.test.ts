@@ -619,6 +619,8 @@ describe("a failing phase says so (RS5)", () => {
     // A log that fires on success is a log nobody reads, and this one has to
     // stay worth reading on the day it fires for real.
     const h = harness([], { status: 200, rebuilt: true });
+    // LX6 — a configured seam with nothing listed: the reconcile runs and is quiet.
+    Object.assign(h.env, { LISTING_SEAM_SECRET: "k", PLATFORM_API_URL: "https://api.example" });
     await runSweep(h.env, NOW, okGithub(), "materialisation");
     expect(parsed(warned).filter((l) => l.msg === "sweep_phase_failed")).toHaveLength(0);
   });
