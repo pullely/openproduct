@@ -36,6 +36,7 @@ import {
 import { captureOne } from "./capture.js";
 import { observeActivity, observeRepo, parseGithubRepo } from "./github.js";
 import { requireMediaBucket } from "./media.js";
+import { runReconcile } from "./reconcile.js";
 import { deliverDigests, type OutboundDigest } from "./seam.js";
 import type { Env } from "./env.js";
 
@@ -84,6 +85,8 @@ export interface SweepResult {
   digest: { queued: number; sent: number };
   /** MD4 — screenshots this run tried for, took, and failed to take. */
   captures: { looked: number; captured: number; failed: number };
+  /** LX6 — listings taken down because the platform said their workspace is not public. */
+  reconciled: number;
 }
 
 /**
@@ -137,7 +140,8 @@ export type SweepPhaseName =
   | "defence"
   | "digest"
   | "snapshots"
-  | "captures_due";
+  | "captures_due"
+  | "reconcile";
 
 /**
  * What this run saw of each phase (openproduct-worldclass-v2 LI0).
@@ -264,6 +268,7 @@ export async function runSweep(
     boardsRanked: 0,
     digest: { queued: 0, sent: 0 },
     captures: { looked: 0, captured: 0, failed: 0 },
+    reconciled: 0,
   };
   if (!env.CORE) return result;
 
@@ -510,6 +515,12 @@ async function materialise(
   ledger: SweepLedger,
   now: Date,
 ): Promise<SweepResult> {
+  // LX6 — THE RECONCILE, before everything else in this half: a listing
+  // whose workspace is no longer public must leave before the catalogue,
+  // the index and the snapshots are written from it. Only an explicit
+  // answer from the platform takes anything down (reconcile.ts).
+  result.reconciled = await reconcile(env, ledger);
+
   // EN3 — the integrity sweep, FIRST since OS5: it is the last phase that
   // moves a number on a card (the discount every count shows), and the
   // catalogue below is written from the cards. Core decides whether it is
@@ -817,6 +828,23 @@ async function takeSnapshots(env: Env, ledger: SweepLedger): Promise<boolean> {
  * moment, and the page renders that. Unlike the index there is no "not due":
  * the phase runs every tick and core writes only what changed.
  */
+async function reconcile(env: Env, ledger: SweepLedger): Promise<number> {
+  try {
+    const outcome = await runReconcile(env);
+    if (!outcome.ran) {
+      // An environment without the seam configured reconciles nothing, and
+      // says so every run (RS5): a silent skip is how a guarantee lapses.
+      phaseFailed(ledger, "reconcile", outcome.reason);
+      return 0;
+    }
+    if (outcome.failedBatches > 0) phaseFailed(ledger, "reconcile", `batches_failed:${outcome.failedBatches}`);
+    return outcome.revoked;
+  } catch (error) {
+    phaseFailed(ledger, "reconcile", thrownReason(error));
+    return 0;
+  }
+}
+
 async function materialiseCatalogue(env: Env, ledger: SweepLedger): Promise<boolean> {
   if (!env.CORE) return false;
   try {

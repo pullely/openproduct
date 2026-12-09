@@ -97,6 +97,15 @@ export const SIGN_OUT_PATH = "/v1/openproduct/auth/sign-out";
  */
 export const SEAM_SUBJECT_BY_EMAIL_PATH = "/v1/seam/openproduct/subject-by-email";
 
+/**
+ * The platform's reconcile read (openproduct-licence-and-exclusive LX6): is
+ * each listed workspace still public. Signed with the LISTING seam key — it
+ * moves a listing fact — and answered `public`, `private` or `missing` per
+ * org id, at most `SEAM_WORKSPACE_VISIBILITY_MAX_IDS` per call.
+ */
+export const SEAM_WORKSPACE_VISIBILITY_PATH = "/v1/seam/openproduct/workspace-visibility";
+export const SEAM_WORKSPACE_VISIBILITY_MAX_IDS = 100;
+
 // ---------------------------------------------------------------------------
 // Velocity
 // ---------------------------------------------------------------------------

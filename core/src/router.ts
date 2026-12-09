@@ -230,7 +230,12 @@ import {
   handleSeamJoinRequestEvent,
   handleSeamProjectEvent,
   handleSeamWorkspaceEvent,
+  handleReconcileOrgs,
+  handleReconcileRevoke,
+  RECONCILE_ORGS_PATH,
+  RECONCILE_REVOKE_PATH,
   type SeamEventDeps,
+  type SeamReconcileDeps,
   type SeamProjectDeps,
   type SeamWorkspaceDeps,
 } from "./handlers/seam-events.js";
@@ -854,6 +859,20 @@ async function dispatch(
       return handleRevokeSession(env, request, requestId, deps);
     }
     return handleIssueSession(env, request, requestId, deps);
+  }
+
+  // LX6 — the reconcile: the sweep's two calls (handlers/seam-events.ts).
+  if (url.pathname === RECONCILE_ORGS_PATH || url.pathname === RECONCILE_REVOKE_PATH) {
+    if (!env.PLATFORM_DB && !injected) {
+      return errorResponse("internal_error", "Service unavailable", 503, requestId);
+    }
+    const deps: SeamReconcileDeps = (injected as unknown as SeamReconcileDeps) ?? { repo: repoFor(env, scope) };
+    if (url.pathname === RECONCILE_ORGS_PATH) {
+      if (request.method !== "GET") return methodNotAllowed(requestId);
+      return handleReconcileOrgs(requestId, deps);
+    }
+    if (request.method !== "POST") return methodNotAllowed(requestId);
+    return handleReconcileRevoke(request, requestId, deps);
   }
 
   // S6 — the seam event receiver (OX5), before the maintainer family: no

@@ -2263,6 +2263,8 @@ export interface OpenproductRepository {
    *  one statement — a private workspace with a live listing is exactly the
    *  drift the event exists to prevent. Returns the affected profile ids. */
   revokeWorkspaceEligibility(orgId: Uuid): Promise<string[]>;
+  /** LX6 — every org with a listing that is public or holds a link grant: what the reconcile asks the platform about. */
+  listListedOrgIds(): Promise<string[]>;
 
   // ---- synced from Orunbase (SC-4, seam S14) ----
   /** The listings whose stored link grant names this workspace and project:

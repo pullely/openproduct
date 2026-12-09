@@ -36,7 +36,7 @@ import {
 
 import type { Env } from "../env.js";
 import { errorResponse, successResponse, validationError } from "../http.js";
-import { generateId, parseOrgPublicId, parseProjectPublicId, type Uuid } from "../ids.js";
+import { generateId, orgPublicId, parseOrgPublicId, parseProjectPublicId, type Uuid } from "../ids.js";
 
 export interface SeamEventDeps {
   repo: Pick<
@@ -219,6 +219,23 @@ export async function handleSeamWorkspaceEvent(
     return validationError(requestId, { orgId: ["Required org public id"] });
   }
 
+  const revoked = await revokeOrg(deps, orgUuid, orgRef, requestId, "event");
+  return successResponse({ revoked: revoked.length }, requestId, 200);
+}
+
+/**
+ * Take one org's listings down and write one audit row per listing. Shared by
+ * the event (above) and the reconcile (below): the consequence is the same
+ * whichever of the two noticed, and only the audit says which.
+ */
+async function revokeOrg(
+  deps: SeamWorkspaceDeps,
+  orgUuid: Uuid,
+  orgRef: string,
+  requestId: string,
+  via: "event" | "reconcile",
+  answer?: "private" | "missing",
+): Promise<string[]> {
   const revoked = await deps.repo.revokeWorkspaceEligibility(orgUuid);
   const now = (deps.now ?? (() => new Date()))().toISOString();
   for (const profileId of revoked) {
@@ -227,15 +244,83 @@ export async function handleSeamWorkspaceEvent(
       orgId: orgUuid,
       profileId: profileId as never,
       actorType: "system",
-      actorId: "platform-seam",
+      actorId: via === "event" ? "platform-seam" : "platform-reconcile",
       type: "openproduct.profile.workspace_narrowed",
-      description: "workspace went private — listing unpublished and its link grant revoked",
-      payload: { orgId: orgRef },
+      description:
+        via === "event"
+          ? "workspace went private — listing unpublished and its link grant revoked"
+          : answer === "missing"
+            ? "reconcile: workspace no longer exists on Orunbase — listing unpublished and its link grant revoked"
+            : "reconcile: workspace is not public on Orunbase — listing unpublished and its link grant revoked",
+      payload: via === "event" ? { orgId: orgRef } : { orgId: orgRef, via, answer: answer ?? "private" },
       requestId,
       occurredAt: now,
     });
   }
-  return successResponse({ revoked: revoked.length }, requestId, 200);
+  return revoked;
+}
+
+// ── the reconcile (openproduct-licence-and-exclusive LX6) ──────────────────
+//
+// The event above is a delivery, not a guarantee. The gateway's sweep asks
+// the platform, over the signed seam read, whether each org this side lists
+// is still public, and hands back the ones that answered `private` or
+// `missing`. Two internal routes, both reached only by the sweep:
+//
+//   GET  …/reconcile/orgs    the orgs to ask about (public or granted rows)
+//   POST …/reconcile/revoke  the orgs the platform said are not public
+//
+// THE PLATFORM'S ANSWER IS THE ONLY INPUT THAT TAKES ANYTHING DOWN. The
+// gateway never calls revoke for an org it could not get an answer for, and
+// this handler accepts only the two answers that mean "not public".
+
+export const RECONCILE_ORGS_PATH = "/internal/openproduct/reconcile/orgs";
+export const RECONCILE_REVOKE_PATH = "/internal/openproduct/reconcile/revoke";
+/** One revoke call carries at most this many orgs (the platform's batch). */
+export const RECONCILE_MAX_ORGS = 100;
+
+export interface SeamReconcileDeps extends SeamWorkspaceDeps {
+  repo: SeamWorkspaceDeps["repo"] & Pick<OpenproductRepository, "listListedOrgIds">;
+}
+
+/** GET /internal/openproduct/reconcile/orgs */
+export async function handleReconcileOrgs(requestId: string, deps: SeamReconcileDeps): Promise<Response> {
+  const ids = await deps.repo.listListedOrgIds();
+  return successResponse({ orgIds: ids.map(orgPublicId) }, requestId, 200);
+}
+
+/** POST /internal/openproduct/reconcile/revoke  { orgs: [{ orgId, answer }] } */
+export async function handleReconcileRevoke(
+  request: Request,
+  requestId: string,
+  deps: SeamReconcileDeps,
+): Promise<Response> {
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return errorResponse("bad_request", "Invalid JSON body", 400, requestId);
+  }
+  const orgs = body.orgs;
+  if (!Array.isArray(orgs) || orgs.length === 0 || orgs.length > RECONCILE_MAX_ORGS) {
+    return validationError(requestId, { orgs: [`Between 1 and ${RECONCILE_MAX_ORGS} orgs`] });
+  }
+  const parsed: Array<{ orgUuid: Uuid; orgRef: string; answer: "private" | "missing" }> = [];
+  for (const entry of orgs as Array<Record<string, unknown>>) {
+    const orgRef = typeof entry?.orgId === "string" ? entry.orgId : "";
+    const orgUuid = parseOrgPublicId(orgRef);
+    const answer = entry?.answer;
+    if (!orgUuid) return validationError(requestId, { orgId: ["Required org public id"] });
+    if (answer !== "private" && answer !== "missing") {
+      return validationError(requestId, { answer: ['Must be "private" or "missing"'] });
+    }
+    parsed.push({ orgUuid, orgRef, answer });
+  }
+  let revoked = 0;
+  for (const org of parsed) {
+    revoked += (await revokeOrg(deps, org.orgUuid, org.orgRef, requestId, "reconcile", org.answer)).length;
+  }
+  return successResponse({ revoked }, requestId, 200);
 }
 
 // ── the project events (SC-4, seam S14) ────────────────────────────────────

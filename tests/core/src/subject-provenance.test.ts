@@ -84,6 +84,11 @@ const GENERATORS: Array<{ file: string; count: number; what: string }> = [
     what: "an argon2id salt",
   },
   {
+    file: "gateway/src/reconcile.ts",
+    count: 1,
+    what: "a webhook delivery id on the workspace-visibility call (LX6)",
+  },
+  {
     file: "gateway/src/seam.ts",
     count: 1,
     what: "a webhook delivery id on the digest and notification calls",

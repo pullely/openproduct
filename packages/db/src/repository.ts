@@ -2855,6 +2855,18 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
     },
 
 
+    async listListedOrgIds(): Promise<string[]> {
+      // LX6 — the reconcile's set: exactly the rows `revokeWorkspaceEligibility`
+      // would change, so the sweep asks about nothing it could not act on.
+      const res = await sql.execute<{ org_id: string }>(
+        `SELECT DISTINCT org_id FROM openproduct.profiles
+          WHERE link_grant IS NOT NULL OR visibility = 'public'
+          ORDER BY org_id`,
+        [],
+      );
+      return res.rows.map((row) => row.org_id);
+    },
+
     // ---- synced from Orunbase (SC-4, seam S14) ----
 
     async listProfilesLinkedToProject(orgId, projectId) {
