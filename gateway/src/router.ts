@@ -41,7 +41,7 @@ import {
 
 import { observeRepo, parseGithubRepo, type RepoObservation } from "./github.js";
 import { readSweepState } from "./sweep.js";
-import { TAG_LISTING, TAG_PEOPLE, cacheTagHeader, purgeTags, purgeTagsForWrite } from "./tags.js";
+import { TAG_LISTING, TAG_PEOPLE, TAG_PUBLIC, cacheTagHeader, purgeTags, purgeTagsForWrite } from "./tags.js";
 import {
   handleSignUp as handleAuthSignUp,
   handleVerify as handleAuthVerify,
@@ -904,6 +904,13 @@ async function handleSeamDelivery(
     // write; a purge that fails leaves documents that expire in sixty seconds.
     if (projectEventType && downstream.ok && ctx) {
       ctx.waitUntil(purgeTags(ctx, projectEventType === "project.roster" ? [TAG_LISTING, TAG_PEOPLE] : [TAG_LISTING]));
+    }
+    // LX6 — a workspace that went private takes its listings off every
+    // public document (page, cards, feed, people, search), so the takedown
+    // purges the whole plane rather than waiting out the TTL. Rare by nature:
+    // one event per narrowed workspace.
+    if (pathname === SEAM_WORKSPACE_EVENTS_PATH && downstream.ok && ctx) {
+      ctx.waitUntil(purgeTags(ctx, [TAG_PUBLIC]));
     }
     return response;
   } catch {

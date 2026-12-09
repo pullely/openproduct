@@ -723,3 +723,54 @@ describe("eraseSubject — the subject's own exit, by the registry (OX5c; CS2)",
 });
 
 // ─── openproduct-commons SN1 — ingestion, against a live engine ───
+
+describe("every takedown removes the copies too (LX6)", () => {
+  const T1 = "2026-08-17T12:10:00.000Z";
+  const SINCE = "2026-08-15T12:10:00.000Z";
+
+  async function cardedAndClean() {
+    await seedPublished();
+    await repo.rebuildCatalogue({ now: T1, mergesSince: SINCE, endorsementsSince: SINCE });
+    expect((await repo.listCataloguePage({ cursor: null, limit: 10 })).cards.map((c) => c.slug)).toEqual(["acme-thing"]);
+    await repo.replaceSearchIndex("product", [], T1);
+    expect((await repo.getSearchIndexState()).dirtyAt).toBeNull();
+  }
+
+  async function expectGone() {
+    expect((await repo.listCataloguePage({ cursor: null, limit: 10 })).cards).toEqual([]);
+    expect((await repo.getSearchIndexState()).dirtyAt).not.toBeNull();
+  }
+
+  it("a workspace revoke (event or reconcile)", async () => {
+    await cardedAndClean();
+    await repo.revokeWorkspaceEligibility(ORG);
+    await expectGone();
+  });
+
+  it("the maker's own unpublish", async () => {
+    await cardedAndClean();
+    expect((await repo.unpublishProfile(ORG, PROFILE, ACTOR))?.visibility).toBe("private");
+    await expectGone();
+  });
+
+  it("the project going away", async () => {
+    await cardedAndClean();
+    expect(await repo.unpublishByProject(PROJECT)).toBe(1);
+    await expectGone();
+  });
+
+  it("a moderator's removal", async () => {
+    await cardedAndClean();
+    const removed = await repo.setListingModerationState({
+      slug: "acme-thing", state: "removed", at: T1, actId: asUuid("d9d9d9d9-d9d9-4d9d-8d9d-d9d9d9d9d9d9"), legalFrom: ["visible"],
+    });
+    expect(removed).not.toBeNull();
+    await expectGone();
+  });
+
+  it("a revoke that matches nothing marks nothing", async () => {
+    await cardedAndClean();
+    expect(await repo.revokeWorkspaceEligibility(ORG_OTHER)).toEqual([]);
+    expect((await repo.getSearchIndexState()).dirtyAt).toBeNull();
+  });
+});

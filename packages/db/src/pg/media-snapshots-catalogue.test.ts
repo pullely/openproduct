@@ -1202,7 +1202,10 @@ describe("OS5 — the catalogue is materialised", () => {
     expect(await repo.rebuildCatalogue({ now: T3, mergesSince: MERGES_SINCE, endorsementsSince: MERGES_SINCE })).toEqual({ computedAt: T3, cards: 1, written: 1, removed: 0 });
     expect((await repo.listCataloguePage({ cursor: null, limit: 10 })).metrics.get("acme-thing")!.find((m) => m.metric === "merges")!.value).toBe(13);
 
-    await repo.unpublishProfile(ORG, PROFILE, ACTOR);
+    // LX6 — the unpublish takes the card with it, so the rebuild has nothing
+    // left to remove. The rebuild's own removal still covers a row delisted
+    // any other way (a hand edit), which is what the raw update below is.
+    await sql.execute(`UPDATE openproduct.profiles SET visibility = 'private' WHERE id = $1`, [PROFILE]);
     expect(await repo.rebuildCatalogue({ now: T4, mergesSince: MERGES_SINCE, endorsementsSince: MERGES_SINCE })).toEqual({ computedAt: T4, cards: 0, written: 0, removed: 1 });
     const gone = await repo.listCataloguePage({ cursor: null, limit: 10 });
     expect(gone.cards).toEqual([]);
