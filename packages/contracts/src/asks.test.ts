@@ -252,7 +252,7 @@ describe("sharing", () => {
 
   it("says credited contributor only when given a credit", () => {
     const text = askShareText({ slug: "acme", tagline: null, tag: "test", url, credited: { creditLine: "Tried the importer." } });
-    expect(text).toMatch(/^I am now a credited contributor to acme\.\n\nTried the importer\.\n\n/);
+    expect(text).toMatch(/^I am now a credited contributor to acme\.\n\nWhat I helped with: Tried the importer\.\n\n/);
   });
 
   it("puts the whole post in each composer's address", () => {

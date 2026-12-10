@@ -45,7 +45,9 @@ export function askShareText(input: {
   const product = shareProductOf(input.slug, input.tagline);
   const tail = `\n\nIt is being built in the open, and anyone can help:\n${input.url}\n\n#buildinpublic`;
   if (input.credited) {
-    return `I am now a credited contributor to ${product}.\n\n${input.credited.creditLine.replace(/[.\s]+$/, "")}.${tail}`;
+    // What they did is the ask's own title, so it is introduced, not left
+    // standing as a sentence of its own ("Review the copy." reads as an order).
+    return `I am now a credited contributor to ${product}.\n\nWhat I helped with: ${input.credited.creditLine.replace(/[.\s]+$/, "")}.${tail}`;
   }
   return `I just ${HELPED_VERB[input.tag]} ${product}.${tail}`;
 }

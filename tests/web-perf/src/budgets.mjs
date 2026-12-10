@@ -732,9 +732,10 @@ const BUDGETS = {
   [`/${SAMPLE_SLUG}`]: { js: 185_677, doc: 29_317, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   [`/${SAMPLE_SLUG}/updates`]: { js: 185_677, doc: 29_073, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // AK-1 — the Asks tab, budgeted the day it was added: the tabs' one
-  // bundle, and a document of the header and the asks' rows. Reads twice,
-  // like About and Crew (the listing and the directory).
-  [`/${SAMPLE_SLUG}/asks`]: { js: 185_677, doc: 32_000, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  // bundle, and a document of the header and the asks' rows (measured
+  // 27,572 B; the limit is that plus 150 B). Reads twice, like About and
+  // Crew (the listing and the directory).
+  [`/${SAMPLE_SLUG}/asks`]: { js: 185_677, doc: 27_722, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // OPR-3 — THE PRODUCT PAGE'S OTHER THREE TABS, each an address of its own
   // (design §5), budgeted the day they were added (2026-11-15).
   //
