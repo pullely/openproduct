@@ -200,7 +200,17 @@ export default {
           soft: "oklch(var(--seat-soft) / <alpha-value>)",
           wash: "oklch(var(--seat-wash) / <alpha-value>)",
         },
-        sunken: "oklch(var(--sunken) / <alpha-value>)",
+// openproduct-asks AK-1 — an ask's tag, as a fill (a disc, a dot),
+        // and `on` for the ink that sits on one. Never a word's colour.
+        tag: {
+          product: "oklch(var(--tag-product) / <alpha-value>)",
+          build: "oklch(var(--tag-build) / <alpha-value>)",
+          test: "oklch(var(--tag-test) / <alpha-value>)",
+          grow: "oklch(var(--tag-grow) / <alpha-value>)",
+          advise: "oklch(var(--tag-advise) / <alpha-value>)",
+          on: "oklch(var(--tag-on) / <alpha-value>)",
+        },
+                sunken: "oklch(var(--sunken) / <alpha-value>)",
         well: "oklch(var(--well) / <alpha-value>)",
         // FR0 — the ink behind a modal, as a token rather than an inline
         // `oklch(0.2 0.01 80 / 0.45)`. A scrim tuned for a near-white page is

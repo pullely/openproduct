@@ -72,6 +72,11 @@ const SUBSET_OF: Record<InboxKind, "comments" | "launches"> = {
   "thread.private": "comments",
   "thread.private.reply": "comments",
   "thread.private.answered": "comments",
+  // AK-1 — an ask got a reply, or the crew decided on the reader's own: an
+  // exchange the reader is in.
+  "ask.reply": "comments",
+  "ask.accepted": "comments",
+  "ask.thanked": "comments",
 };
 
 const TABS = [
@@ -102,6 +107,10 @@ const TILE_OF: Record<InboxKind, { glyph: string; tile: string }> = {
   "thread.private": { glyph: GLYPH_PRIVATE, tile: "bg-version-soft text-version" },
   "thread.private.reply": { glyph: GLYPH_PRIVATE, tile: "bg-version-soft text-version" },
   "thread.private.answered": { glyph: GLYPH_PRIVATE, tile: "bg-version-soft text-version" },
+  // AK-1 — an ask: the reply glyph on the seat tint ("this is open to you").
+  "ask.reply": { glyph: GLYPH_REPLY, tile: "bg-seat-soft text-seat-ink" },
+  "ask.accepted": { glyph: GLYPH_REPLY, tile: "bg-seat-soft text-seat-ink" },
+  "ask.thanked": { glyph: GLYPH_REPLY, tile: "bg-seat-soft text-seat-ink" },
 };
 
 /** A kind this build does not know — the service can learn one before the

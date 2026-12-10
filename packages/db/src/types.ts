@@ -17,6 +17,12 @@ export type ProductStageName = "idea" | "building" | "stage" | "production";
 export type ProductPostKindName = "feature" | "version" | "demo" | "idea" | "seat";
 export type ProductPostStateName = "draft" | "published" | "removed";
 export type ProductPostReactionName = "useful" | "would_use" | "impressive" | "curious";
+/** AK-1 — an ask's vocabulary (contracts `asks.ts`), as this schema's CHECKs hold it. */
+export type AskTagName = "product" | "build" | "test" | "grow" | "advise";
+export type AskAudienceName = "anyone" | "one";
+export type AskStatusName = "open" | "closed";
+export type AskRatingName = "yes" | "maybe" | "no";
+export type AskReplyStatusName = "new" | "accepted" | "thanked" | "passed";
 
 /** A profile as this schema stores it. Ids are UUIDs; actors are opaque text. */
 /** One curated snapshot entry (OH4). Name and kind, nothing else — an
@@ -489,6 +495,117 @@ export interface RoleOpeningRecord {
   status: RoleOpeningStatus;
   joinLinkRef: string | null;
   sortOrder: number;
+}
+
+// ─── asks (openproduct-asks AK-1) ─────────────────────────────────────────
+
+/** One-off help a product's crew asks for (migration 2335). */
+export interface AskRecord {
+  id: string;
+  profileId: string;
+  title: string;
+  tag: AskTagName;
+  timeLabel: string | null;
+  description: string | null;
+  crewGets: string | null;
+  helperGets: string | null;
+  audience: AskAudienceName;
+  slots: number;
+  prompt1: string;
+  prompt2: string | null;
+  asksRating: boolean;
+  creditLine: string;
+  status: AskStatusName;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+  /** RAW counts, for the crew's own reads. Core floors what a public page says. */
+  replyCount: number;
+  newReplyCount: number;
+}
+
+/** What a maker wrote: an ask's own words. */
+export interface AskFieldsInput {
+  title: string;
+  tag: AskTagName;
+  timeLabel: string | null;
+  description: string | null;
+  crewGets: string | null;
+  helperGets: string | null;
+  audience: AskAudienceName;
+  slots: number;
+  prompt1: string;
+  prompt2: string | null;
+  asksRating: boolean;
+  creditLine: string;
+}
+
+export interface CreateAskInput extends AskFieldsInput {
+  id: Uuid;
+  profileId: Uuid;
+}
+
+/** What one person answered. PRIVATE to the crew and to its author. */
+export interface AskReplyRecord {
+  id: string;
+  askId: string;
+  profileId: string;
+  subjectId: string;
+  answer1: string;
+  answer2: string | null;
+  rating: AskRatingName | null;
+  status: AskReplyStatusName;
+  /** The helper's own answer to "show your name?"; null until they give one. */
+  named: boolean | null;
+  createdAt: string;
+  decidedAt: string | null;
+  namedAt: string | null;
+}
+
+/** A reply with who wrote it, as the crew's list names them. */
+export interface AskReplyPersonRecord extends AskReplyRecord {
+  displayName: string | null;
+  handle: string | null;
+}
+
+export interface RecordAskReplyInput {
+  id: Uuid;
+  askId: Uuid;
+  subjectId: string;
+  answer1: string;
+  answer2: string | null;
+  rating: AskRatingName | null;
+}
+
+/**
+ * What a reply's one statement found. `absent` is an ask that does not exist
+ * or whose listing is not public; `crew` is somebody on the product's own
+ * crew; `full` is an ask that has every reply it asked for.
+ */
+export type RecordAskReplyResult =
+  | { outcome: "created"; reply: AskReplyRecord }
+  | { outcome: "absent" | "closed" | "full" | "duplicate" | "crew" };
+
+/** `settled`: the crew already decided this reply, and a decision is final. */
+export type DecideAskReplyResult =
+  | { outcome: "decided"; reply: AskReplyRecord }
+  | { outcome: "absent" | "settled" };
+
+/** Somebody the product's page names under Helped: accepted AND named. */
+export interface HelpedRecord {
+  displayName: string | null;
+  handle: string | null;
+  creditLine: string;
+  tag: AskTagName;
+  at: string;
+}
+
+/** A helper's own reply on an ask, for the overlay. */
+export interface MyAskReplyRecord {
+  askId: string;
+  replyId: string;
+  status: AskReplyStatusName;
+  named: boolean | null;
 }
 
 export interface PublishedMaintainerRecord {
@@ -2614,6 +2731,42 @@ export interface OpenproductRepository {
   setRoleOpeningJoinLink(id: Uuid, joinLinkRef: string): Promise<RoleOpeningRecord | null>;
   deleteRoleOpening(profileId: Uuid, id: Uuid): Promise<boolean>;
   setMaintainers(profileId: Uuid, maintainers: MaintainerInput[]): Promise<PublishedMaintainerRecord[]>;
+
+  // ---- asks (AK-1): one-off help, its replies, and who is named for it ----
+  createAsk(input: CreateAskInput): Promise<AskRecord>;
+  /** Rewrites an OPEN ask's words. Null when it is not this listing's or is closed. */
+  updateAsk(profileId: Uuid, askId: Uuid, input: AskFieldsInput): Promise<AskRecord | null>;
+  /** Closes an ask; a closed one is answered as it stands. Null when it is not this listing's. */
+  closeAsk(profileId: Uuid, askId: Uuid): Promise<AskRecord | null>;
+  /** THE CREW'S READ: every ask, open first then newest, with its real counts. */
+  listAsks(profileId: Uuid): Promise<AskRecord[]>;
+  getAsk(profileId: Uuid, askId: Uuid): Promise<AskRecord | null>;
+  countOpenAsks(profileId: Uuid): Promise<number>;
+  /** THE PUBLIC READ: open asks only, newest first. Counts are raw; core floors them. */
+  listPublicAsks(profileId: string): Promise<AskRecord[]>;
+  /** An ask on a listed product, whatever its state — the reply door's read. */
+  getListedAsk(askId: Uuid): Promise<{ ask: AskRecord; slug: string } | null>;
+  /**
+   * One reply per person per ask, in ONE statement with its refusals: the ask
+   * is locked, so two people cannot both take the last place.
+   */
+  recordAskReply(input: RecordAskReplyInput): Promise<RecordAskReplyResult>;
+  /** The crew's read of an ask's replies, newest first, each with who wrote it. */
+  listAskReplies(profileId: Uuid, askId: Uuid): Promise<AskReplyPersonRecord[]>;
+  /** The crew decides a NEW reply. Final: a decided reply is `settled`. */
+  decideAskReply(
+    profileId: Uuid,
+    askId: Uuid,
+    replyId: Uuid,
+    status: Exclude<AskReplyStatusName, "new">,
+    now: string,
+  ): Promise<DecideAskReplyResult>;
+  /** The helper's own answer to "show your name?", on their own ACCEPTED reply only. */
+  setAskReplyNamed(subjectId: string, replyId: Uuid, named: boolean, now: string): Promise<{ reply: AskReplyRecord; slug: string } | null>;
+  /** The overlay's bounded question: my replies on these asks. */
+  listMyAskReplies(subjectId: string, askIds: readonly Uuid[]): Promise<MyAskReplyRecord[]>;
+  /** Who the product's page names under Helped: accepted AND named, newest first. */
+  listPublicHelped(profileId: string): Promise<HelpedRecord[]>;
 
   // ---- contributor home (OH0): everything keyed by subject_id ----
   getContributor(subjectId: string): Promise<ContributorRecord | null>;

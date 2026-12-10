@@ -124,7 +124,27 @@ describe("a malformed answer degrades, it does not leak", () => {
       requestedOpenings: [],
       // 2026-12-01 — nor `myPosts`: nothing reads as mine.
       myPosts: [],
+      // AK-1 — nor `askReplies`: no ask reads as answered.
+      askReplies: [],
     });
+    // AK-1 — my replies are read member by member: an id that is not one, a
+    // state this page does not know and a name that is not a boolean never
+    // reach a renderer, and the rest of the overlay still stands.
+    const ask = `ask_${"a".repeat(32)}`;
+    const reply = `arp_${"b".repeat(32)}`;
+    const withReplies = structuredClone(good) as { data: { overlay: Record<string, unknown> } };
+    withReplies.data.overlay.askReplies = [
+      { askId: ask, replyId: reply, status: "accepted", named: null },
+      { askId: "not-an-ask", replyId: reply, status: "new", named: null },
+      { askId: ask, replyId: "arp_1", status: "new", named: null },
+      { askId: ask, replyId: reply, status: "celebrated", named: true },
+      { askId: ask, replyId: reply, status: "thanked", named: "yes" },
+      "nonsense",
+    ];
+    expect(parseOverlay(withReplies)!.askReplies).toEqual([
+      { askId: ask, replyId: reply, status: "accepted", named: null },
+      { askId: ask, replyId: reply, status: "thanked", named: null },
+    ]);
     // Not about an attacker — this is our own origin. It is that a shape
     // change downstream must degrade to an anonymous-looking page (always
     // correct) rather than to `undefined` reaching a renderer.
@@ -319,6 +339,8 @@ function emptyOverlay() {
     crew: [] as Array<{ slug: string; org: string; profile: string }>,
     requestedOpenings: [] as string[],
     myPosts: [] as string[],
+    // AK-1 — my own reply to each ask the page drew.
+    askReplies: [] as Array<{ askId: string; replyId: string; status: string; named: boolean | null }>,
   };
 }
 

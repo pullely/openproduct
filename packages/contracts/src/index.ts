@@ -5,6 +5,7 @@ import type { MilestoneCounts, ProductStage, PublicMilestone } from "./product-p
 import type { WhereItRuns } from "./stage-change.js";
 import type { ProductLink } from "./product-links.js";
 import type { TipLink } from "./tip-links.js";
+import type { PublicAsk, PublicHelped } from "./asks.js";
 
 // The public plane's wire contracts (saas-openproduct OD0).
 //
@@ -346,6 +347,17 @@ export interface PublicProfile {
   components: PublicComponent[] | null;
   maintainers: PublicMaintainer[];
   roleOpenings: PublicRoleOpening[];
+  /**
+   * AK-1 — the product's OPEN asks, newest first: one-off help the crew asks
+   * for. Optional on the wire, like `links`: a document cached before AK-1
+   * has no such key, and the page then draws none. No reply is in it.
+   */
+  asks?: PublicAsk[];
+  /**
+   * AK-1 — who helped: each one a reply the crew accepted whose author
+   * agreed to be named. Newest first. Optional on the wire, like `asks`.
+   */
+  helped?: PublicHelped[];
   /** SN2 — see PublicProfileCard.metrics. */
   metrics: PublicMetric[];
   /**
@@ -500,6 +512,10 @@ export const PUBLIC_PROFILE_CARD_KEYS = [
 ] as const;
 
 export const PUBLIC_PROFILE_KEYS = [
+  // AK-1 — the product's open asks, and (`helped`, below) who helped. These
+  // two literal edits are the reviewable act the exact-key-set test forces.
+  // No reply is in either: a reply is the crew's to read.
+  "asks",
   // OH4 — the first deliberate widening: this literal edit IS the reviewable
   // act the exact-key-set test exists to force. CT1 is the second.
   "category",
@@ -512,6 +528,7 @@ export const PUBLIC_PROFILE_KEYS = [
   "components",
   // PP1 — the follower count. A number, never a list (WC2-7).
   "followers",
+  "helped",
   "hosting",
   // TS1 — whether crawlers may amplify this listing. A property of the
   // listing rather than of the visitor, so it sits in the cacheable document
@@ -1278,6 +1295,11 @@ export * from "./tip-links.js";
 /** SC-3 (openproduct-stages-crew) — crew roles, and the crew's own list. */
 export * from "./crew-roles.js";
 export * from "./orunbase-sync.js";
+/** AK-1 (openproduct-asks) — one-off help: asks, replies, credit. */
+export * from "./asks.js";
+export * from "./ask-templates.js";
+export * from "./ask-input.js";
+export * from "./ask-share.js";
 
 /** Repo health's three read facts (2026-12-01). `null` is "not read". */
 export interface RepoHealthFacts {

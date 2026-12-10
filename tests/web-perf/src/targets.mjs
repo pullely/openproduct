@@ -65,6 +65,8 @@ const EXEMPT = new Map([
   // that is the equivalent target) moved from the product's one page to its
   // Talk tab — and stays on an idea's one page.
   ["/product-00/updates", new Map(OBSERVED_LABELS)],
+  // AK-1 — the Asks tab draws the same side column.
+  ["/product-00/asks", new Map(OBSERVED_LABELS)],
   ["/product-00/crew", new Map(OBSERVED_LABELS)],
   [
     "/product-00/talk",

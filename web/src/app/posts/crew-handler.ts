@@ -21,6 +21,7 @@
 // on a product its sender is already on the crew of.
 
 import {
+  ASK_ID_RE,
   crewCursor,
   readCrewChanges,
   readCrewQuery,
@@ -39,6 +40,12 @@ import { sanitizeReturnTo } from "../auth/auth";
 
 import {
   changeCrewStage,
+  closeCrewAsk,
+  createCrewAsk,
+  decideCrewAskReply,
+  listCrewAskReplies,
+  listCrewAsks,
+  updateCrewAsk,
   createCrewMilestone,
   createCrewPost,
   createCrewSeat,
@@ -64,6 +71,7 @@ import {
   type CrewResult,
 } from "./crew-api";
 import {
+  readAskAct,
   readMilestoneAct,
   readPostAct,
   readProfilePatch,
@@ -120,6 +128,10 @@ export const CREW_NOTICES = {
   "seat-added": "Seat added",
   "seat-saved": "Seat saved",
   "seat-removed": "Seat removed",
+  "ask-added": "Ask added",
+  "ask-saved": "Ask saved",
+  "ask-closed": "Ask closed",
+  "reply-decided": "Saved",
 } as const;
 export type CrewNotice = keyof typeof CREW_NOTICES;
 
@@ -418,6 +430,50 @@ export async function handleSeatWrite(call: CrewCall): Promise<CrewAnswer> {
   if (call.json) return json(200, { data: result.data });
   const offered = "offeredPostId" in result.data ? result.data.offeredPostId : null;
   return { kind: "redirect", to: withQuery(back, { notice: SEAT_NOTICE[act.intent], offered }) };
+}
+
+// ─── asks (AK-1) ───────────────────────────────────────────────────────────
+
+const ASK_NOTICE = { create: "ask-added", update: "ask-saved", close: "ask-closed", decide: "reply-decided" } as const;
+
+/**
+ * `GET /{slug}/manage/asks` — every ask the product has, with its real reply
+ * counts; with `?ask=ask_…`, that ask and what people wrote back. Anybody on
+ * the crew reads it; core answers 404 to everybody else. The replies are the
+ * crew's alone and are never in a public document.
+ */
+export async function handleAsksRead(call: CrewCall): Promise<CrewAnswer> {
+  const askId = new URLSearchParams(call.search ?? "").get("ask");
+  if (askId !== null) {
+    if (!ASK_ID_RE.test(askId)) return json(404, { error: { code: "not_found", message: "Not found" } });
+    return crewRead(call, (token, ids) => listCrewAskReplies(token, ids, askId, call.fetchImpl));
+  }
+  return crewRead(call, (token, ids) => listCrewAsks(token, ids, call.fetchImpl));
+}
+
+/**
+ * `POST /{slug}/manage/asks` — open, edit or close an ask, or decide one
+ * reply (accept, thank, pass). A form returns (303) to `return_to`, else the
+ * product's Asks tab, with `notice`; an enhanced caller gets core's own data.
+ */
+export async function handleAskWrite(call: CrewCall): Promise<CrewAnswer> {
+  const back = returnTarget(call.fields, `/${call.slug}/asks`);
+  if (!call.token) return { kind: "signin", returnTo: back };
+  const act = readAskAct(call.fields);
+  if ("kind" in act) return failure(call, back, act);
+  const crew = await crewFor(call, back);
+  if (!crew.ok) return crew.answer;
+  const result =
+    act.intent === "create"
+      ? await createCrewAsk(crew.token, crew.ids, act.body, call.fetchImpl)
+      : act.intent === "update"
+        ? await updateCrewAsk(crew.token, crew.ids, act.askId, act.body, call.fetchImpl)
+        : act.intent === "close"
+          ? await closeCrewAsk(crew.token, crew.ids, act.askId, call.fetchImpl)
+          : await decideCrewAskReply(crew.token, crew.ids, act.askId, act.replyId, act.decision, call.fetchImpl);
+  if (result.kind !== "ok") return notOk(call, back, result);
+  if (call.json) return json(200, { data: result.data });
+  return { kind: "redirect", to: withQuery(back, { notice: ASK_NOTICE[act.intent] }) };
 }
 
 // ─── the listing's own fields, and needs-you ───────────────────────────────

@@ -282,6 +282,7 @@ describe("byte-identical anonymous pages", () => {
       // OPR-3 — the product page's render, and the tab routes over it.
       "[slug]/product-page.tsx",
       "[slug]/updates/page.tsx",
+      "[slug]/asks/page.tsx",
       "[slug]/crew/page.tsx",
       "[slug]/talk/page.tsx",
       "[slug]/updates/[cursor]/page.tsx",

@@ -294,7 +294,7 @@ export const FINISH_LABEL: Record<"pricing" | "hosting" | "stack", string> = {
 /** The crew's own handlers under the product's address. */
 export function manageRoute(
   slug: string,
-  route: "profile" | "milestones" | "posts" | "needs-you" | "seats" | "stage" | "crew" | "orunbase",
+  route: "profile" | "milestones" | "posts" | "needs-you" | "seats" | "stage" | "crew" | "orunbase" | "asks",
 ): string {
   return `/${slug}/manage/${route}`;
 }

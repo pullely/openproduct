@@ -88,6 +88,16 @@ import type {
   HandleRecord,
   RepoObservation,
   RoleOpeningRecord,
+  AskFieldsInput,
+  AskRecord,
+  AskReplyPersonRecord,
+  AskReplyRecord,
+  CreateAskInput,
+  DecideAskReplyResult,
+  HelpedRecord,
+  MyAskReplyRecord,
+  RecordAskReplyInput,
+  RecordAskReplyResult,
   UpdateProfileInput,
   UpsertRoleOpeningInput,
   CrewOfRecord,
@@ -707,6 +717,102 @@ function roleOpeningOf(row: RoleOpeningRow): RoleOpeningRecord {
     sortOrder: Number(row.sort_order),
   };
 }
+
+// ─── asks (AK-1, migration 2335) ──────────────────────────────────────────
+
+/** An ask's columns, with its two reply counts beside them. `a` is the ask. */
+const ASK_COLUMNS = `a.id, a.profile_id, a.title, a.tag, a.time_label, a.description, a.crew_gets,
+       a.helper_gets, a.audience, a.slots, a.prompt_1, a.prompt_2, a.asks_rating, a.credit_line,
+       a.status, a.created_at, a.updated_at, a.closed_at,
+       (SELECT count(*) FROM openproduct.ask_replies r WHERE r.ask_id = a.id) AS reply_count,
+       (SELECT count(*) FROM openproduct.ask_replies r WHERE r.ask_id = a.id AND r.status = 'new') AS new_reply_count`;
+
+type AskRow = {
+  id: string;
+  profile_id: string;
+  title: string;
+  tag: string;
+  time_label: string | null;
+  description: string | null;
+  crew_gets: string | null;
+  helper_gets: string | null;
+  audience: string;
+  slots: number | string;
+  prompt_1: string;
+  prompt_2: string | null;
+  asks_rating: boolean;
+  credit_line: string;
+  status: string;
+  created_at: string | Date;
+  updated_at: string | Date;
+  closed_at: string | Date | null;
+  reply_count: number | string;
+  new_reply_count: number | string;
+};
+
+function askOf(row: AskRow): AskRecord {
+  return {
+    id: row.id,
+    profileId: row.profile_id,
+    title: row.title,
+    tag: row.tag as AskRecord["tag"],
+    timeLabel: row.time_label,
+    description: row.description,
+    crewGets: row.crew_gets,
+    helperGets: row.helper_gets,
+    audience: row.audience === "one" ? "one" : "anyone",
+    slots: Number(row.slots),
+    prompt1: row.prompt_1,
+    prompt2: row.prompt_2,
+    asksRating: row.asks_rating === true,
+    creditLine: row.credit_line,
+    status: row.status === "closed" ? "closed" : "open",
+    createdAt: iso(row.created_at)!,
+    updatedAt: iso(row.updated_at)!,
+    closedAt: iso(row.closed_at),
+    replyCount: Number(row.reply_count ?? 0),
+    newReplyCount: Number(row.new_reply_count ?? 0),
+  };
+}
+
+const ASK_REPLY_COLUMNS = `r.id, r.ask_id, r.profile_id, r.subject_id, r.answer_1, r.answer_2, r.rating,
+       r.status, r.named, r.created_at, r.decided_at, r.named_at`;
+
+type AskReplyRow = {
+  id: string;
+  ask_id: string;
+  profile_id: string;
+  subject_id: string;
+  answer_1: string;
+  answer_2: string | null;
+  rating: string | null;
+  status: string;
+  named: boolean | null;
+  created_at: string | Date;
+  decided_at: string | Date | null;
+  named_at: string | Date | null;
+};
+
+function askReplyOf(row: AskReplyRow): AskReplyRecord {
+  const status = row.status === "accepted" || row.status === "thanked" || row.status === "passed" ? row.status : "new";
+  return {
+    id: row.id,
+    askId: row.ask_id,
+    profileId: row.profile_id,
+    subjectId: row.subject_id,
+    answer1: row.answer_1,
+    answer2: row.answer_2,
+    rating: row.rating === "yes" || row.rating === "maybe" || row.rating === "no" ? row.rating : null,
+    status,
+    named: row.named === true ? true : row.named === false ? false : null,
+    createdAt: iso(row.created_at)!,
+    decidedAt: iso(row.decided_at),
+    namedAt: iso(row.named_at),
+  };
+}
+
+/** How many people may OFFER on an ask the crew gives to one person. */
+const ASK_OFFERS_MAX = 50;
 
 type MaintainerRow = {
   profile_id: string;
@@ -1767,6 +1873,16 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
     const res = await sql.execute<ProfileRow>(text, params);
     const row = res.rows[0];
     return row ? profileOf(row) : null;
+  }
+
+  /** AK-1 — one ask of one listing, with its counts: the read every ask write answers with. */
+  async function readAsk(profileId: string, askId: string): Promise<AskRecord | null> {
+    const res = await sql.execute<AskRow>(
+      `SELECT ${ASK_COLUMNS} FROM openproduct.asks a WHERE a.profile_id = $1 AND a.id = $2`,
+      [profileId, askId],
+    );
+    const row = res.rows[0];
+    return row ? askOf(row) : null;
   }
 
   /**
@@ -4096,6 +4212,297 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         [profileId, id],
       );
       return res.rowCount > 0;
+    },
+
+    // ─── asks (AK-1) ────────────────────────────────────────────────────────
+
+    async createAsk(input: CreateAskInput): Promise<AskRecord> {
+      const res = await sql.execute<AskRow>(
+        `WITH a AS (
+           INSERT INTO openproduct.asks
+             (id, profile_id, title, tag, time_label, description, crew_gets, helper_gets,
+              audience, slots, prompt_1, prompt_2, asks_rating, credit_line)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+           RETURNING *
+         )
+         SELECT ${ASK_COLUMNS} FROM a`,
+        [
+          input.id,
+          input.profileId,
+          input.title,
+          input.tag,
+          input.timeLabel,
+          input.description,
+          input.crewGets,
+          input.helperGets,
+          input.audience,
+          input.slots,
+          input.prompt1,
+          input.prompt2,
+          input.asksRating,
+          input.creditLine,
+        ],
+      );
+      return askOf(res.rows[0]!);
+    },
+
+    async updateAsk(profileId: Uuid, askId: Uuid, input: AskFieldsInput): Promise<AskRecord | null> {
+      // An OPEN ask only: a closed one is a record a credit may point at, and
+      // its words stay what people answered.
+      // A write and then the read of what it left: the counts beside an ask
+      // are the crew's read's, and one projection (`ASK_COLUMNS`) draws both.
+      const res = await sql.execute<{ id: string }>(
+        `UPDATE openproduct.asks
+            SET title = $3, tag = $4, time_label = $5, description = $6, crew_gets = $7,
+                helper_gets = $8, audience = $9, slots = $10, prompt_1 = $11, prompt_2 = $12,
+                asks_rating = $13, credit_line = $14, updated_at = now()
+          WHERE profile_id = $1 AND id = $2 AND status = 'open'
+          RETURNING id`,
+        [
+          profileId,
+          askId,
+          input.title,
+          input.tag,
+          input.timeLabel,
+          input.description,
+          input.crewGets,
+          input.helperGets,
+          input.audience,
+          input.slots,
+          input.prompt1,
+          input.prompt2,
+          input.asksRating,
+          input.creditLine,
+        ],
+      );
+      return res.rows[0] ? readAsk(profileId, askId) : null;
+    },
+
+    async closeAsk(profileId: Uuid, askId: Uuid): Promise<AskRecord | null> {
+      // Idempotent: closing a closed ask answers it as it stands and keeps
+      // the moment it first closed.
+      const res = await sql.execute<{ id: string }>(
+        `UPDATE openproduct.asks
+            SET status = 'closed', closed_at = coalesce(closed_at, now()), updated_at = now()
+          WHERE profile_id = $1 AND id = $2
+          RETURNING id`,
+        [profileId, askId],
+      );
+      return res.rows[0] ? readAsk(profileId, askId) : null;
+    },
+
+    async listAsks(profileId: Uuid): Promise<AskRecord[]> {
+      const res = await sql.execute<AskRow>(
+        `SELECT ${ASK_COLUMNS}
+           FROM openproduct.asks a
+          WHERE a.profile_id = $1
+          ORDER BY (a.status = 'open') DESC, a.created_at DESC, a.id
+          LIMIT 200`,
+        [profileId],
+      );
+      return res.rows.map(askOf);
+    },
+
+    async getAsk(profileId: Uuid, askId: Uuid): Promise<AskRecord | null> {
+      return readAsk(profileId, askId);
+    },
+
+    async countOpenAsks(profileId: Uuid): Promise<number> {
+      const res = await sql.execute<{ n: number | string }>(
+        `SELECT count(*) AS n FROM openproduct.asks WHERE profile_id = $1 AND status = 'open'`,
+        [profileId],
+      );
+      return Number(res.rows[0]?.n ?? 0);
+    },
+
+    async listPublicAsks(profileId: string): Promise<AskRecord[]> {
+      // OPEN ASKS ONLY, and nothing of a reply but how many there are — which
+      // core floors before it leaves (contracts `chooseAskReplyCount`).
+      const res = await sql.execute<AskRow>(
+        `SELECT ${ASK_COLUMNS}
+           FROM openproduct.asks a
+          WHERE a.profile_id = $1 AND a.status = 'open'
+          ORDER BY a.created_at DESC, a.id
+          LIMIT 50`,
+        [profileId],
+      );
+      return res.rows.map(askOf);
+    },
+
+    async getListedAsk(askId: Uuid): Promise<{ ask: AskRecord; slug: string } | null> {
+      // The reply door's read: an ask exists for a stranger only while its
+      // listing is public and visible. A draft's ask is the same nothing an
+      // unknown id is.
+      const res = await sql.execute<AskRow & { slug: string }>(
+        `SELECT ${ASK_COLUMNS}, p.slug
+           FROM openproduct.asks a
+           JOIN openproduct.profiles p ON p.id = a.profile_id
+          WHERE a.id = $1 AND ${listed("p")}`,
+        [askId],
+      );
+      const row = res.rows[0];
+      return row ? { ask: askOf(row), slug: row.slug } : null;
+    },
+
+    async recordAskReply(input: RecordAskReplyInput): Promise<RecordAskReplyResult> {
+      // ONE STATEMENT, so the refusals and the write cannot drift apart. The
+      // ask's row is locked first (FOR UPDATE), so two people answering at
+      // once are serialised and the last place is taken once.
+      //
+      //   absent     no such ask, or its listing is not public
+      //   closed     the crew closed it
+      //   crew       somebody on the product's own crew
+      //   duplicate  one reply per person per ask
+      //   full       an `anyone` ask has `slots` replies; a `one` ask stops
+      //              taking offers at ASK_OFFERS_MAX
+      const res = await sql.execute<
+        Partial<AskReplyRow> & { ask_status: string; mine: boolean; crew: boolean; full: boolean }
+      >(
+        `WITH target AS (
+           SELECT a.id, a.profile_id, a.status,
+                  CASE WHEN a.audience = 'one' THEN ${ASK_OFFERS_MAX} ELSE a.slots END AS cap
+             FROM openproduct.asks a
+             JOIN openproduct.profiles p ON p.id = a.profile_id
+            WHERE a.id = $2 AND ${listed("p")}
+            FOR UPDATE OF a
+         ),
+         facts AS (
+           SELECT t.id, t.profile_id, t.status,
+                  EXISTS (SELECT 1 FROM openproduct.ask_replies x
+                           WHERE x.ask_id = t.id AND x.subject_id = $3) AS mine,
+                  EXISTS (SELECT 1 FROM openproduct.listing_maintainers lm
+                           WHERE lm.profile_id = t.profile_id AND lm.subject_id = $3) AS crew,
+                  (SELECT count(*) FROM openproduct.ask_replies x WHERE x.ask_id = t.id) >= t.cap AS full
+             FROM target t
+         ),
+         r AS (
+           INSERT INTO openproduct.ask_replies (id, ask_id, profile_id, subject_id, answer_1, answer_2, rating)
+           SELECT $1, f.id, f.profile_id, $3, $4, $5, $6
+             FROM facts f
+            WHERE f.status = 'open' AND NOT f.mine AND NOT f.crew AND NOT f.full
+           ON CONFLICT (ask_id, subject_id) DO NOTHING
+           RETURNING *
+         )
+         SELECT f.status AS ask_status, f.mine, f.crew, f.full, ${ASK_REPLY_COLUMNS}
+           FROM facts f
+           LEFT JOIN r ON true`,
+        [input.id, input.askId, input.subjectId, input.answer1, input.answer2, input.rating],
+      );
+      const row = res.rows[0];
+      if (!row) return { outcome: "absent" };
+      if (row.id) return { outcome: "created", reply: askReplyOf(row as AskReplyRow) };
+      if (row.ask_status !== "open") return { outcome: "closed" };
+      if (row.crew) return { outcome: "crew" };
+      if (row.mine) return { outcome: "duplicate" };
+      if (row.full) return { outcome: "full" };
+      // The insert met its own conflict: the same person, twice at once.
+      return { outcome: "duplicate" };
+    },
+
+    async listAskReplies(profileId: Uuid, askId: Uuid): Promise<AskReplyPersonRecord[]> {
+      // THE CREW'S READ (core checks the reader first). The name is what the
+      // person wrote about themselves; their handle only while their public
+      // page resolves (the shared join). The subject id stays in core.
+      const res = await sql.execute<AskReplyRow & { display_name: string | null; handle: string | null }>(
+        `SELECT ${ASK_REPLY_COLUMNS}, cc.display_name, h.handle
+           FROM openproduct.ask_replies r
+           LEFT JOIN openproduct.contributors cc ON cc.subject_id = r.subject_id
+           ${handleJoinFor("r.subject_id")}
+          WHERE r.profile_id = $1 AND r.ask_id = $2
+          ORDER BY r.created_at DESC, r.id
+          LIMIT 200`,
+        [profileId, askId],
+      );
+      return res.rows.map((row) => ({ ...askReplyOf(row), displayName: row.display_name, handle: row.handle }));
+    },
+
+    async decideAskReply(profileId, askId, replyId, status, now): Promise<DecideAskReplyResult> {
+      // FINAL, in the statement: only a `new` reply takes a decision. A row
+      // that exists and did not move was already decided. The reply is
+      // addressed by its listing AND its ask, so another ask's reply is absent.
+      const res = await sql.execute<AskReplyRow & { moved: boolean }>(
+        `WITH moved AS (
+           UPDATE openproduct.ask_replies
+              SET status = $4, decided_at = $5
+            WHERE profile_id = $1 AND ask_id = $2 AND id = $3 AND status = 'new'
+            RETURNING id
+         )
+         SELECT ${ASK_REPLY_COLUMNS}, EXISTS (SELECT 1 FROM moved) AS moved
+           FROM openproduct.ask_replies r
+          WHERE r.profile_id = $1 AND r.ask_id = $2 AND r.id = $3`,
+        [profileId, askId, replyId, status, now],
+      );
+      const row = res.rows[0];
+      if (!row) return { outcome: "absent" };
+      if (!row.moved) return { outcome: "settled" };
+      // The SELECT reads the snapshot from before the UPDATE; say what it wrote.
+      return { outcome: "decided", reply: { ...askReplyOf(row), status, decidedAt: now } };
+    },
+
+    async setAskReplyNamed(subjectId, replyId, named, now) {
+      // THE HELPER'S OWN WORD, on their own reply, and only once the crew
+      // accepted it (the CHECK holds the same rule). Changeable: somebody who
+      // agreed may take their name down again.
+      const res = await sql.execute<AskReplyRow & { slug: string }>(
+        `WITH r AS (
+           UPDATE openproduct.ask_replies
+              SET named = $3, named_at = $4
+            WHERE id = $2 AND subject_id = $1 AND status = 'accepted'
+            RETURNING *
+         )
+         SELECT ${ASK_REPLY_COLUMNS}, p.slug
+           FROM r
+           JOIN openproduct.profiles p ON p.id = r.profile_id`,
+        [subjectId, replyId, named, now],
+      );
+      const row = res.rows[0];
+      return row ? { reply: askReplyOf(row), slug: row.slug } : null;
+    },
+
+    async listMyAskReplies(subjectId: string, askIds: readonly Uuid[]): Promise<MyAskReplyRecord[]> {
+      if (askIds.length === 0) return [];
+      const res = await sql.execute<{ id: string; ask_id: string; status: string; named: boolean | null }>(
+        `SELECT id, ask_id, status, named
+           FROM openproduct.ask_replies
+          WHERE subject_id = $1 AND ask_id = ANY($2::uuid[])`,
+        [subjectId, [...askIds]],
+      );
+      return res.rows.map((row) => ({
+        askId: row.ask_id,
+        replyId: row.id,
+        status: row.status === "accepted" || row.status === "thanked" || row.status === "passed" ? row.status : "new",
+        named: row.named === true ? true : row.named === false ? false : null,
+      }));
+    },
+
+    async listPublicHelped(profileId: string): Promise<HelpedRecord[]> {
+      // BOTH HALVES OR NOTHING: the crew accepted AND the helper agreed. The
+      // predicate is here, in SQL, so no caller can publish a name by
+      // forgetting a filter. Nothing of the reply's words is selected.
+      const res = await sql.execute<{
+        display_name: string | null;
+        handle: string | null;
+        credit_line: string;
+        tag: string;
+        at: string | Date;
+      }>(
+        `SELECT cc.display_name, h.handle, a.credit_line, a.tag, r.decided_at AS at
+           FROM openproduct.ask_replies r
+           JOIN openproduct.asks a ON a.id = r.ask_id
+           LEFT JOIN openproduct.contributors cc ON cc.subject_id = r.subject_id
+           ${handleJoinFor("r.subject_id")}
+          WHERE r.profile_id = $1 AND r.status = 'accepted' AND r.named IS TRUE
+          ORDER BY r.decided_at DESC, r.id
+          LIMIT 100`,
+        [profileId],
+      );
+      return res.rows.map((row) => ({
+        displayName: row.display_name,
+        handle: row.handle,
+        creditLine: row.credit_line,
+        tag: row.tag as HelpedRecord["tag"],
+        at: iso(row.at)!,
+      }));
     },
 
     // Replace-the-set, because publication is a deliberate list rather than an

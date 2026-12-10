@@ -23,6 +23,7 @@ import {
   parseFollowKeys,
   parseOverlayPostIds,
   parseOverlayProductPostIds,
+  parseOverlayAskIds,
   parseOverlayOpeningIds,
   followKey,
   type FollowTarget,
@@ -46,10 +47,13 @@ import { errorResponse, successResponse, validationError } from "../http.js";
 import {
   orgPublicId,
   parseProductPostPublicId,
+  parseAskPublicId,
   parseRoleOpeningPublicId,
   productPostPublicId,
   profilePublicId,
   projectPublicId,
+  askPublicId,
+  askReplyPublicId,
   roleOpeningPublicId,
   type Uuid,
 } from "../ids.js";
@@ -100,6 +104,8 @@ export interface MeHandlerDeps {
     | "listProductPostReactionsBy"
     | "listCrewOf"
     | "listPendingApplicationOpenings"
+    // AK-1 — the overlay's sixth bounded question: my own reply on an ask.
+    | "listMyAskReplies"
   >;
   /** The moment an exit's kept rows are stamped with (the handle's release). */
   now?: () => Date;
@@ -563,10 +569,16 @@ export async function handleGetOverlay(
     const uuid = parseRoleOpeningPublicId(id);
     return uuid ? [uuid] : [];
   });
+  // AK-1 — the asks the page drew (`ask_…`): one more bounded question,
+  // answered with my own reply on each and nobody else's.
+  const askIds = parseOverlayAskIds(url.searchParams.get("asks")).flatMap((id) => {
+    const uuid = parseAskPublicId(id);
+    return uuid ? [uuid] : [];
+  });
   // Four reads, one round trip: the counts, the follows, and — for the account
   // menu's identity block — the visitor's own handle and whether their page is
   // on.
-  const [record, handle, contributor, followed, postVotes, myPosts, unread, reacted, crew, requested] = await Promise.all([
+  const [record, handle, contributor, followed, postVotes, myPosts, unread, reacted, crew, requested, askReplies] = await Promise.all([
     deps.repo.overlayFor(actor.subjectId, ids),
     deps.repo.getActiveHandleForSubject(actor.subjectId),
     deps.repo.getContributor(actor.subjectId),
@@ -603,6 +615,9 @@ export async function handleGetOverlay(
     openingIds.length === 0
       ? Promise.resolve([] as string[])
       : deps.repo.listPendingApplicationOpenings(actor.subjectId, openingIds),
+    askIds.length === 0
+      ? Promise.resolve([] as Awaited<ReturnType<MeHandlerDeps["repo"]["listMyAskReplies"]>>)
+      : deps.repo.listMyAskReplies(actor.subjectId, askIds),
   ]);
   const reactions: Record<string, MeOverlay["reactions"][string]> = {};
   for (const row of reacted) reactions[productPostPublicId(row.postId)] = row.reaction;
@@ -630,6 +645,14 @@ export async function handleGetOverlay(
       role: entry.role,
     })),
     requestedOpenings: requested.map((id) => roleOpeningPublicId(id)),
+    // AK-1 — public ids both ways; a reply's words are not in it, only where
+    // the crew's decision stands and what I said about my name.
+    askReplies: askReplies.map((reply) => ({
+      askId: askPublicId(reply.askId),
+      replyId: askReplyPublicId(reply.replyId),
+      status: reply.status,
+      named: reply.named,
+    })),
   };
   return successResponse({ overlay }, requestId, 200);
 }

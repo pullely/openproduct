@@ -95,6 +95,7 @@ const SERVER_FILES = [
   PAGE,
   "[slug]/page.tsx",
   "[slug]/updates/page.tsx",
+  "[slug]/asks/page.tsx",
   "[slug]/crew/page.tsx",
   "[slug]/talk/page.tsx",
   "[slug]/updates/[cursor]/page.tsx",
@@ -105,6 +106,10 @@ const CREW: OverlayCrew = { slug: "ackstack", org: "org_1", profile: "opp_1", ro
 describe("no maker element is in any server render", () => {
   it("finds the maker components, so an empty folder cannot read as a pass", () => {
     expect(COMPONENTS.sort()).toEqual([
+      // AK-1 — the studio's asks: the two pop-ups (add or edit an ask, read
+      // its replies) and the list they open from, fetched for the crew only.
+      "ask-dialogs.tsx",
+      "asks-manager.tsx",
       // SC-3 — the Edit crew popup and the crew tab's roles card, fetched
       // for the crew only.
       "crew-dialog.tsx",
@@ -149,9 +154,10 @@ describe("no maker element is in any server render", () => {
     }
     // …and each gate asks `useMaker` before it fetches anything.
     const gates = code(`${MAKER_DIR}/lazy.tsx`);
-    expect(gates.match(/React\.lazy\(\(\) =>\s*import\("\.\/(view-switch|needs-you|new-post|milestones|crew-roles|orunbase-card)"\)/g)).toHaveLength(7);
-    expect(gates).not.toMatch(/^import .* from "\.\/(view-switch|needs-you|new-post|milestones|crew-roles|crew-dialog|crew-model|orunbase-card|orunbase-model|model|act)";$/m);
-    expect(gates.match(/if \(!managing\) return null;/g)).toHaveLength(3);
+    expect(gates.match(/React\.lazy\(\(\) =>\s*import\("\.\/(view-switch|needs-you|new-post|milestones|crew-roles|orunbase-card|asks-manager)"\)/g)).toHaveLength(8);
+    expect(gates).not.toMatch(/^import .* from "\.\/(view-switch|needs-you|new-post|milestones|crew-roles|crew-dialog|crew-model|orunbase-card|orunbase-model|asks-manager|ask-dialogs|ask-form|model|act)";$/m);
+    // AK-1 — the studio's asks are the fourth piece gated on Manage.
+    expect(gates.match(/if \(!managing\) return null;/g)).toHaveLength(4);
     // 2026-12-01 — "Edit post" is the crew who write, outside the studio too:
     // a published post had no other way back into the builder.
     expect(gates).toContain("if (!writes || crew === null) return null;");
@@ -162,7 +168,7 @@ describe("no maker element is in any server render", () => {
     expect(gates).toContain('if (mode !== "manage") return null;');
     // LR-11 — "Finish your listing": the crew who write, on Manage.
     expect(gates).toContain("if (!managing || !writes) return null;");
-    expect(gates.match(/<React\.Suspense fallback=\{null\}>/g)).toHaveLength(8);
+    expect(gates.match(/<React\.Suspense fallback=\{null\}>/g)).toHaveLength(9);
     // Edit crew's popup is fetched from inside the roles card, when pressed.
     expect(code(`${MAKER_DIR}/crew-roles.tsx`)).toContain('React.lazy(() => import("./crew-dialog")');
     // The two files that draw something for a visitor as well (the pitch,
@@ -424,6 +430,8 @@ describe("the product page is not an editor: its header links to the studio", ()
     expect(code("studio/[org]/[profile]/settings/page.tsx")).toContain("<ProductTools profile={profile} />");
     // 2026-12-01 — every post with Edit and Remove, and the crew's roles.
     expect(tools).toContain("<PostsManager slug={profile.slug} />");
+    // AK-1 — the asks and their replies, in a card of their own.
+    expect(tools).toContain("<AsksManager slug={profile.slug} />");
     expect(tools).toContain("<CrewRoles slug={slug} />");
     expect(code("studio/[org]/[profile]/settings/page.tsx")).toContain("<StudioCrewRoles slug={profile.slug} />");
   });
@@ -520,7 +528,15 @@ describe("Needs you: a seat request is reviewed on Orunbase", () => {
     // A request is a join request of the workspace behind the listing; this
     // site holds a snapshot of it and cannot decide one. A button that
     // cannot work is not drawn.
-    const files = [PAGE, ...readdirSync(resolve(APP, MAKER_DIR)).map((file) => `${MAKER_DIR}/${file}`)];
+    //
+    // AK-1 — AN ASK'S REPLY IS A DIFFERENT THING, AND IT IS DECIDED HERE:
+    // the reply is this site's own row, and the crew accepts, thanks or
+    // passes on it in the studio's replies pop-up (`ask-dialogs.tsx`). That
+    // one file is exempt, by name; a seat request still has no button.
+    const files = [PAGE, ...readdirSync(resolve(APP, MAKER_DIR)).map((file) => `${MAKER_DIR}/${file}`)].filter(
+      (file) => file !== `${MAKER_DIR}/ask-dialogs.tsx`,
+    );
+    expect(code(`${MAKER_DIR}/ask-dialogs.tsx`)).toContain('{ decision: "accept", label: "Accept and offer credit"');
     for (const file of files) {
       const source = code(file);
       expect([file, /\b(Accept|Decline|Approve|Deny|Reject)\b/.test(source)]).toEqual([file, false]);

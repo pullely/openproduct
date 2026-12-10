@@ -377,6 +377,10 @@ describe("the four kinds, and the fifth that is not here", () => {
   it("ships exactly four, a followed listing's launch, and the three about a private thread (OPR-4)", () => {
     expect([...INBOX_KINDS].sort()).toEqual(
       [
+        // AK-1 — the three about an ask.
+        "ask.accepted",
+        "ask.reply",
+        "ask.thanked",
         "launch.listing",
         "launch.topic",
         "post.reply",

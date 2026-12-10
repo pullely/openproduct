@@ -68,7 +68,7 @@ describe("the crew tab: the consent roster for everybody, the roles for the crew
   });
 
   it("the roles card comes last in the column, after the seats, so nothing under it moves", () => {
-    expect(page).toMatch(/<OpenSeatsCard slug=\{slug\} openRoles=\{openRoles\} always \/>\s*(?:\{\}\s*)?<CrewRoles slug=\{slug\} \/>/);
+    expect(page).toMatch(/<OpenSeatsCard slug=\{slug\} openRoles=\{openRoles\} always \/>\s*(?:\{\}\s*)?<HelpedCard helped=\{helped\} \/>\s*(?:\{\}\s*)?<CrewRoles slug=\{slug\} \/>/);
   });
 
   it("draws the avatar stack, N on the crew, the counts and the leads; Edit crew a Lead's, opening the popup", () => {

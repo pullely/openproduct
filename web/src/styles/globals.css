@@ -282,6 +282,19 @@
     --seat-ink: 0.4094 0.006 255; /* #484A4D */
     --seat-soft: 0.9339 0.006 255; /* #E6E9ED */
     --seat-wash: 0.9706 0.006 255; /* #F3F6F9 */
+    /* openproduct-asks AK-1 — THE FIVE TAGS, AND THE ONE PLACE A HUE MEANS A
+       KIND AGAIN (owner decision, 2026-12-10). The kind colours above stay
+       retired; an ask's tag — product, build, test, grow, advise — is told
+       apart by a solid disc or a dot in its own hue, and by its word beside
+       it, never by the hue alone. Each is a FILL: `--tag-on` is the only ink
+       that sits on one (measured in `dark-ramp.test.ts`, 4.5:1 in both
+       ramps). A tag hue is never a word on the page. */
+    --tag-product: 0.52 0.19 305;
+    --tag-build: 0.52 0.17 255;
+    --tag-test: 0.52 0.08 195;
+    --tag-grow: 0.52 0.13 145;
+    --tag-advise: 0.52 0.19 25;
+    --tag-on: 1 0 0;
     --sunken: 0.9782 0.0034 247.86; /* #F6F8FA */
     --well: 0.9782 0.0034 247.86; /* #F6F8FA */
     /* The page's ground (see `body` below): the amber of the glow at the top
@@ -501,6 +514,12 @@
     --dk-seat-ink: 0.83 0.006 255; /* #C5C7CB */
     --dk-seat-soft: 0.29 0.006 255; /* #292B2E */
     --dk-seat-wash: 0.24 0.006 255; /* #1D1F22 */
+    --dk-tag-product: 0.76 0.13 305;
+    --dk-tag-build: 0.76 0.11 255;
+    --dk-tag-test: 0.76 0.08 195;
+    --dk-tag-grow: 0.76 0.12 145;
+    --dk-tag-advise: 0.76 0.12 25;
+    --dk-tag-on: 0.2 0.02 255;
     --dk-sunken: 0.2198 0.0182 255.71; /* #151B23 */
     --dk-well: 0.2198 0.0182 255.71; /* #151B23 */
     --dk-page-glow: 0.1763 0.014 258.36; /* #0D1117 */
@@ -685,6 +704,12 @@
     --seat-ink: var(--dk-seat-ink);
     --seat-soft: var(--dk-seat-soft);
     --seat-wash: var(--dk-seat-wash);
+    --tag-product: var(--dk-tag-product);
+    --tag-build: var(--dk-tag-build);
+    --tag-test: var(--dk-tag-test);
+    --tag-grow: var(--dk-tag-grow);
+    --tag-advise: var(--dk-tag-advise);
+    --tag-on: var(--dk-tag-on);
     --sunken: var(--dk-sunken);
     --well: var(--dk-well);
     --page-glow: var(--dk-page-glow);
@@ -796,6 +821,12 @@
       --seat-ink: var(--dk-seat-ink);
       --seat-soft: var(--dk-seat-soft);
       --seat-wash: var(--dk-seat-wash);
+      --tag-product: var(--dk-tag-product);
+      --tag-build: var(--dk-tag-build);
+      --tag-test: var(--dk-tag-test);
+      --tag-grow: var(--dk-tag-grow);
+      --tag-advise: var(--dk-tag-advise);
+      --tag-on: var(--dk-tag-on);
       --sunken: var(--dk-sunken);
       --well: var(--dk-well);
       --page-glow: var(--dk-page-glow);

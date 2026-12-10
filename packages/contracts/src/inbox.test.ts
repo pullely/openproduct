@@ -25,7 +25,26 @@ describe("the four kinds", () => {
       "thread.private",
       "thread.private.reply",
       "thread.private.answered",
+      // AK-1 — the three about an ask.
+      "ask.reply",
+      "ask.accepted",
+      "ask.thanked",
     ]);
+  });
+
+  it("an ask's row names the product, never the person or their words, and links to the Asks tab", () => {
+    expect(inboxSentence({ kind: "ask.reply", actor: null, targetRef: "acme-thing", figure: null })).toBe(
+      "Somebody replied to an ask on acme-thing.",
+    );
+    expect(inboxSentence({ kind: "ask.accepted", actor: null, targetRef: "acme-thing", figure: null })).toBe(
+      "The crew of acme-thing accepted your help. Choose whether your name is shown.",
+    );
+    expect(inboxSentence({ kind: "ask.thanked", actor: null, targetRef: "acme-thing", figure: null })).toBe(
+      "The crew of acme-thing thanked you for your help.",
+    );
+    for (const kind of ["ask.reply", "ask.accepted", "ask.thanked"] as const) {
+      expect(inboxHref({ kind, targetKind: "listing", targetRef: "acme-thing" })).toBe("/acme-thing/asks");
+    }
   });
 
   it("a private thread's row names the product and the person, and links to the thread's own address", () => {

@@ -315,6 +315,10 @@ const ORG_PUBLISH_RE = /^\/v1\/organizations\/[^/]+\/openproduct\/profiles\/[^/]
 /** OPR-3 — my reaction on one product post. THE POST IS IN THE PATH, which is
  *  what lets a per-post bound exist: this layer never reads a body. */
 const ME_PRODUCT_POST_REACTION_RE = /^\/v1\/openproduct\/me\/product-post-reactions\/(ppo_[0-9a-f]{32})$/;
+/** AK-1 — a reply to an ask. THE ASK IS IN THE PATH, so a per-ask bound
+ *  exists as a per-thread one does: this layer never reads a body. */
+const ME_ASK_REPLY_RE = /^\/v1\/openproduct\/me\/asks\/(ask_[0-9a-f]{32})\/reply$/;
+const ME_ASK_REPLY_NAMED_RE = /^\/v1\/openproduct\/me\/ask-replies\/arp_[0-9a-f]{32}\/named$/;
 
 interface WriteClassification {
   readonly action: WriteAction;
@@ -334,6 +338,14 @@ export function classifyWrite(pathname: string, method: string): WriteClassifica
   // with one click, and a brigade on one post is the shape to slow.
   const reaction = ME_PRODUCT_POST_REACTION_RE.exec(pathname);
   if (reaction) return { action: "endorse", target: reaction[1]! };
+
+  // AK-1 — a reply to an ask is a POST about that ask: words written to
+  // somebody else's page, bounded per person and per ask exactly as a reply
+  // in a thread is. Choosing to be named is a write about the person's own
+  // public presence, like the profile's.
+  const askReply = ME_ASK_REPLY_RE.exec(pathname);
+  if (askReply) return { action: "post", target: askReply[1]! };
+  if (ME_ASK_REPLY_NAMED_RE.test(pathname)) return { action: "profile-write", target: null };
 
   // FL0 — a follow. NO TARGET BOUND, and that is the one place this departs
   // from the endorsement above: a target rule catches a brigade moving a

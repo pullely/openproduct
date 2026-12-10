@@ -24,10 +24,15 @@
 // controls laid over it after load.
 
 import {
+  ASK_API,
   CREW_API,
   PRODUCT_POST_API,
   crewQueryString,
   isCrewRole,
+  type CrewAsk,
+  type CrewAskRepliesAnswer,
+  type CrewAskReply,
+  type CrewAsksAnswer,
   type CrewList,
   type CrewQuery,
   type CrewRoleChangeInput,
@@ -118,7 +123,7 @@ export type CrewLookup =
 export async function resolveCrew(token: string, slug: string, fetchImpl?: CrewFetch): Promise<CrewLookup> {
   const result = await fetchOverlay(
     token,
-    { ids: slug, follows: null, posts: null, productPosts: null, openings: null },
+    { ids: slug, follows: null, posts: null, productPosts: null, openings: null, asks: null },
     fetchImpl,
   );
   if (result.kind !== "ok") return { kind: result.kind };
@@ -342,6 +347,72 @@ export function deleteCrewSeat(
   fetchImpl?: CrewFetch,
 ): Promise<CrewResult<{ deleted: boolean }>> {
   return crewRequest(token, PRODUCT_POST_API.crewSeat(ids.org, ids.profile, openingId), { method: "DELETE" }, fetchImpl);
+}
+
+// ─── asks (AK-1) ───────────────────────────────────────────────────────────
+
+/** An ask's words as the form sends them; core's `readAskInput` is the rule. */
+export type CrewAskBody = Readonly<Record<string, unknown>>;
+
+/** Every ask the product has, open and closed, with its real reply counts. */
+export function listCrewAsks(token: string, ids: CrewIds, fetchImpl?: CrewFetch): Promise<CrewResult<CrewAsksAnswer>> {
+  return crewRequest(token, ASK_API.crewAsks(ids.org, ids.profile), { method: "GET" }, fetchImpl);
+}
+
+export function createCrewAsk(
+  token: string,
+  ids: CrewIds,
+  body: CrewAskBody,
+  fetchImpl?: CrewFetch,
+): Promise<CrewResult<{ ask: CrewAsk }>> {
+  return crewRequest(token, ASK_API.crewAsks(ids.org, ids.profile), { method: "POST", body }, fetchImpl);
+}
+
+export function updateCrewAsk(
+  token: string,
+  ids: CrewIds,
+  askId: string,
+  body: CrewAskBody,
+  fetchImpl?: CrewFetch,
+): Promise<CrewResult<{ ask: CrewAsk }>> {
+  return crewRequest(token, ASK_API.crewAsk(ids.org, ids.profile, askId), { method: "PUT", body }, fetchImpl);
+}
+
+/** Close an ask. It leaves the public page; its replies stay the crew's. */
+export function closeCrewAsk(
+  token: string,
+  ids: CrewIds,
+  askId: string,
+  fetchImpl?: CrewFetch,
+): Promise<CrewResult<{ ask: CrewAsk }>> {
+  return crewRequest(token, ASK_API.crewAsk(ids.org, ids.profile, askId), { method: "DELETE" }, fetchImpl);
+}
+
+/** What people wrote back, for the crew alone. */
+export function listCrewAskReplies(
+  token: string,
+  ids: CrewIds,
+  askId: string,
+  fetchImpl?: CrewFetch,
+): Promise<CrewResult<CrewAskRepliesAnswer>> {
+  return crewRequest(token, ASK_API.crewAskReplies(ids.org, ids.profile, askId), { method: "GET" }, fetchImpl);
+}
+
+/** Accept, thank or pass on one reply. Final once made. */
+export function decideCrewAskReply(
+  token: string,
+  ids: CrewIds,
+  askId: string,
+  replyId: string,
+  decision: string,
+  fetchImpl?: CrewFetch,
+): Promise<CrewResult<{ reply: Pick<CrewAskReply, "id" | "status" | "named">; ask: CrewAsk | null }>> {
+  return crewRequest(
+    token,
+    ASK_API.crewAskReply(ids.org, ids.profile, askId, replyId),
+    { method: "PUT", body: { decision } },
+    fetchImpl,
+  );
 }
 
 // ─── the stage (SC-2) ──────────────────────────────────────────────────────

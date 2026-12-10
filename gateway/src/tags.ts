@@ -203,6 +203,14 @@ export function purgeTagsForWrite(pathname: string, action: string): string[] {
   // same path as a public one — the visibility is in the body, which this
   // layer does not read — so that purge stays; it costs one tag.)
   if (/^\/v1\/openproduct\/threads\/private(?:\/|$)/.test(pathname)) return [];
+  // AK-1 — a reply to an ask changes no cached document a reader would miss:
+  // a reply is private, and the count beside the ask is floored and true
+  // again within the document's sixty seconds. Purging the listing family on
+  // every reply would spend the purge budget on a number few can see move.
+  if (/^\/v1\/openproduct\/me\/asks\/[^/]+\/reply$/.test(pathname)) return [];
+  // AK-1 — choosing to be named (or not) is what puts a name under Helped on
+  // the product's page, and the person who chose is looking at that page.
+  if (/^\/v1\/openproduct\/me\/ask-replies\/[^/]+\/named$/.test(pathname)) return [TAG_LISTING];
   if (action === "post" || action === "thread-create") return [TAG_THREADS];
   if (action === "endorse" && /^\/v1\/openproduct\/posts\/[^/]+\/vote$/.test(pathname)) {
     return [TAG_THREADS];
@@ -234,6 +242,12 @@ const CREW_PROFILE = "^/v1/organizations/[^/]+/openproduct/profiles/[^/]+";
  *                                                 its product's stage
  *   the listing itself patched (name, tagline,    the product page
  *   the Try it address)
+ *   an ask opened, rewritten or closed (AK-1)     the product page
+ *   a reply to an ask decided (AK-1)              nothing: a decision alone
+ *                                                 publishes nothing. A name
+ *                                                 appears when its owner
+ *                                                 agrees, and that write
+ *                                                 purges (`purgeTagsForWrite`)
  *   a crew role changed (SC-3)                    nothing: no public document
  *                                                 carries a role. The public
  *                                                 crew is the consent roster,
@@ -254,6 +268,8 @@ function purgeTagsForCrewWrite(pathname: string): string[] {
   if (new RegExp(`${CREW_PROFILE}/milestones/[^/]+/shipped$`).test(pathname)) return [TAG_LISTING, TAG_POSTS];
   if (new RegExp(`${CREW_PROFILE}/milestones(?:/[^/]+)?$`).test(pathname)) return [TAG_LISTING];
   if (new RegExp(`${CREW_PROFILE}/stage$`).test(pathname)) return [TAG_LISTING, TAG_POSTS];
+  if (new RegExp(`${CREW_PROFILE}/asks/[^/]+/replies/[^/]+$`).test(pathname)) return [];
+  if (new RegExp(`${CREW_PROFILE}/asks(?:/[^/]+)?$`).test(pathname)) return [TAG_LISTING];
   if (new RegExp(`${CREW_PROFILE}/crew(?:/[^/]+)?$`).test(pathname)) return [];
   if (new RegExp(`${CREW_PROFILE}$`).test(pathname)) return [TAG_LISTING];
   return [];

@@ -48,6 +48,13 @@ export const INBOX_KINDS = [
   "thread.private",
   "thread.private.reply",
   "thread.private.answered",
+  // AK-1 — an ask got a reply (to the crew); the crew accepted or thanked a
+  // reply (to its author). NOBODY IS NAMED AND NOTHING IS QUOTED: a reply is
+  // private, so the row says that one arrived, and the crew reads who and
+  // what where the crew reads replies.
+  "ask.reply",
+  "ask.accepted",
+  "ask.thanked",
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
@@ -122,6 +129,14 @@ export function inboxSentence(item: Pick<InboxItem, "kind" | "actor" | "targetRe
         ? `The crew of ${slug} replied to your private thread.`
         : `@${item.actor} replied to your private thread on ${slug}.`;
     }
+    // AK-1 — the three about an ask. The product is named; the person and
+    // their words are not.
+    case "ask.reply":
+      return `Somebody replied to an ask on ${item.targetRef}.`;
+    case "ask.accepted":
+      return `The crew of ${item.targetRef} accepted your help. Choose whether your name is shown.`;
+    case "ask.thanked":
+      return `The crew of ${item.targetRef} thanked you for your help.`;
     case "rank.first":
       return item.figure === null
         ? `${item.targetRef} reached #1 on its launch day.`
@@ -153,6 +168,11 @@ export function inboxSentence(item: Pick<InboxItem, "kind" | "actor" | "targetRe
  *  itself what the reader may see (XP-5: never a link that goes nowhere). */
 export function inboxHref(item: Pick<InboxItem, "kind" | "targetKind" | "targetRef">): string {
   if (item.targetKind === "topic") return `/topics/${item.targetRef}`;
+  // AK-1 — an ask's row goes to the product's Asks tab, where a helper finds
+  // their own reply and the crew finds its asks.
+  if (item.kind === "ask.reply" || item.kind === "ask.accepted" || item.kind === "ask.thanked") {
+    return `/${item.targetRef}/asks`;
+  }
   // OPR-4 — a private thread's own address. The page there decides who may
   // read it; for anybody else it is the site's not-found.
   if (item.targetKind === "thread") {

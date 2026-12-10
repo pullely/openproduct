@@ -97,6 +97,7 @@ describe("R11 — a page that can 404 has no skeleton above it", () => {
     for (const expected of [
       "[slug]/page.tsx",
       "[slug]/updates/page.tsx",
+      "[slug]/asks/page.tsx",
       "[slug]/crew/page.tsx",
       "[slug]/talk/page.tsx",
       "[slug]/updates/[cursor]/page.tsx",

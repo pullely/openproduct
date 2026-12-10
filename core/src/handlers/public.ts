@@ -19,6 +19,7 @@
 // names, and it resolves nothing it cannot resolve safely.
 
 import {
+  chooseAskReplyCount,
   chooseDemand,
   chooseFreshness,
   diffSnapshots,
@@ -52,6 +53,8 @@ import {
 } from "@openproduct/contracts";
 import type { ProductStage, WhereItRunsSource } from "@openproduct/contracts";
 import type {
+  AskRecord,
+  HelpedRecord,
   OpenproductRepository,
   ProfileRecord,
   PublicContributorRecord,
@@ -60,7 +63,7 @@ import type {
   ProductDeployRecord,
 } from "@openproduct/db";
 
-import { orgPublicId, type Uuid } from "../ids.js";
+import { askPublicId, orgPublicId, type Uuid } from "../ids.js";
 import { snapshotBaseline, snapshotDay, snapshotFields } from "./snapshots.js";
 import { mediaFactOf, thumbnailsForSlugs } from "./media.js";
 import { readCardsPage } from "./cards-page.js";
@@ -79,6 +82,9 @@ export interface PublicHandlerDeps {
     // PV4 — the diff's baseline, one indexed `LIMIT 1` read.
     | "latestSnapshotBefore"
     | "listPublicRoleOpenings"
+    // AK-1 — the product's open asks, and who helped.
+    | "listPublicAsks"
+    | "listPublicHelped"
     | "countOpeningDemand"
     | "listPublicMaintainers"
     // MD2 — the listing's media rows, the public read (listed() listings only).
@@ -414,6 +420,9 @@ function profileOf(
   milestones: readonly ProductMilestoneRecord[],
   /** SC-4 — the synced deploys (`product_deploys`), at most one per environment. */
   deploys: readonly ProductDeployRecord[] = [],
+  /** AK-1 — the open asks (raw counts, floored here) and who helped. */
+  asks: readonly AskRecord[] = [],
+  helped: readonly HelpedRecord[] = [],
 ): PublicProfile {
   // OPR-3 — field by field, like everything else here: a milestone's id and
   // its position stay behind the crew's door.
@@ -526,6 +535,36 @@ function profileOf(
         }),
       };
     }),
+    // AK-1 — the open asks. Field by field (OD3), and the reply count is
+    // FLOORED HERE, in core, before anything crosses the seam: a response
+    // carrying `replies: 1` beside a visible arrival would name who answered
+    // (OPC-F, as `demand` above). Nothing of a reply is read at all.
+    asks: asks.map((ask) => ({
+      id: askPublicId(ask.id),
+      title: ask.title,
+      tag: ask.tag,
+      timeLabel: ask.timeLabel,
+      description: ask.description,
+      crewGets: ask.crewGets,
+      helperGets: ask.helperGets,
+      audience: ask.audience,
+      slots: ask.slots,
+      prompt1: ask.prompt1,
+      prompt2: ask.prompt2,
+      asksRating: ask.asksRating,
+      replies: chooseAskReplyCount(ask.replyCount),
+      openedAt: ask.createdAt,
+    })),
+    // AK-1 — who helped: the repository returns only a reply the crew
+    // accepted whose author agreed to be named, and only their name, their
+    // handle while their page resolves, the ask's credit line and the day.
+    helped: helped.map((row) => ({
+      name: row.displayName,
+      handle: row.handle,
+      creditLine: row.creditLine,
+      tag: row.tag,
+      at: row.at,
+    })),
     // SN2 — see cardOf.
     metrics,
     // ABSENT RATHER THAN NULL. A `launch: null` on the wire would be the page
@@ -643,7 +682,7 @@ export async function handlePublicProfile(
   }
 
   const at = (deps.now ?? (() => new Date()))();
-  const [maintainers, openings, metrics, demand, launch, baseline, followerCounts, launches, media, milestones, deploys] = await Promise.all([
+  const [maintainers, openings, metrics, demand, launch, baseline, followerCounts, launches, media, milestones, deploys, asks, helped] = await Promise.all([
     deps.repo.listPublicMaintainers(profile.id),
     deps.repo.listPublicRoleOpenings(profile.id),
     deps.repo.latestMetrics(profile.id),
@@ -669,6 +708,10 @@ export async function handlePublicProfile(
     deps.repo.listPublicProductMilestones(profile.id),
     // SC-4 — the synced deploys, in the same round: two rows at most.
     deps.repo.listProductDeploys(profile.id as Uuid),
+    // AK-1 — the open asks and who helped, in the same round: two indexed
+    // reads on the listing's own rows.
+    deps.repo.listPublicAsks(profile.id),
+    deps.repo.listPublicHelped(profile.id),
   ]);
   const now = at.getTime();
 
@@ -694,6 +737,8 @@ export async function handlePublicProfile(
         media,
         milestones,
         deploys,
+        asks,
+        helped,
       ),
       // A delisted listing renders in full AND says so. The key is absent
       // rather than null when there is nothing to say, so the visible case is

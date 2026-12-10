@@ -48,6 +48,24 @@ export function parseRoleOpeningPublicId(publicId: string): Uuid | null {
   return uuidFromPublicId(publicId, "opr");
 }
 
+/** AK-1 — an ask's public id, and a reply's. `ask_` and `arp_`, so neither
+ *  parses as a seat (`opr_`) or as each other. */
+export function askPublicId(uuid: string): string {
+  return `ask_${uuidToHex(uuid)}`;
+}
+
+export function parseAskPublicId(publicId: string): Uuid | null {
+  return uuidFromPublicId(publicId, "ask");
+}
+
+export function askReplyPublicId(uuid: string): string {
+  return `arp_${uuidToHex(uuid)}`;
+}
+
+export function parseAskReplyPublicId(publicId: string): Uuid | null {
+  return uuidFromPublicId(publicId, "arp");
+}
+
 /**
  * LC0 — a launch's public id.
  *
