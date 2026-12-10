@@ -14,6 +14,7 @@ import {
   LISTING_FORUM_TITLE,
   PRICING_PROVENANCE_NOTE,
   alternativesFor,
+  asksLabel,
   badgeHtml,
   badgeMarkdown,
   badgeValue,
@@ -105,6 +106,8 @@ import { DelistedNote, ListingTombstone } from "../ui/tombstone";
 import { VoteBox } from "../ui/vote-box";
 
 import { AnchorForward } from "./anchor-forward";
+import { AsksCard, HelpedCard } from "./asks/asks-card";
+import { ASKS_ANCHOR } from "./asks/asks-view";
 import { BadgeSnippet, type BadgeChoice } from "./badge-snippet";
 import { Changes } from "./changes";
 import { Comments } from "./comments";
@@ -145,11 +148,13 @@ import { WouldUseButton } from "./would-use";
  * used to be two pages: an idea drew a lavender note with no tabs. Every
  * listing — idea, building, on stage, in production — now draws the same
  * page, public, cached, and the same bytes for every visitor: the header card
- * (the cover, the logo, the name with its stage badge, the one-line pitch, a
- * line of facts, Follow / Take a seat / Try it, and I'd use this for an
- * idea), then the four tabs, each a route of its own (`tabs.ts`): About,
- * Updates, Crew, Talk. Beside them: Crew, Built with, In the open. Under the
- * header, for everyone: Where it runs (SC-2, design §1.5).
+ * (the cover when the maker gave one, the logo, the name with its stage
+ * badge, the one-line pitch, a line of facts, Follow / Help out / Try it on
+ * one line, and I'd use this for an idea; beside them what the product is
+ * asking for, as two numbers and the crew — openproduct-asks AK-1), then the
+ * five tabs, each a route of its own (`tabs.ts`): About, Updates, Asks,
+ * Crew, Talk. Beside them: Crew, Built with, In the open. Under the header,
+ * for everyone: Where it runs (SC-2, design §1.5).
  *
  * THE MAKER VIEW IS NOT IN THIS RENDER (design §4). The switch, "Edit
  * details", "New post", "Needs you", the milestone manager, "Edit post" and
@@ -263,7 +268,7 @@ export async function ProductPage({ slug, tab, cursor = null }: ProductPageProps
 
   // ONE LAYOUT FOR EVERY STAGE (owner request, 2026-12-02). An idea used to
   // draw a page of its own with no tabs; every listing now draws the same
-  // header card and the same four tabs, and the stage is what its badge says.
+  // header card and the same tabs, and the stage is what its badge says.
   return <ShippingPage read={read!} profile={profile} tab={tab} cursor={cursor} />;
 }
 
@@ -367,6 +372,11 @@ async function ShippingPage({
   ]);
   const now = Date.now();
   const openRoles = profile.roleOpenings.filter((role) => role.status === "open");
+  // AK-1 — the open asks and who helped. Optional on the wire: a document
+  // from before asks holds neither, and the page then draws none.
+  const asks = profile.asks ?? [];
+  const helped = profile.helped ?? [];
+  const asksHref = `${productTabPath(slug, "asks")}#${ASKS_ANCHOR}`;
   const isNew = profile.publishedAt !== null && now - Date.parse(profile.publishedAt) < NEW_MS;
   const metrics = metricsByKey(profile.metrics);
   const endorsements = metrics.get("endorsements.total");
@@ -375,6 +385,14 @@ async function ShippingPage({
   const marks = rankMarks(profile.launch, dayOf(now));
   const thumbnail = thumbnailOf(profile.media);
   const seatsHref = `${productTabPath(slug, "crew")}#${SEATS_ANCHOR}`;
+  // "Help out" goes to where the help is: the asks when any is open, else
+  // the open seats.
+  const helpHref = asks.length > 0 ? asksHref : openRoles.length > 0 ? seatsHref : null;
+  // The header's right column: drawn when there is something to count or
+  // somebody to show.
+  const helpWanted = asks.length > 0 || openRoles.length > 0 || profile.maintainers.length > 0;
+  // The band is drawn only over a cover the maker gave (CB-1).
+  const cover = heroOf(profile.media ?? []) !== null;
   const here = productTabPath(slug, tab);
   const live = liveAction(profile);
 
@@ -389,21 +407,34 @@ async function ShippingPage({
       {/* FR4 — a listing is ONE row, so `u` upvotes it without the reader
           having tabbed to anything first. */}
       <section id={HERO_ID} data-keyrow aria-label="Listing" className={CARD}>
-        {/* The cover band: decoration, and on the desktop board only. CB-1
-            (owner, 2026-12-07): the hero image the studio calls its
-            "background" fills it here too, as it does the studio's own band;
-            without one it is the plain fill. Lazy, so a phone — where the
-            band is hidden — never fetches it; the srcset picks a derivative
-            of the band's width, never the original. */}
-        <div aria-hidden="true" className={COVER_PRODUCT}>
-          <CoverImage media={profile.media} />
-        </div>
-        <div className="flex flex-wrap items-end justify-between gap-5 px-[30px] pb-6 max-sm:flex-col max-sm:items-stretch max-sm:gap-2.5 max-sm:p-[14px]">
-          <div className="-mt-[44px] flex min-w-0 flex-[1_1_480px] flex-col gap-2.5 max-sm:mt-0 max-sm:flex-none">
-            <div className="flex flex-col gap-2.5 max-sm:flex-row max-sm:items-center max-sm:gap-3">
+        {/* The cover band: decoration, on the desktop board only, and ONLY
+            WHEN THE PRODUCT HAS A COVER (AK-1, owner 2026-12-10: the top of
+            the page spends its room on the product, not on an empty band).
+            CB-1 (owner, 2026-12-07): the hero image the studio calls its
+            "background" fills it, as it does the studio's own band. Lazy, so
+            a phone — where the band is hidden — never fetches it; the srcset
+            picks a derivative of the band's width, never the original. */}
+        {cover ? (
+          <div aria-hidden="true" className={COVER_PRODUCT}>
+            <CoverImage media={profile.media} />
+          </div>
+        ) : null}
+        {/* TWO COLUMNS (AK-1): the product on the left — its logo, name,
+            pitch, facts and actions — and on the right what it is asking
+            for, as two numbers and the crew. One column below 1240px: the
+            left column must keep room for its five actions on one line
+            beside the site's rail. */}
+        <div
+          data-hero-split
+          className={`grid items-start gap-[18px] px-6 pb-3.5 pt-5 max-sm:gap-3 max-sm:p-[14px] ${
+            helpWanted ? "grid-cols-[minmax(0,1.6fr)_minmax(250px,1fr)] max-[1240px]:grid-cols-[minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)]"
+          }`}
+        >
+          <div className="flex min-w-0 flex-col gap-2.5">
+            <div className={`flex items-start gap-[18px] max-sm:items-center max-sm:gap-3 ${cover ? "sm:-mt-[52px] sm:flex-col sm:gap-2.5" : ""}`}>
               {/* openproduct-studio OSD3 — the maker's logo when there is one,
                   the monogram otherwise; one component on every surface. */}
-              <ProductTile slug={slug} thumbnail={thumbnail} size={76} phoneSize={52} className={HERO_TILE} />
+              <ProductTile slug={slug} thumbnail={thumbnail} size={76} phoneSize={52} className={cover ? HERO_TILE : HERO_TILE_PLAIN} />
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
                 <h1 className={`${PAGE_TITLE} min-w-0 break-words`}>{slug}</h1>
                 {/* THE STAGE BADGE, beside the name (SC-2): the stage's own
@@ -440,8 +471,8 @@ async function ShippingPage({
                 it in place. */}
             <ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} tipLinks={profile.tipLinks ?? []} start={stageStartOf(profile)} look="shipping" facets={facetsOf(profile)} />
             {/* The line of facts: category · licence · hosting · followers ·
-                open seats. Each is what the data holds and is absent when it
-                holds nothing (TP0, CT1). */}
+                asks · open seats. Each is what the data holds and is absent
+                when it holds nothing (TP0, CT1). */}
             <HeroFacts>
               {profile.category ? (
                 <AppLink
@@ -456,6 +487,15 @@ async function ShippingPage({
               {/* PP1 — the count is the follow's only public face (FL0,
                   WC2-7). Above zero only. */}
               {profile.followers > 0 ? <span title={FOLLOWER_COUNT_TITLE}>{followerLine(profile.followers)}</span> : null}
+              {/* AK-1 — the one-off help being asked for, to its own tab. */}
+              {asks.length > 0 ? (
+                <AppLink
+                  href={asksHref}
+                  className="tap-h inline-flex font-medium text-seat-ink no-underline hover:underline hover:underline-offset-[3px]"
+                >
+                  {asksLabel(asks.length)}
+                </AppLink>
+              ) : null}
               {/* Teal always means "this is open to you". */}
               {openRoles.length > 0 ? (
                 <AppLink
@@ -468,20 +508,21 @@ async function ShippingPage({
             </HeroFacts>
             {/* LR-11 — the crew's "Finish your listing", after load. */}
             <FinishListing slug={slug} tagline={profile.tagline} facets={facetsOf(profile)} stackCount={profile.stack.length} />
-          </div>
 
-          <div className="flex flex-col items-end gap-2 max-sm:items-stretch">
-            {/* THE BOARD'S ACTIONS. A visitor: Follow (the product, owner
-                rule 3), Take a seat (only when a seat is open), Try it. The
-                crew, on Manage: Edit details, Try it, New post — Follow and
-                Take a seat step aside (`VisitorOnly`), after load.
+            {/* THE BOARD'S ACTIONS, ON ONE LINE (AK-1): small pills from
+                `sm` up, so five of them sit in a row instead of stacking;
+                the phone keeps its 44px targets, two to a row. A visitor:
+                Follow (the product, owner rule 3), Help out (only when an
+                ask or a seat is open), Try it. The crew, on Manage: Edit
+                details, Try it, New post — Follow and Help out step aside
+                (`VisitorOnly`), after load.
 
                 "TRY IT" ONLY WITH `tryUrl`: the stage link the crew gave.
                 In production it is "OPEN IT", to the production link
                 (SC-2, `liveAction`). No address, no button. */}
             <div
               data-hero-actions
-              className="flex flex-wrap justify-end gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2"
+              className={`flex flex-wrap gap-1.5 pt-1 max-sm:grid max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 max-sm:gap-2 ${HERO_ACTION_SMALL}`}
             >
               {/* An idea asks whether people would use it (the endorsement it
                   counts); every listing draws this one layout now (2026-12-02). */}
@@ -498,9 +539,11 @@ async function ShippingPage({
                   tone="outline"
                   countHidden
                 />
-                {openRoles.length > 0 ? (
-                  <AppLink href={seatsHref} className={BTN_SOFT}>
-                    Take a seat
+                {/* Where the help is: the asks when any is open, else the
+                    open seats. No ask and no seat, no button. */}
+                {helpHref ? (
+                  <AppLink href={helpHref} data-help-out className={BTN_SOFT}>
+                    Help out
                   </AppLink>
                 ) : null}
               </VisitorOnly>
@@ -515,14 +558,22 @@ async function ShippingPage({
                   drawn on `workspaceRef` alone, for every visitor. */}
               <WorkspaceDoor profile={profile} />
             </div>
-            {/* THE ENDORSEMENT LIVES ONLY HERE, not on a directory row
-                (OPC-3, UV0): the box carries the count, so a reader can see
-                what pressing it moves. */}
-            <SecondaryActs
-              profile={profile}
-              upvote={<VoteBox slug={slug} count={endorsements ? endorsements.value : null} returnTo={here} shape="hero" />}
-            />
           </div>
+
+          {/* WHAT THE PRODUCT IS ASKING FOR, AS NUMBERS (AK-1): how many
+              asks are open, how many seats, and who is on the crew. Each
+              number is a link to where it is. ABSENT when there is nothing
+              to count and nobody to show. */}
+          {helpWanted ? (
+            <HelpWantedPanel
+              asks={asks.length}
+              seats={openRoles.length}
+              maintainers={profile.maintainers}
+              asksHref={asksHref}
+              seatsHref={seatsHref}
+              crewHref={productTabPath(slug, "crew")}
+            />
+          ) : null}
         </div>
 
         {/* ── where it runs (SC-2), inside the header card (LR6) ───── */}
@@ -530,27 +581,51 @@ async function ShippingPage({
 
         {/* TP1's tip links are in the strip above, as "♥ Support" (SU-1). */}
 
-        {/* ── the tabs ─────────────────────────────────────────────── */}
+        {/* ── the tabs, and the small acts beside them ─────────────── */}
         {/* LINKS, NOT BUTTONS: each tab is an address of its own and a
             cached document of its own (`tabs.ts`), so a tab can be shared,
             bookmarked and opened beside another. The open one is
-            `aria-current="page"`. */}
-        <nav aria-label={PRODUCT_TABS_LABEL} className="overflow-x-auto px-[22px] pb-4 max-sm:px-2.5 max-sm:pb-2.5 max-sm:[scrollbar-width:none]">
-          <ul className="m-0 flex list-none gap-1.5 p-0">
-            {productTabLinks(slug, tab).map((link) => (
-              <li key={link.tab} className="shrink-0">
-                <AppLink
-                  href={link.href}
-                  aria-current={link.current ? "page" : undefined}
-                  data-product-tab={link.tab}
-                  className={`${SECTION_PILL} ${link.current ? SECTION_PILL_ON : SECTION_PILL_OFF} ${FOCUS}`}
-                >
-                  {link.label}
-                </AppLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+            `aria-current="page"`.
+
+            THE ENDORSEMENT LIVES ONLY HERE, not on a directory row (OPC-3,
+            UV0): the box carries the count, so a reader can see what
+            pressing it moves. Upvote, Save and Share share the tabs' row
+            (owner rule 10: small controls take no row of their own). */}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-[22px] pb-4 max-sm:px-2.5 max-sm:pb-2.5">
+          <nav aria-label={PRODUCT_TABS_LABEL} className="min-w-0 overflow-x-auto max-sm:[scrollbar-width:none]">
+            <ul className="m-0 flex list-none gap-1.5 p-0">
+              {productTabLinks(slug, tab, { asks: asks.length }).map((link) => (
+                <li key={link.tab} className="shrink-0">
+                  <AppLink
+                    href={link.href}
+                    aria-current={link.current ? "page" : undefined}
+                    data-product-tab={link.tab}
+                    className={`${SECTION_PILL} ${link.current ? SECTION_PILL_ON : SECTION_PILL_OFF} ${FOCUS}`}
+                  >
+                    {link.label}
+                    {/* How many are open, beside the tab's name: the same for
+                        every visitor, so it caches with the page. */}
+                    {link.count !== null ? (
+                      <span
+                        data-tab-count
+                        className={`inline-grid h-[20px] min-w-[20px] place-items-center rounded-full px-1.5 text-[12px] font-semibold ${
+                          link.current ? "bg-primary-foreground/20 text-primary-foreground" : "bg-foreground/[0.08] text-copy"
+                        }`}
+                      >
+                        {link.count}
+                        <span className="sr-only"> open</span>
+                      </span>
+                    ) : null}
+                  </AppLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <SecondaryActs
+            profile={profile}
+            upvote={<VoteBox slug={slug} count={endorsements ? endorsements.value : null} returnTo={here} shape="hero" />}
+          />
+        </div>
       </section>
 
       <MakerChrome slug={slug} />
@@ -565,6 +640,11 @@ async function ShippingPage({
             <UpdatesTab slug={slug} profile={profile} posts={posts} cursor={cursor} seatsHref={seatsHref} />
           ) : null}
           {tab === "about" ? <AboutTab profile={profile} now={now} /> : null}
+          {/* AK-1 — the one-off help the crew asks for, each a compact row
+              with its pop-up; who replied is the crew's, in the studio. */}
+          {tab === "asks" ? (
+            <AsksCard slug={slug} tagline={profile.tagline} productUrl={shareUrl(publicApexOrigin(), slug)} asks={asks} />
+          ) : null}
           {tab === "crew" ? (
             <>
               {profile.maintainers.length > 0 ? (
@@ -576,6 +656,9 @@ async function ShippingPage({
                 </section>
               ) : null}
               <OpenSeatsCard slug={slug} openRoles={openRoles} always />
+              {/* AK-1 — people outside the crew whose help the crew accepted
+                  and who agreed to be named. Absent when there is nobody. */}
+              <HelpedCard helped={helped} />
               {/* SC-3 — the roles (the counts, the leads, Edit crew): the
                   crew's own, after load, and last in the column so nothing
                   under it moves when it arrives. The card above is the
@@ -1017,6 +1100,89 @@ const HERO_ID = "listing-hero";
  *  phone board's 16px radius, and there is no band to ring it against. */
 const HERO_TILE =
   "ring-[5px] ring-card max-sm:ring-0 sm:!h-[92px] sm:!w-[92px] sm:!rounded-[26px] sm:!font-sans sm:!text-title sm:!font-semibold max-sm:!rounded-[16px]";
+
+/** The same tile where there is no band to overlap (AK-1): 64px at an 18px
+ *  radius beside the name, under the logo's own hairline. */
+const HERO_TILE_PLAIN =
+  "sm:!h-[64px] sm:!w-[64px] sm:!rounded-[18px] sm:!font-sans sm:!text-[22px] sm:!font-semibold max-sm:!rounded-[16px]";
+
+/**
+ * The header's actions at their small size (AK-1; owner, 2026-12-10: "the
+ * big ones make it single line and smaller buttons"): from `sm` up every
+ * button and link in the row is a 32px pill at 13px, so five sit on one
+ * line. Descendant selectors, because the row holds controls that bring
+ * their own size (Follow, I'd use this, the workspace door); the phone keeps
+ * each control's own 44px target.
+ */
+const HERO_ACTION_SMALL =
+  "sm:[&_a]:!h-[32px] sm:[&_button]:!h-[32px] sm:[&_a]:!px-3 sm:[&_button]:!px-3 sm:[&_a]:!text-[13px] sm:[&_button]:!text-[13px] sm:[&_a]:!gap-1.5 sm:[&_button]:!gap-1.5 sm:[&_svg]:!h-[13px] sm:[&_svg]:!w-[13px]";
+
+/**
+ * The header's right column (AK-1): what the product is asking for, as two
+ * numbers, and who is on the crew.
+ *
+ * NUMBERS, AND EACH A LINK to where it is: the asks' tab, the open seats.
+ * A zero is drawn quiet — it is a fact here, not a figure nobody observed:
+ * the document says how many are open. The crew is its first faces and a
+ * count, to the Crew tab; absent when nobody is named.
+ */
+function HelpWantedPanel({
+  asks,
+  seats,
+  maintainers,
+  asksHref,
+  seatsHref,
+  crewHref,
+}: {
+  asks: number;
+  seats: number;
+  maintainers: readonly Maintainer[];
+  asksHref: string;
+  seatsHref: string;
+  crewHref: string;
+}) {
+  const cell = "flex flex-col rounded-[10px] bg-card px-3 py-2 no-underline transition-shadow hover:shadow-[inset_0_0_0_1px_oklch(var(--border-strong))]";
+  const figure = (count: number) => `text-[22px] font-semibold leading-[1.25] tabular-nums ${count > 0 ? "text-foreground" : "text-muted-foreground"}`;
+  const faces = maintainers.slice(0, 4);
+  return (
+    <aside data-hero-help aria-labelledby="hero-help-heading" className="flex min-w-0 flex-col gap-2.5 self-start rounded-[14px] bg-muted px-4 py-3.5">
+      <h2 id="hero-help-heading" className="m-0 text-[13px] font-semibold text-foreground">
+        Help wanted
+      </h2>
+      <div className="grid grid-cols-2 gap-2">
+        <AppLink href={asksHref} data-hero-count="asks" className={`${cell} ${FOCUS}`}>
+          <span className={figure(asks)}>{asks}</span>
+          <span className="text-[13px] text-muted-foreground">{asks === 1 ? "Ask" : "Asks"}</span>
+        </AppLink>
+        <AppLink href={seatsHref} data-hero-count="seats" className={`${cell} ${FOCUS}`}>
+          <span className={figure(seats)}>{seats}</span>
+          <span className="text-[13px] text-muted-foreground">{seats === 1 ? "Open seat" : "Open seats"}</span>
+        </AppLink>
+      </div>
+      {maintainers.length > 0 ? (
+        <AppLink
+          href={crewHref}
+          data-hero-crew
+          className={`tap-h flex items-center gap-2.5 border-t border-foreground/[0.08] pt-2.5 text-[13px] text-muted-foreground no-underline hover:text-foreground ${FOCUS}`}
+        >
+          <span aria-hidden="true" className="flex">
+            {faces.map((maintainer, index) => (
+              <span
+                key={maintainer.subjectId}
+                className={`grid h-[26px] w-[26px] place-items-center rounded-full bg-card text-[10px] font-semibold text-copy ring-2 ring-muted ${index > 0 ? "-ml-1.5" : ""}`}
+              >
+                {initialsOf(maintainerLabel(maintainer.displayName))}
+              </span>
+            ))}
+          </span>
+          <span>
+            <span className="font-semibold text-foreground">{maintainers.length}</span> on the crew
+          </span>
+        </AppLink>
+      ) : null}
+    </aside>
+  );
+}
 
 /** The idea note's tile (board `ProductIdea`): 72px at a 22px radius, white
  *  under a lavender hairline; the phone board's 52px at 16. */

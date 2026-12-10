@@ -207,6 +207,14 @@ const PROFILE_COPY: Record<string, Omit<DisclosureLine, "key">> = {
     label: "The people you added, by name and label",
     note: "Only the people you added — never your whole workspace, and never an email address",
   },
+  asks: {
+    label: "Your open asks, as you wrote them",
+    note: "What you need, how long it takes and who may answer. A reply is read by your crew and is never on a public page",
+  },
+  helped: {
+    label: "The people who helped, by name",
+    note: "Only somebody whose reply you accepted and who agreed to be named — never anybody else who replied",
+  },
   roleOpenings: {
     label: "Your open roles, and an apply link for each",
     note: "Applying requires sign-in; an approved applicant can read this one project and nothing else",

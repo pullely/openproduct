@@ -130,6 +130,7 @@ export const OPENPRODUCT_SUBJECT_REGISTRY: readonly SubjectColumn[] = [
   // ── theirs: the subject's own rows ──────────────────────────────────────
   { table: "contributors", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "The presence itself: name, bio, whether to be found (CG1)." },
   { table: "applications", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their applications to open roles, the snapshot the console's join door left here (OX5c)." },
+  { table: "ask_replies", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their replies to asks (AK-1): their own words, private to them and the crew. A name under Helped goes with the row, which is the truth." },
   { table: "saved_products", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their bookmarks — a private act, never counted (OH2)." },
   { table: "follows", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "What they follow (FL0). The count a listing shows drops by one, which is the truth." },
   { table: "post_votes", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their upvotes on posts — the same rule as endorsements." },

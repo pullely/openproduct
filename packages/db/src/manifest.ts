@@ -629,5 +629,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: contributors.tip_links and profiles.tip_links, JSON arrays of at most eight https tip links (one per known platform, read from the address, and one other) shown on a person's page and a product's (TP1)",
     },
+    {
+      id: "2335_openproduct_asks",
+      context: "openproduct",
+      path: "2335_openproduct_asks/up.sql",
+      checksum:
+        "a30d302dbbc89421043dd30be256440ca2029ad62ba4d1d72cbc583325f767e5",
+      description:
+        "openproduct: asks (one-off help a crew asks for: a tag, who may answer, two questions) and ask_replies (one per person per ask, private to the crew; a name is public only once the crew accepted and the helper agreed) (AK-1)",
+    },
   ],
 };

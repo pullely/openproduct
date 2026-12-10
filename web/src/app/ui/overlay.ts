@@ -32,7 +32,9 @@
 
 import {
   isProductPostReaction,
+  type AskReplyStatus,
   type MeOverlay,
+  type MyAskReply,
   type OverlayCrew,
   type ProductPostReaction,
 } from "@openproduct/contracts";
@@ -71,6 +73,7 @@ export function overlayPath(
   posts: readonly string[] = [],
   productPosts: readonly string[] = [],
   openings: readonly string[] = [],
+  asks: readonly string[] = [],
 ): string {
   const parts: string[] = [];
   if (ids.length > 0) parts.push(`ids=${encodeURIComponent(ids.join(","))}`);
@@ -85,6 +88,9 @@ export function overlayPath(
   // the slugs in `ids`.
   if (productPosts.length > 0) parts.push(`productPosts=${encodeURIComponent(productPosts.join(","))}`);
   if (openings.length > 0) parts.push(`openings=${encodeURIComponent(openings.join(","))}`);
+  // AK-1 — a sixth bound: asks (`ask_…`), answered in `askReplies` with the
+  // visitor's own reply to each, and nobody else's.
+  if (asks.length > 0) parts.push(`asks=${encodeURIComponent(asks.join(","))}`);
   return parts.length === 0 ? "/me/overlay" : `/me/overlay?${parts.join("&")}`;
 }
 
@@ -152,7 +158,32 @@ export function parseOverlay(body: unknown): MeOverlay | null {
     // member like the three above, so an older body without it is still an
     // overlay (nothing reads as mine).
     myPosts: Array.isArray(o.myPosts) ? o.myPosts.filter((id): id is string => typeof id === "string") : [],
+    // AK-1 — my own reply to each ask the page drew. Read member by member,
+    // so an older body without it is still an overlay (no reply reads as mine).
+    askReplies: readAskReplies(o.askReplies),
   };
+}
+
+// AK-1 — an ask's id, a reply's id and a reply's four states, WRITTEN OUT
+// rather than imported (as a crew role is, below): this file is in every
+// page's bundle, and the contract's asks module would ride along with three
+// constants. `tests/web/src/asks.test.ts` holds them equal to the contract's.
+const ASK_ID_RE = /^ask_[0-9a-f]{32}$/;
+const ASK_REPLY_ID_RE = /^arp_[0-9a-f]{32}$/;
+const ASK_REPLY_STATUSES: readonly unknown[] = ["new", "accepted", "thanked", "passed"];
+
+function readAskReplies(raw: unknown): MyAskReply[] {
+  if (!Array.isArray(raw)) return [];
+  const out: MyAskReply[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const { askId, replyId, status, named } = entry as Record<string, unknown>;
+    if (typeof askId !== "string" || !ASK_ID_RE.test(askId)) continue;
+    if (typeof replyId !== "string" || !ASK_REPLY_ID_RE.test(replyId)) continue;
+    if (!ASK_REPLY_STATUSES.includes(status)) continue;
+    out.push({ askId, replyId, status: status as AskReplyStatus, named: typeof named === "boolean" ? named : null });
+  }
+  return out;
 }
 
 function readReactions(raw: unknown): Record<string, ProductPostReaction> {
@@ -201,6 +232,9 @@ interface Store {
   coveredProductPosts: Set<string>;
   wantedOpenings: Set<string>;
   coveredOpenings: Set<string>;
+  /** AK-1 — the same pair for asks. */
+  wantedAsks: Set<string>;
+  coveredAsks: Set<string>;
   listeners: Set<Listener>;
   scheduled: boolean;
   inFlight: boolean;
@@ -222,6 +256,8 @@ const store: Store = {
   coveredProductPosts: new Set(),
   wantedOpenings: new Set(),
   coveredOpenings: new Set(),
+  wantedAsks: new Set(),
+  coveredAsks: new Set(),
   listeners: new Set(),
   scheduled: false,
   inFlight: false,
@@ -259,6 +295,7 @@ interface Bounds {
   posts: string[];
   productPosts: string[];
   openings: string[];
+  asks: string[];
 }
 
 function wantedBounds(): Bounds {
@@ -268,6 +305,7 @@ function wantedBounds(): Bounds {
     posts: [...store.wantedPosts].sort(),
     productPosts: [...store.wantedProductPosts].sort(),
     openings: [...store.wantedOpenings].sort(),
+    asks: [...store.wantedAsks].sort(),
   };
 }
 
@@ -279,6 +317,7 @@ function cover(bounds: Bounds): void {
   store.coveredPosts = new Set(bounds.posts);
   store.coveredProductPosts = new Set(bounds.productPosts);
   store.coveredOpenings = new Set(bounds.openings);
+  store.coveredAsks = new Set(bounds.asks);
 }
 
 async function flush(): Promise<void> {
@@ -288,7 +327,7 @@ async function flush(): Promise<void> {
   store.inFlight = true;
   try {
     const res = await fetchImpl(
-      overlayPath(bounds.ids, bounds.follows, bounds.posts, bounds.productPosts, bounds.openings),
+      overlayPath(bounds.ids, bounds.follows, bounds.posts, bounds.productPosts, bounds.openings, bounds.asks),
       {
         cache: "no-store",
         headers: { accept: "application/json" },
@@ -339,7 +378,8 @@ function anythingMissing(): boolean {
     missingFollows().length > 0 ||
     missingPosts().length > 0 ||
     [...store.wantedProductPosts].some((id) => !store.coveredProductPosts.has(id)) ||
-    [...store.wantedOpenings].some((id) => !store.coveredOpenings.has(id))
+    [...store.wantedOpenings].some((id) => !store.coveredOpenings.has(id)) ||
+    [...store.wantedAsks].some((id) => !store.coveredAsks.has(id))
   );
 }
 
@@ -358,12 +398,14 @@ export function request(
   posts: readonly string[] = [],
   productPosts: readonly string[] = [],
   openings: readonly string[] = [],
+  asks: readonly string[] = [],
 ): void {
   for (const id of ids) store.wanted.add(id);
   for (const key of follows) store.wantedFollows.add(key);
   for (const id of posts) store.wantedPosts.add(id);
   for (const id of productPosts) store.wantedProductPosts.add(id);
   for (const id of openings) store.wantedOpenings.add(id);
+  for (const id of asks) store.wantedAsks.add(id);
   // ABSENT IS TERMINAL for this page load, and that is a cost decision as
   // much as a correctness one. Whether the visitor is signed out cannot
   // change without a navigation, so asking again — once per late-hydrating
@@ -529,6 +571,24 @@ export function setOpeningRequested(openingId: string): () => void {
   };
 }
 
+/**
+ * AK-1 — record my reply to an ask (just sent, or just answered about my
+ * name), as the server returned it. Replaces what the overlay held for that
+ * ask; a no-op unless the overlay is `ready` — a visitor whose replies were
+ * never received has nothing here to correct, and the next read tells them.
+ */
+export function setMyAskReply(reply: MyAskReply): void {
+  const before = store.state;
+  if (before.status !== "ready") return;
+  publish({
+    status: "ready",
+    overlay: {
+      ...before.overlay,
+      askReplies: [...before.overlay.askReplies.filter((mine) => mine.askId !== reply.askId), reply],
+    },
+  });
+}
+
 /** Test seam. Resets every piece of module state, so tests cannot leak. */
 export function __resetOverlayForTests(overrides?: {
   fetchImpl?: typeof fetch;
@@ -545,6 +605,8 @@ export function __resetOverlayForTests(overrides?: {
   store.coveredProductPosts = new Set();
   store.wantedOpenings = new Set();
   store.coveredOpenings = new Set();
+  store.wantedAsks = new Set();
+  store.coveredAsks = new Set();
   store.deferredReactions = new Map();
   store.listeners = new Set();
   store.scheduled = false;

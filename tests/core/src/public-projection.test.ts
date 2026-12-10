@@ -19,6 +19,8 @@
 // type, and JSON.stringify will happily serialize them.
 
 import {
+  PUBLIC_ASK_KEYS,
+  PUBLIC_HELPED_KEYS,
   PUBLIC_MAINTAINER_KEYS,
   activityBucket,
   openingsFacetValues,
@@ -230,6 +232,13 @@ function publicDeps(profile: ProfileRecord | null = storedProfile()): PublicHand
       // claiming every field changed on the day we started looking.
       async latestSnapshotBefore() {
         return null;
+      },
+      // AK-1 — no asks and nobody helped, unless a test says otherwise.
+      async listPublicAsks() {
+        return [];
+      },
+      async listPublicHelped() {
+        return [];
       },
       async listPublicRoleOpenings() {
         return [
@@ -527,6 +536,103 @@ describe("the pinned key sets (design.md §4)", () => {
   });
 });
 
+describe("AK-1 — the product's open asks, and who helped", () => {
+  const ASK_UUID = "a0000000-0000-4000-8000-000000000001";
+  const ask = (over: Record<string, unknown> = {}) => ({
+    id: ASK_UUID,
+    profileId: PROFILE_UUID,
+    title: "Try listing a product and tell us where you got stuck",
+    tag: "test",
+    timeLabel: "About 20 min",
+    description: "List any public repository as a product, start to finish.",
+    crewGets: "Your notes on each step",
+    helperGets: "Credit on this page",
+    audience: "anyone",
+    slots: 10,
+    prompt1: "What did you try?",
+    prompt2: "Where did you get stuck?",
+    asksRating: true,
+    creditLine: "Tried listing a product and reported where it got stuck",
+    status: "open",
+    createdAt: "2026-12-07T09:00:00.000Z",
+    updatedAt: "2026-12-08T09:00:00.000Z",
+    closedAt: null,
+    replyCount: 0,
+    newReplyCount: 0,
+    ...over,
+  });
+
+  function askDeps(asks: unknown[], helped: unknown[] = []): PublicHandlerDeps {
+    const base = publicDeps();
+    return {
+      ...base,
+      repo: {
+        ...(base.repo as unknown as Record<string, unknown>),
+        async listPublicAsks() {
+          return asks;
+        },
+        async listPublicHelped() {
+          return helped;
+        },
+      } as unknown as PublicHandlerDeps["repo"],
+    };
+  }
+
+  async function profileWith(asks: unknown[], helped: unknown[] = []): Promise<{ profile: PublicProfile; text: string }> {
+    const res = await route(get("/internal/public/openproduct/projects/acme-thing"), ENV, undefined, askDeps(asks, helped));
+    const text = await res.text();
+    return { profile: (JSON.parse(text) as { data: { profile: PublicProfile } }).data.profile, text };
+  }
+
+  it("an ask serializes exactly its literal, under a public id, with nothing of the crew's own read", async () => {
+    const { profile, text } = await profileWith([ask({ replyCount: 4, newReplyCount: 2 })]);
+    const [first] = profile.asks!;
+    expect(Object.keys(first!).sort()).toEqual([...PUBLIC_ASK_KEYS]);
+    expect(first).toMatchObject({
+      id: `ask_${ASK_UUID.replace(/-/g, "")}`,
+      title: "Try listing a product and tell us where you got stuck",
+      tag: "test",
+      audience: "anyone",
+      slots: 10,
+      openedAt: "2026-12-07T09:00:00.000Z",
+    });
+    // The crew's fields stay behind its door: the state, the credit line, the
+    // count of replies nobody has read yet — and the table's own id.
+    const drawn = JSON.stringify(profile.asks);
+    for (const hidden of ["status", "creditLine", "newReplyCount", "replyCount", "updatedAt"]) {
+      expect([hidden, drawn.includes(`"${hidden}"`)]).toEqual([hidden, false]);
+    }
+    expect(text).not.toContain(ASK_UUID);
+  });
+
+  it("says how many answered only at three or more; one and two are BYTE-IDENTICAL to none", async () => {
+    // The asks as serialized, not the whole response: its request id and the
+    // metrics' moment differ between any two reads.
+    const texts = await Promise.all([0, 1, 2].map(async (n) => JSON.stringify((await profileWith([ask({ replyCount: n })])).profile.asks)));
+    expect(texts[1]).toBe(texts[0]);
+    expect(texts[2]).toBe(texts[0]);
+    expect((await profileWith([ask({ replyCount: 2 })])).profile.asks![0]!.replies).toEqual({ kind: "open" });
+    expect((await profileWith([ask({ replyCount: 3 })])).profile.asks![0]!.replies).toEqual({ kind: "counted", replies: 3 });
+  });
+
+  it("who helped serializes exactly its literal: a name, a handle, the credit, its tag and the day", async () => {
+    const { profile } = await profileWith(
+      [],
+      [{ displayName: "Maya Torres", handle: null, creditLine: "Tried the importer", tag: "test", at: "2026-12-09T10:00:00.000Z" }],
+    );
+    expect(profile.helped).toEqual([
+      { name: "Maya Torres", handle: null, creditLine: "Tried the importer", tag: "test", at: "2026-12-09T10:00:00.000Z" },
+    ]);
+    expect(Object.keys(profile.helped![0]!).sort()).toEqual([...PUBLIC_HELPED_KEYS]);
+  });
+
+  it("a product with no asks and nobody who helped carries two empty lists, not missing keys", async () => {
+    const profile = await fetchProfile();
+    expect(profile.asks).toEqual([]);
+    expect(profile.helped).toEqual([]);
+  });
+});
+
 describe("what the projection must never carry", () => {
   // Each of these is a real column on the record the handler was handed. If a
   // future change spreads the record rather than naming fields, this is the
@@ -801,6 +907,13 @@ describe("I9 — an observed value never reaches the wire without its moment", (
           async latestSnapshotBefore() {
             return null;
           },
+          // AK-1 — no asks and nobody helped, unless a test says otherwise.
+          async listPublicAsks() {
+            return [];
+          },
+          async listPublicHelped() {
+            return [];
+          },
           async listPublicRoleOpenings() {
             return [];
           },
@@ -864,6 +977,13 @@ describe("I9 — an observed value never reaches the wire without its moment", (
           },
           async latestSnapshotBefore() {
             return null;
+          },
+          // AK-1 — no asks and nobody helped, unless a test says otherwise.
+          async listPublicAsks() {
+            return [];
+          },
+          async listPublicHelped() {
+            return [];
           },
           async listPublicRoleOpenings() {
             return [];

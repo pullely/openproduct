@@ -12,7 +12,11 @@
 // that product, and core checks each belongs to it.
 
 import {
+  ASK_ID_RE,
+  ASK_REPLY_ID_RE,
   CHANGE_STAGE_FIELDS,
+  isAskDecision,
+  type AskDecision,
   MILESTONE_ID_RE,
   ME_OVERLAY_OPENING_ID_RE,
   POST_BLOCK_CATALOGUE,
@@ -32,7 +36,7 @@ import {
   type RoleOpeningStatus,
 } from "@openproduct/contracts";
 
-import type { CrewProfilePatch, CrewSeatBody } from "./crew-api";
+import type { CrewAskBody, CrewProfilePatch, CrewSeatBody } from "./crew-api";
 
 /** A form's fields, or a JSON body's members: strings from a form, anything
  *  from JSON. Every reader below checks the type of what it takes. */
@@ -288,6 +292,79 @@ export function readSeatAct(fields: Fields): SeatAct | FormError {
   if (intent === "delete") return { intent: "delete", openingId };
   const body = seatBody(fields);
   return "kind" in body ? body : { intent: "update", openingId, body };
+}
+
+// ─── asks (AK-1) ───────────────────────────────────────────────────────────
+
+const ASK_INTENTS = ["create", "update", "close", "decide"] as const;
+
+/** The words of an ask a form may send. Only these names pass, and what each
+ *  must be is the contract's `readAskInput`, which core runs: its field
+ *  errors come back verbatim. */
+export const ASK_FORM_FIELDS = [
+  "template",
+  "title",
+  "tag",
+  "timeLabel",
+  "description",
+  "crewGets",
+  "helperGets",
+  "audience",
+  "prompt1",
+  "prompt2",
+  "creditLine",
+] as const;
+
+export type AskAct =
+  | { intent: "create"; body: CrewAskBody }
+  | { intent: "update"; askId: string; body: CrewAskBody }
+  | { intent: "close"; askId: string }
+  | { intent: "decide"; askId: string; replyId: string; decision: AskDecision };
+
+function askBody(fields: Fields): CrewAskBody | FormError {
+  const title = (text(fields, "title") ?? "").trim();
+  if (title.length === 0) return invalid("title", "Say what you need help with");
+  const body: Record<string, unknown> = {};
+  for (const name of ASK_FORM_FIELDS) {
+    const value = text(fields, name);
+    if (value !== null) body[name] = value.trim();
+  }
+  // A number from JSON, digits from a form. Anything else is left out and
+  // core gives the ask its default.
+  const slots = fields.slots;
+  if (typeof slots === "number" && Number.isFinite(slots)) body.slots = Math.trunc(slots);
+  else if (typeof slots === "string" && /^\d{1,3}$/.test(slots.trim())) body.slots = Number(slots.trim());
+  const asksRating = fields.asksRating;
+  if (typeof asksRating === "boolean") body.asksRating = asksRating;
+  else if (asksRating === "true" || asksRating === "on") body.asksRating = true;
+  else if (asksRating === "false") body.asksRating = false;
+  return body;
+}
+
+/**
+ * Fields: `intent` (create | update | close | decide), `ask` (an `ask_…`),
+ * the ask's words (`ASK_FORM_FIELDS`, `slots`, `asksRating`), and for a
+ * decision `reply` (an `arp_…`) and `decision` (accept | thank | pass).
+ */
+export function readAskAct(fields: Fields): AskAct | FormError {
+  const intent = text(fields, "intent");
+  if (!(ASK_INTENTS as readonly string[]).includes(intent ?? "")) return invalid("intent", "Unknown action");
+  if (intent === "create") {
+    const body = askBody(fields);
+    return "kind" in body ? (body as FormError) : { intent: "create", body };
+  }
+  const askId = text(fields, "ask");
+  if (!askId || !ASK_ID_RE.test(askId)) return invalid("ask", "Name the ask");
+  if (intent === "close") return { intent: "close", askId };
+  if (intent === "decide") {
+    const replyId = text(fields, "reply");
+    if (!replyId || !ASK_REPLY_ID_RE.test(replyId)) return invalid("reply", "Name the reply");
+    const decision = fields.decision;
+    if (!isAskDecision(decision)) return invalid("decision", "One of accept, thank, pass");
+    return { intent: "decide", askId, replyId, decision };
+  }
+  const body = askBody(fields);
+  return "kind" in body ? (body as FormError) : { intent: "update", askId, body };
 }
 
 // ─── the stage (SC-2) ──────────────────────────────────────────────────────

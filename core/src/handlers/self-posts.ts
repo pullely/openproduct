@@ -4,6 +4,7 @@
 //
 //   a milestone is marked shipped      → a DRAFT Feature shipped post
 //   a seat (role opening) is opened    → a DRAFT Help wanted post
+//   an ask is opened                   → a DRAFT Help wanted post
 //   a listing is published, first time → its New idea post
 //
 // NOTHING IS PUBLISHED WITHOUT A CREW MEMBER PRESSING POST, with one
@@ -206,6 +207,43 @@ export async function offerSeatPost(
     "openproduct.product_post.created",
     `openproduct draft Help wanted post offered on ${ctx.profile.slug} for "${opening.title}"`,
     { postId: productPostPublicId(post.id), kind: post.kind, source: "role_opening", roleOpeningId: roleOpeningPublicId(opening.id) },
+  );
+  return post;
+}
+
+/**
+ * An ask was opened: offer a Help wanted post (openproduct-asks AK-1).
+ *
+ * Role = the ask's title, What you'd do = what it asks for, Time = how long
+ * it takes, In return = what the helper gets. A DRAFT like the seat's: the crew presses Post, or discards it.
+ * It names no seat — an ask joins nobody to the crew — so nothing stops a
+ * second ask from offering a second draft.
+ */
+export async function offerAskPost(
+  deps: SelfPostDeps,
+  ctx: PostWriteContext,
+  ask: { title: string; description: string | null; timeLabel: string | null; helperGets: string | null },
+  askPublicId: string,
+): Promise<ProductPostRecord | null> {
+  const post = await deps.repo.createProductPost({
+    id: (deps.generateId ?? generateId)(),
+    profileId: ctx.profile.id as Uuid,
+    kind: "seat",
+    authorSubjectId: null,
+    blocks: prefilledPostBlocks("seat", {
+      role: ask.title,
+      what: ask.description,
+      time: ask.timeLabel,
+      return: ask.helperGets,
+    }),
+  });
+  if (!post) return null;
+  await auditProductWrite(
+    deps,
+    ctx,
+    "openproduct.product_post.created",
+    `openproduct draft Help wanted post offered on ${ctx.profile.slug} for ask "${ask.title}"`,
+    { postId: productPostPublicId(post.id), kind: post.kind, source: "ask", askId: askPublicId },
   );
   return post;
 }

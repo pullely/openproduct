@@ -268,9 +268,21 @@ import {
   handleSetCrewRoles,
   type CrewHandlerDeps,
 } from "./handlers/crew.js";
+import {
+  handleCloseAsk,
+  handleDecideAskReply,
+  handleListAskReplies,
+  handleListAsks,
+  handleNameAskReply,
+  handleReplyToAsk,
+  handleWriteAsk,
+  type AskHandlerDeps,
+} from "./handlers/asks.js";
 import { errorResponse, methodNotAllowed, notFound, withTimings } from "./http.js";
 import { handleOpenproductWorkspacePurge } from "./handlers/workspace-purge.js";
 import {
+  parseAskPublicId,
+  parseAskReplyPublicId,
   parseLaunchPublicId,
   parseMilestonePublicId,
   parseOrgPublicId,
@@ -297,6 +309,14 @@ const PROFILE_MEDIA_ITEM_RE =
 const PROFILE_OPENINGS_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/role-openings$/;
 const PROFILE_OPENING_RE =
   /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/role-openings\/([^/]+)$/;
+// AK-1 — asks: one-off help the crew asks for, what people answered, and the
+// crew's decision on a reply. Beside the seats: the same door.
+const PROFILE_ASKS_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/asks$/;
+const PROFILE_ASK_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/asks\/([^/]+)$/;
+const PROFILE_ASK_REPLIES_RE =
+  /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/asks\/([^/]+)\/replies$/;
+const PROFILE_ASK_REPLY_RE =
+  /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/asks\/([^/]+)\/replies\/([^/]+)$/;
 // OPR-3 — the crew's door for a product's posts, its milestones and "Needs
 // you". PRODUCT posts: `/product-posts`, never `/posts`, which is a thread's
 // replies (CB1). Same authority family as the role openings above.
@@ -396,6 +416,11 @@ const ME_FOLLOWING_PATH = "/internal/openproduct/me/following";
 const ME_SAVED_SLUG_RE = /^\/internal\/openproduct\/me\/saved\/([^/]+)$/;
 // 2026-12-01 — one of the person's own comments: read back, edited, removed.
 const ME_POST_RE = /^\/internal\/openproduct\/me\/posts\/([^/]+)$/;
+/** AK-1 — a person answers an ask, and says whether their name may be shown
+ *  for a reply the crew accepted. Under `/me`: the only authority either
+ *  uses is "this subject". */
+const ME_ASK_REPLY_RE = /^\/internal\/openproduct\/me\/asks\/([^/]+)\/reply$/;
+const ME_ASK_REPLY_NAMED_RE = /^\/internal\/openproduct\/me\/ask-replies\/([^/]+)\/named$/;
 
 /** S6 — the seam event receivers; reached only through the gateway, which
  *  verified the platform's webhook signature before forwarding. */
@@ -1533,6 +1558,21 @@ async function meRoutes(
     if (request.method !== "DELETE") return methodNotAllowed(requestId);
     return handleRevokeMyAgentCredential(env, ME_AGENT_CREDENTIAL_RE.exec(path)![1]!, requestId, actor, agentDeps);
   }
+  // AK-1 — a reply to an ask, and the helper's own word on being named.
+  const askReply = ME_ASK_REPLY_RE.exec(path);
+  if (askReply) {
+    const askId = parseAskPublicId(askReply[1]!);
+    if (!askId) return notFound(requestId, path);
+    if (request.method !== "POST") return methodNotAllowed(requestId);
+    return handleReplyToAsk(env, request, requestId, actor, askId, deps as unknown as AskHandlerDeps);
+  }
+  const askReplyNamed = ME_ASK_REPLY_NAMED_RE.exec(path);
+  if (askReplyNamed) {
+    const replyId = parseAskReplyPublicId(askReplyNamed[1]!);
+    if (!replyId) return notFound(requestId, path);
+    if (request.method !== "PUT") return methodNotAllowed(requestId);
+    return handleNameAskReply(env, request, requestId, actor, replyId, deps as unknown as AskHandlerDeps);
+  }
   const ownPost = ME_POST_RE.exec(path);
   if (ownPost) {
     const ownDeps = (injected as unknown as OwnPostDeps) ?? ({ repo: deps.repo } as unknown as OwnPostDeps);
@@ -1996,6 +2036,49 @@ async function maintainerRoutes(
     if (!orgId || !profileId) return notFound(requestId, path);
     if (request.method !== "PUT") return methodNotAllowed(requestId);
     return handleSetLinkGrant(env, request, requestId, actor, orgId, profileId, deps);
+  }
+
+  // AK-1 — asks. The longest address first, so `/replies/{reply}` never
+  // parses as an ask's id.
+  const askReplyDecision = PROFILE_ASK_REPLY_RE.exec(path);
+  if (askReplyDecision) {
+    const orgId = parseOrgPublicId(askReplyDecision[1]!);
+    const profileId = parseProfilePublicId(askReplyDecision[2]!);
+    const askId = parseAskPublicId(askReplyDecision[3]!);
+    const replyId = parseAskReplyPublicId(askReplyDecision[4]!);
+    if (!orgId || !profileId || !askId || !replyId) return notFound(requestId, path);
+    if (request.method !== "PUT") return methodNotAllowed(requestId);
+    return handleDecideAskReply(env, request, requestId, actor, orgId, profileId, askId, replyId, deps as unknown as AskHandlerDeps);
+  }
+  const askReplies = PROFILE_ASK_REPLIES_RE.exec(path);
+  if (askReplies) {
+    const orgId = parseOrgPublicId(askReplies[1]!);
+    const profileId = parseProfilePublicId(askReplies[2]!);
+    const askId = parseAskPublicId(askReplies[3]!);
+    if (!orgId || !profileId || !askId) return notFound(requestId, path);
+    if (request.method !== "GET") return methodNotAllowed(requestId);
+    return handleListAskReplies(env, requestId, actor, orgId, profileId, askId, deps as unknown as AskHandlerDeps);
+  }
+  const askMember = PROFILE_ASK_RE.exec(path);
+  if (askMember) {
+    const orgId = parseOrgPublicId(askMember[1]!);
+    const profileId = parseProfilePublicId(askMember[2]!);
+    const askId = parseAskPublicId(askMember[3]!);
+    if (!orgId || !profileId || !askId) return notFound(requestId, path);
+    const askDeps = deps as unknown as AskHandlerDeps;
+    if (request.method === "PUT") return handleWriteAsk(env, request, requestId, actor, orgId, profileId, askId, askDeps);
+    if (request.method === "DELETE") return handleCloseAsk(env, requestId, actor, orgId, profileId, askId, askDeps);
+    return methodNotAllowed(requestId);
+  }
+  const askList = PROFILE_ASKS_RE.exec(path);
+  if (askList) {
+    const orgId = parseOrgPublicId(askList[1]!);
+    const profileId = parseProfilePublicId(askList[2]!);
+    if (!orgId || !profileId) return notFound(requestId, path);
+    const askDeps = deps as unknown as AskHandlerDeps;
+    if (request.method === "GET") return handleListAsks(env, requestId, actor, orgId, profileId, askDeps);
+    if (request.method === "POST") return handleWriteAsk(env, request, requestId, actor, orgId, profileId, null, askDeps);
+    return methodNotAllowed(requestId);
   }
 
   const opening = PROFILE_OPENING_RE.exec(path);

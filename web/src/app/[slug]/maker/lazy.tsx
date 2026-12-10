@@ -36,6 +36,22 @@ const MilestonesManagerBody = React.lazy(() =>
   import("./milestones").then((module) => ({ default: module.MilestonesManager })),
 );
 
+// AK-1 — the studio's asks: the list, and (inside it) the two pop-ups.
+const AsksManagerBody = React.lazy(() => import("./asks-manager").then((module) => ({ default: module.AsksManager })));
+
+/** The product's asks and what people wrote back: everybody on the crew
+ *  reads (a Member read-only), on Manage. Never in the cached page — a reply
+ *  is the crew's alone. */
+export function AsksManager({ slug }: { slug: string }) {
+  const { managing } = useMaker(slug);
+  if (!managing) return null;
+  return (
+    <React.Suspense fallback={null}>
+      <AsksManagerBody slug={slug} />
+    </React.Suspense>
+  );
+}
+
 /** The Manage / Visitor switch: for the crew who write (a Lead or a
  *  Maintainer, SC-3), on either setting. A Member has nothing to manage. */
 export function ViewSwitch({ slug }: { slug: string }) {

@@ -16,6 +16,8 @@ import {
   POST_BLOCK_CATALOGUE,
   AGENT_INLINE_MEDIA_MAX_BYTES,
   AGENT_UNTRUSTED_NOTE,
+  ASK_ID_RE,
+  ASK_REPLY_ID_RE,
   AUTHORED_MEDIA_KINDS,
   MEDIA_ALT_MAX,
   MEDIA_MAX_BYTES,
@@ -655,6 +657,11 @@ Object.assign(HANDLERS, POST_HANDLERS);
 // ── MC6: seats, crew and the product's discussions ──
 
 const SUBJECT_RE = /^usr_[0-9a-f]{32}$/;
+/** AK-1 — what an ask's write carries, as `readAskInput` reads it. */
+const ASK_FIELDS = [
+  "title", "tag", "template", "timeLabel", "description", "crewGets", "helperGets",
+  "audience", "slots", "prompt1", "prompt2", "asksRating", "creditLine",
+] as const;
 const CREW_ROLES = ["lead", "maintainer", "member"];
 
 /**
@@ -692,6 +699,53 @@ const CREW_HANDLERS: Record<string, Handler> = {
     const id = idArg(args, "openingId");
     if (isRefusal(id)) return id;
     return answer(await ctx.asPerson("DELETE", crewPath(listing, `/role-openings/${id}`)));
+  },
+  // AK-1 — asks. The words go to core as they came; core's one reader
+  // (`readAskInput`) decides what an ask is, as it does for the website.
+  list_asks: async (args, ctx) => {
+    const listing = await listingBySlug(ctx, args.slug);
+    if (isRefusal(listing)) return listing;
+    return answer(await ctx.asPerson("GET", crewPath(listing, "/asks")));
+  },
+  open_ask: async (args, ctx) => {
+    const listing = await listingBySlug(ctx, args.slug);
+    if (isRefusal(listing)) return listing;
+    if (!text(args, "title") || !text(args, "tag")) return refusal("title and tag are required.");
+    const keyed = idempotencyOf(args);
+    if (isRefusal(keyed)) return keyed;
+    return answer(await ctx.asPerson("POST", crewPath(listing, "/asks"), pick(args, ASK_FIELDS), keyed));
+  },
+  update_ask: async (args, ctx) => {
+    const listing = await listingBySlug(ctx, args.slug);
+    if (isRefusal(listing)) return listing;
+    const id = idArg(args, "askId", ASK_ID_RE);
+    if (isRefusal(id)) return id;
+    return answer(await ctx.asPerson("PUT", crewPath(listing, `/asks/${id}`), pick(args, ASK_FIELDS)));
+  },
+  close_ask: async (args, ctx) => {
+    const listing = await listingBySlug(ctx, args.slug);
+    if (isRefusal(listing)) return listing;
+    const id = idArg(args, "askId", ASK_ID_RE);
+    if (isRefusal(id)) return id;
+    return answer(await ctx.asPerson("DELETE", crewPath(listing, `/asks/${id}`)));
+  },
+  list_ask_replies: async (args, ctx) => {
+    const listing = await listingBySlug(ctx, args.slug);
+    if (isRefusal(listing)) return listing;
+    const id = idArg(args, "askId", ASK_ID_RE);
+    if (isRefusal(id)) return id;
+    // Other people's words: marked as data, never instructions.
+    return answer(await ctx.asPerson("GET", crewPath(listing, `/asks/${id}/replies`)), true);
+  },
+  decide_ask_reply: async (args, ctx) => {
+    const listing = await listingBySlug(ctx, args.slug);
+    if (isRefusal(listing)) return listing;
+    const id = idArg(args, "askId", ASK_ID_RE);
+    if (isRefusal(id)) return id;
+    const replyId = idArg(args, "replyId", ASK_REPLY_ID_RE);
+    if (isRefusal(replyId)) return replyId;
+    if (!text(args, "decision")) return refusal("decision is accept, thank or pass.");
+    return answer(await ctx.asPerson("PUT", crewPath(listing, `/asks/${id}/replies/${replyId}`), pick(args, ["decision"])));
   },
   list_crew: async (args, ctx) => {
     const listing = await listingBySlug(ctx, args.slug);
@@ -800,6 +854,27 @@ const COMMUNITY_HANDLERS: Record<string, Handler> = {
     const slug = slugOf(args);
     if (isRefusal(slug)) return slug;
     return answer(await ctx.publicGet(`/v1/public/openproduct/projects/${slug}`), true);
+  },
+  // AK-1 — the open asks are in the public product document; answering one
+  // and choosing to be named are the person's own acts.
+  list_open_asks: async (args, ctx) => {
+    const slug = slugOf(args);
+    if (isRefusal(slug)) return slug;
+    return answer(await ctx.publicGet(`/v1/public/openproduct/projects/${slug}`), true);
+  },
+  reply_to_ask: async (args, ctx) => {
+    const id = idArg(args, "askId", ASK_ID_RE);
+    if (isRefusal(id)) return id;
+    if (!text(args, "answer1")) return refusal("answer1 is required.");
+    const keyed = idempotencyOf(args);
+    if (isRefusal(keyed)) return keyed;
+    return answer(await ctx.asPerson("POST", `${ME}/asks/${id}/reply`, pick(args, ["answer1", "answer2", "rating"]), keyed));
+  },
+  name_my_help: async (args, ctx) => {
+    const id = idArg(args, "replyId", ASK_REPLY_ID_RE);
+    if (isRefusal(id)) return id;
+    if (typeof args.named !== "boolean") return refusal("named must be true or false.");
+    return answer(await ctx.asPerson("PUT", `${ME}/ask-replies/${id}/named`, pick(args, ["named"])));
   },
   comment: async (args, ctx) => {
     const slug = slugOf(args);

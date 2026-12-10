@@ -759,6 +759,13 @@ describe("the public product document says its stage, its milestones and where t
       async listPublicMaintainers() {
         return [];
       },
+      // AK-1 — no asks and nobody helped, unless a test says otherwise.
+      async listPublicAsks() {
+        return [];
+      },
+      async listPublicHelped() {
+        return [];
+      },
       async listPublicRoleOpenings() {
         return [];
       },
@@ -1768,6 +1775,13 @@ describe("PUT …/stage — one step at a time, each with its own inputs (SC-2, 
         async listPublicMaintainers() {
           return [];
         },
+        // AK-1 — no asks and nobody helped, unless a test says otherwise.
+        async listPublicAsks() {
+          return [];
+        },
+        async listPublicHelped() {
+          return [];
+        },
         async listPublicRoleOpenings() {
           return [];
         },
@@ -1826,6 +1840,13 @@ describe("PUT …/stage — one step at a time, each with its own inputs (SC-2, 
     Object.assign(h.deps.repo, {
       async listPublicMaintainers() {
         return [{ subjectId: ADA.subjectId, displayName: "Ada Iyer", roleLabel: "Maker", handle: "ada" }];
+      },
+      // AK-1 — no asks and nobody helped, unless a test says otherwise.
+      async listPublicAsks() {
+        return [];
+      },
+      async listPublicHelped() {
+        return [];
       },
       async listPublicRoleOpenings() {
         return [];

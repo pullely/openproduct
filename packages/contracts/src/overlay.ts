@@ -36,6 +36,7 @@
 // exact conflation the whole EN sub-epic is built to refuse.
 
 import { PRODUCT_POST_ID_RE, type OverlayCrew, type ProductPostReaction } from "./product-posts.js";
+import type { MyAskReply } from "./asks.js";
 
 /**
  * What the overlay answers. Ids and integers, nothing else.
@@ -143,6 +144,13 @@ export interface MeOverlay {
    * a pending request for, so a seat can say "Requested".
    */
   readonly requestedOpenings: readonly string[];
+  /**
+   * AK-1 — my own reply on each of the REQUESTED asks (`asks=`, `ask_…`) I
+   * replied to: its id, where the crew's decision stands and whether I
+   * agreed to be named. An ask I have not replied to is absent. Bounded by
+   * what the page drew, like every list here.
+   */
+  readonly askReplies: readonly MyAskReply[];
 }
 
 /**
@@ -150,7 +158,7 @@ export interface MeOverlay {
  * reaches a public page, so the OD3 discipline applies to it with more force
  * than anywhere else: a field cannot appear here by accident, only on purpose.
  */
-export const ME_OVERLAY_KEYS = ["crew", "endorsed", "follows", "handle", "listings", "myPosts", "postVotes", "profilePublic", "reactions", "requestedOpenings", "requests", "saved", "savedCount", "unread"] as const;
+export const ME_OVERLAY_KEYS = ["askReplies", "crew", "endorsed", "follows", "handle", "listings", "myPosts", "postVotes", "profilePublic", "reactions", "requestedOpenings", "requests", "saved", "savedCount", "unread"] as const;
 
 /**
  * The most ids one request may ask about.

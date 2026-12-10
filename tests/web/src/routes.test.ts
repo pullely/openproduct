@@ -250,7 +250,8 @@ describe("no route renders a zero where it means 'not measured'", () => {
     // OPR-3 — the board's "Take a seat" goes to the open seats, on the Crew
     // tab's own address.
     expect(page).toContain('const seatsHref = `${productTabPath(slug, "crew")}#${SEATS_ANCHOR}`;');
-    expect(page).toContain("<AppLink href={seatsHref} className={BTN_SOFT}>");
+    // AK-1 — it is "Help out" now, to the asks when any is open, else there.
+    expect(page).toContain("<AppLink href={helpHref} data-help-out className={BTN_SOFT}>");
     for (const heading of ["crew-heading", "stack-heading", "open-heading"]) {
       expect([heading, page.includes(`id="${heading}"`)]).toEqual([heading, true]);
     }
@@ -2323,7 +2324,10 @@ describe("CB3 — the header's action follows the door", () => {
     const page = code("[slug]/product-page.tsx");
     // OPR-3 — the address for the running product is `tryUrl`; SC-2 — in
     // production, the production link (`liveAction`, null when neither).
-    expect(page).toMatch(/\{openRoles\.length > 0 \? \(\s*<AppLink href=\{seatsHref\} className=\{BTN_SOFT\}>/);
+    // AK-1 — the door is an open ask or an open seat (`helpHref`); neither,
+    // no button.
+    expect(page).toContain("const helpHref = asks.length > 0 ? asksHref : openRoles.length > 0 ? seatsHref : null;");
+    expect(page).toMatch(/\{helpHref \? \(\s*<AppLink href=\{helpHref\} data-help-out className=\{BTN_SOFT\}>/);
     expect(page).toMatch(/\{live \? \(\s*<a href=\{live\.href\}/);
     // The old single button, and its two-way branch, are gone with it.
     expect(page).not.toContain("primaryAction(");

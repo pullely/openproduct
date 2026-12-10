@@ -330,6 +330,47 @@ export const SAMPLE_REQUESTED_OPENING = "opr_00000000000000000000000000000001";
 /** Every other product's one open seat, in the real id grammar, so the crew's
  *  seat forms on `product-00` name an id core would accept. */
 export const SAMPLE_OPENING = "opr_00000000000000000000000000000002";
+
+/** AK-1 — the sample listing's open asks, as core projects them: one per
+ *  audience, one with a floored count and one under the floor. */
+export const SAMPLE_ASK = "ask_00000000000000000000000000000001";
+export const SAMPLE_ASKS = [
+  {
+    id: SAMPLE_ASK,
+    title: "Try it and tell us where you got stuck",
+    tag: "test",
+    timeLabel: "About 20 min",
+    description: "Use the product for one real task, start to finish.",
+    crewGets: "Your notes on each step",
+    helperGets: "Credit on this page",
+    audience: "anyone",
+    slots: 10,
+    prompt1: "What did you try?",
+    prompt2: "Where did you get stuck?",
+    asksRating: true,
+    replies: { kind: "counted", replies: 4 },
+    openedAt: "2026-11-01T00:00:00.000Z",
+  },
+  {
+    id: "ask_00000000000000000000000000000002",
+    title: "Write the epic for one part of the product",
+    tag: "product",
+    timeLabel: "About a week",
+    description: "Talk to a few users, then write the epic and its features.",
+    crewGets: "An epic with four to six features",
+    helperGets: "Credit on this page",
+    audience: "one",
+    slots: 1,
+    prompt1: "How would you approach it?",
+    prompt2: null,
+    asksRating: false,
+    replies: { kind: "open" },
+    openedAt: "2026-11-02T00:00:00.000Z",
+  },
+];
+export const SAMPLE_HELPED = [
+  { name: "Grace Hopper", handle: null, creditLine: "Tried the importer", tag: "test", at: "2026-11-03T00:00:00.000Z" },
+];
 export const REQUESTED_SEAT_SLUG = "product-03";
 
 /** One project page. Exactly PUBLIC_PROFILE_KEYS. */
@@ -415,6 +456,11 @@ function profile(slug) {
     maintainers: MAINTAINERS.slice(0, c.crewCount),
     // MD2 — see MEDIA_FOR.
     media: MEDIA_FOR(c.slug),
+    // AK-1 — the sample listing asks for one-off help and names who helped,
+    // so every lane walks the Asks tab, its rows and the Helped card. The
+    // other products ask for nothing (their tab says so).
+    asks: c.slug === SAMPLE_SLUG ? SAMPLE_ASKS : [],
+    helped: c.slug === SAMPLE_SLUG ? SAMPLE_HELPED : [],
     roleOpenings:
       c.roleOpeningCount > 0
         ? [
@@ -1774,6 +1820,8 @@ export const ROUTES = [
   // `expect` is a mark only that view draws: the milestones' "N of M
   // shipped", the open seats' anchor, the conversation's anchor, the note.
   { path: `/${SAMPLE_SLUG}/updates`, name: "product · updates", expect: "data-update" },
+  // AK-1 — the Asks tab: the asks' own card.
+  { path: `/${SAMPLE_SLUG}/asks`, name: "product · asks", expect: 'id="asks"' },
   { path: `/${SAMPLE_SLUG}/crew`, name: "product · crew", expect: 'id="people-wanted"' },
   { path: `/${SAMPLE_SLUG}/talk`, name: "product · talk", expect: 'id="discussion"' },
   // An idea draws the one layout every stage draws (2026-12-02).
@@ -2101,6 +2149,8 @@ function overlayExtras(search, token) {
     // 2026-12-01 — which asked-about comments are the walker's own: none of
     // the sample comments are, so no Edit or Delete draws.
     myPosts: [],
+    // AK-1 — the walker has replied to no ask: every row says "Help with this".
+    askReplies: [],
   };
 }
 

@@ -10,6 +10,10 @@
 // The header set is closed (the OD5 discipline): accept, authorization, and —
 // on writes — content-type. Nothing is copied from any inbound request.
 // Every read is `no-store`: this is a per-person surface.
+import {
+  ASK_API,
+  type MyAskReply,
+} from "@openproduct/contracts";
 import type {
   DigestSubscription,
   ContributorApplication,
@@ -253,11 +257,13 @@ export interface OverlayBounds {
   productPosts: string | null;
   /** Seat ids (`opr_…`) the page rendered (OPR-3). */
   openings: string | null;
+  /** Ask ids (`ask_…`) the page rendered (AK-1). */
+  asks: string | null;
 }
 
 /** The wire names, in one place, so the route and this function cannot
  *  disagree about which parameters exist. */
-export const OVERLAY_BOUND_KEYS = ["ids", "follows", "posts", "productPosts", "openings"] as const;
+export const OVERLAY_BOUND_KEYS = ["ids", "follows", "posts", "productPosts", "openings", "asks"] as const;
 
 /**
  * The personalisation overlay (XP2). Every bound is passed through verbatim —
@@ -491,4 +497,30 @@ export function maintainThread(
     { method: "POST", body },
     fetchImpl,
   );
+}
+
+// ─── asks (AK-1) ───────────────────────────────────────────────────────────
+
+/**
+ * My reply to an ask. THE ASK IS IN THE PATH (TS2's reason: the gateway
+ * bounds a write by what the URL carries). A `refused` answer carries core's
+ * own sentence — closed, full, already replied — and its field errors.
+ */
+export function replyToAsk(
+  token: string,
+  askId: string,
+  body: { answer1: string; answer2?: string; rating?: string },
+  fetchImpl?: MeFetch,
+): Promise<MeWriteResult<{ reply: MyAskReply; slug: string }>> {
+  return meWrite(token, ASK_API.reply(askId), { method: "POST", body }, fetchImpl);
+}
+
+/** Whether my accepted reply names me under Helped. Mine alone to say. */
+export function nameAskReply(
+  token: string,
+  replyId: string,
+  named: boolean,
+  fetchImpl?: MeFetch,
+): Promise<MeWriteResult<{ reply: MyAskReply; slug: string }>> {
+  return meWrite(token, ASK_API.named(replyId), { method: "PUT", body: { named } }, fetchImpl);
 }

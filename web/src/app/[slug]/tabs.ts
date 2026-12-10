@@ -7,7 +7,7 @@
 // off the public product document, so the choice is the same for every
 // visitor and the page caches at the edge.
 //
-// THE TABS ARE ADDRESSES, NOT STATE. A shipping product's four views are four
+// THE TABS ARE ADDRESSES, NOT STATE. A shipping product's five views are five
 // static routes:
 //
 //   About    /{slug}                    (the product's own address: a visitor
@@ -15,6 +15,8 @@
 //                                        the old /{slug}/about forwards here)
 //   Updates  /{slug}/updates            (and /{slug}/updates/{cursor} for the
 //                                        pages after the first)
+//   Asks     /{slug}/asks               (openproduct-asks AK-1: the one-off
+//                                        help the crew is asking for)
 //   Crew     /{slug}/crew
 //   Talk     /{slug}/talk
 //
@@ -29,12 +31,13 @@
 // PURE, AND NO JSX: the web test lane is module-level.
 
 
-export const PRODUCT_TABS = ["about", "updates", "crew", "talk"] as const;
+export const PRODUCT_TABS = ["about", "updates", "asks", "crew", "talk"] as const;
 export type ProductTab = (typeof PRODUCT_TABS)[number];
 
 export const PRODUCT_TAB_LABELS: Record<ProductTab, string> = {
   about: "About",
   updates: "Updates",
+  asks: "Asks",
   crew: "Crew",
   talk: "Talk",
 };
@@ -74,16 +77,31 @@ export interface ProductTabLink {
   readonly label: string;
   readonly href: string;
   readonly current: boolean;
+  /** A number beside the label (the open asks), or null for none. Never a
+   *  zero: a tab with nothing to count says only its name. */
+  readonly count: number | null;
 }
 
-/** The tab row, in the board's order, with the open one marked. */
-export function productTabLinks(slug: string, current: ProductTab): readonly ProductTabLink[] {
-  return PRODUCT_TABS.map((tab) => ({
-    tab,
-    label: PRODUCT_TAB_LABELS[tab],
-    href: productTabPath(slug, tab),
-    current: tab === current,
-  }));
+/**
+ * The tab row, in the board's order, with the open one marked. `counts` is
+ * what the public document holds for a tab (how many asks are open) — the
+ * same for every visitor, so the row caches with the page.
+ */
+export function productTabLinks(
+  slug: string,
+  current: ProductTab,
+  counts: Partial<Readonly<Record<ProductTab, number>>> = {},
+): readonly ProductTabLink[] {
+  return PRODUCT_TABS.map((tab) => {
+    const count = counts[tab];
+    return {
+      tab,
+      label: PRODUCT_TAB_LABELS[tab],
+      href: productTabPath(slug, tab),
+      current: tab === current,
+      count: typeof count === "number" && count > 0 ? count : null,
+    };
+  });
 }
 
 /**
@@ -101,6 +119,8 @@ export const ANCHOR_TABS: Readonly<Record<string, ProductTab>> = {
   // OPR-4 — Talk's list, and Talk opened on its Private filter.
   threads: "talk",
   private: "talk",
+  // AK-1 — the asks, and what "Help out" lands on.
+  asks: "asks",
   "people-wanted": "crew",
   seats: "crew",
   makers: "crew",
@@ -119,6 +139,9 @@ export function tabForAnchor(anchor: string): ProductTab | null {
   // A comment's own anchor (`comment-…`, `vote-…` inside the conversation)
   // belongs to the conversation.
   if (/^comment-/.test(id)) return "talk";
+  // AK-1 — one ask's own row (`ask-ask_…`): an inbox row and a shared link
+  // land on it.
+  if (/^ask-ask_[0-9a-f]{32}$/.test(id)) return "asks";
   return Object.hasOwn(ANCHOR_TABS, id) ? ANCHOR_TABS[id]! : null;
 }
 

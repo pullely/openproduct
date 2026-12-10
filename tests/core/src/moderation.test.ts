@@ -271,6 +271,13 @@ describe("a removed listing renders a tombstone, not a 404 (TS-3)", () => {
       async latestSnapshotBefore() {
         return null;
       },
+      // AK-1 — no asks and nobody helped, unless a test says otherwise.
+      async listPublicAsks() {
+        return [];
+      },
+      async listPublicHelped() {
+        return [];
+      },
       async listPublicRoleOpenings() {
         return [];
       },

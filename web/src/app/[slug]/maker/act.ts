@@ -36,7 +36,7 @@ async function answerOf<T>(res: Response): Promise<CrewActResult<T>> {
 /** `POST /{slug}/manage/{route}` with these fields. */
 export async function crewWrite<T>(
   slug: string,
-  route: "profile" | "milestones" | "posts" | "seats" | "stage" | "crew",
+  route: "profile" | "milestones" | "posts" | "seats" | "stage" | "crew" | "asks",
   fields: Readonly<Record<string, unknown>>,
   fetchImpl: typeof fetch = fetch,
 ): Promise<CrewActResult<T>> {
@@ -58,7 +58,7 @@ export async function crewWrite<T>(
  *  read's own search params (`?q=&role=&cursor=` for the crew list). */
 export async function crewRead<T>(
   slug: string,
-  route: "milestones" | "needs-you" | "posts" | "crew" | "orunbase",
+  route: "milestones" | "needs-you" | "posts" | "crew" | "orunbase" | "asks",
   fetchImpl: typeof fetch = fetch,
   query = "",
 ): Promise<CrewActResult<T>> {

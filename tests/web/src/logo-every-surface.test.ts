@@ -30,7 +30,7 @@ const SURFACES: Array<[string, string]> = [
   ["help-wanted/seat-card.tsx", "<ProductTile slug={seat.product.slug} thumbnail={seat.product.thumbnail} size={32} />"],
   // OPR1 — the header card's tile: the ladder's 76 rung grown to the board's
   // 92px by the page's own class, and the phone board's 52px.
-  ["[slug]/product-page.tsx", "<ProductTile slug={slug} thumbnail={thumbnail} size={76} phoneSize={52} className={HERO_TILE} />"],
+  ["[slug]/product-page.tsx", "<ProductTile slug={slug} thumbnail={thumbnail} size={76} phoneSize={52} className={cover ? HERO_TILE : HERO_TILE_PLAIN} />"],
   ["[slug]/product-page.tsx", "<ProductTile slug={card.slug} thumbnail={card.thumbnail} size={44} />"],
   ["launches/board.tsx", "<ProductTile slug={entry.slug} thumbnail={entry.thumbnail} size={72} phoneSize={52} />"],
   ["collections/[slug]/page.tsx", "<ProductTile slug={item.card.slug} thumbnail={item.card.thumbnail} size={44} />"],

@@ -68,6 +68,11 @@ export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
   // ── seats, crew, the product's discussions ──
   PROFILE_OPENINGS_RE: { POST: tool("open_role") },
   PROFILE_OPENING_RE: { PUT: tool("update_role"), DELETE: tool("close_role") },
+  // AK-1 — asks: one-off help, what people answered, the crew's decision.
+  PROFILE_ASKS_RE: { GET: tool("list_asks"), POST: tool("open_ask") },
+  PROFILE_ASK_RE: { PUT: tool("update_ask"), DELETE: tool("close_ask") },
+  PROFILE_ASK_REPLIES_RE: { GET: tool("list_ask_replies") },
+  PROFILE_ASK_REPLY_RE: { PUT: tool("decide_ask_reply") },
   PROFILE_CREW_RE: { GET: tool("list_crew"), PUT: tool("set_crew_roles") },
   PROFILE_CREW_MEMBER_RE: { PUT: tool("set_crew_roles") },
   PROFILE_THREADS_RE: { GET: tool("list_listing_threads") },
@@ -98,6 +103,9 @@ export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
   ME_ENDORSEMENTS_PATH: { GET: excluded("no_verbs") },
   ME_ENDORSEMENT_SLUG_RE: { PUT: tool("endorse"), DELETE: tool("endorse") },
   ME_PRODUCT_POST_REACTION_RE: { PUT: tool("react"), DELETE: tool("react") },
+  // AK-1 — a person answers an ask, and says whether their name may be shown.
+  ME_ASK_REPLY_RE: { POST: tool("reply_to_ask") },
+  ME_ASK_REPLY_NAMED_RE: { PUT: tool("name_my_help") },
   ME_COLLECTIONS_PATH: { GET: tool("list_my_collections"), POST: tool("create_collection") },
   ME_COLLECTION_ITEMS_RE: { POST: tool("edit_collection") },
   ME_COLLECTION_STATE_PATH: { POST: tool("set_collection_state") },

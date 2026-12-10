@@ -162,6 +162,7 @@ describe("the overlay forwards every bound the page sent (OPP8)", () => {
         posts: "pst_1",
         productPosts: "ppo_1,ppo_2",
         openings: "opr_1",
+        asks: "ask_1",
       },
       fetchImpl,
     );
@@ -173,11 +174,13 @@ describe("the overlay forwards every bound the page sent (OPP8)", () => {
     // OPR-3 — the two bounds the redesign added ride the same hop.
     expect(url.searchParams.get("productPosts")).toBe("ppo_1,ppo_2");
     expect(url.searchParams.get("openings")).toBe("opr_1");
+    // AK-1 — and the ask ids the page drew.
+    expect(url.searchParams.get("asks")).toBe("ask_1");
   });
 
   it("omits a bound the page did not ask about, and the query entirely when it asked nothing", async () => {
     const some = recordingFetch({ data: { overlay: {} } });
-    await fetchOverlay("t", { ids: null, follows: "person:ada", posts: null, productPosts: null, openings: null }, some.fetchImpl);
+    await fetchOverlay("t", { ids: null, follows: "person:ada", posts: null, productPosts: null, openings: null, asks: null }, some.fetchImpl);
     const url = new URL(onlyCall(some.calls).url);
     expect(url.searchParams.get("follows")).toBe("person:ada");
     expect(url.searchParams.has("ids")).toBe(false);
@@ -186,7 +189,7 @@ describe("the overlay forwards every bound the page sent (OPP8)", () => {
     // The account chip asks about nothing on a page with no cards — one
     // request for the badge and the identity block, and no parameters at all.
     const none = recordingFetch({ data: { overlay: {} } });
-    await fetchOverlay("t", { ids: null, follows: null, posts: null, productPosts: null, openings: null }, none.fetchImpl);
+    await fetchOverlay("t", { ids: null, follows: null, posts: null, productPosts: null, openings: null, asks: null }, none.fetchImpl);
     const bare = onlyCall(none.calls).url;
     expect(bare).toContain("/v1/openproduct/me/overlay");
     expect(bare).not.toContain("?");
@@ -197,7 +200,7 @@ describe("the overlay forwards every bound the page sent (OPP8)", () => {
     // three strings of its own. That is the property that makes a fourth
     // bound impossible to add on one side only.
     // OPR-3 made it five: product posts (my reactions) and seats (my requests).
-    expect([...OVERLAY_BOUND_KEYS]).toEqual(["ids", "follows", "posts", "productPosts", "openings"]);
+    expect([...OVERLAY_BOUND_KEYS]).toEqual(["ids", "follows", "posts", "productPosts", "openings", "asks"]);
   });
 });
 

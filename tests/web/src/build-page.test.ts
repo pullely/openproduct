@@ -221,8 +221,8 @@ describe("the header card is the board's", () => {
     expect(strip).toContain("whereItRunsRows(whereItRunsOfProfile(profile))");
   });
 
-  it("draws the cover band, the logo over it, the pitch and the line of facts, in that order", () => {
-    const order = ["className={COVER_PRODUCT}", "<ProductTile", "<h1", "<ProductPitch", "<HeroFacts>"].map((mark) =>
+  it("draws the cover band (when there is a cover), the logo, the pitch, the facts and the actions, in that order", () => {
+    const order = ["className={COVER_PRODUCT}", "<ProductTile", "<h1", "<ProductPitch", "<HeroFacts>", "data-hero-actions"].map((mark) =>
       header.indexOf(mark),
     );
     expect(order.every((at) => at > -1)).toBe(true);
@@ -232,7 +232,11 @@ describe("the header card is the board's", () => {
     expect(header).toContain(
       '<ProductPitch slug={slug} tagline={profile.tagline} tryUrl={profile.tryUrl} links={profile.links ?? []} tipLinks={profile.tipLinks ?? []} start={stageStartOf(profile)} look="shipping" facets={facetsOf(profile)} />',
     );
-    // The band is decoration and the desktop board's alone.
+    // The band is decoration and the desktop board's alone — and it is drawn
+    // ONLY OVER A COVER (AK-1, owner 2026-12-10): a product without one
+    // spends that room on itself.
+    expect(shipping).toContain("const cover = heroOf(profile.media ?? []) !== null;");
+    expect(header).toMatch(/\{cover \? \(\s*<div aria-hidden="true" className=\{COVER_PRODUCT\}>/);
     expect(header).toContain('<div aria-hidden="true" className={COVER_PRODUCT}>');
     // CB-1 — the studio's "background" (the hero image) fills the band; lazy,
     // decorative and from the srcset, so a phone never fetches it.
@@ -243,9 +247,12 @@ describe("the header card is the board's", () => {
     expect(cover).toContain('loading="lazy"');
     expect(cover).toContain("srcSet={image.srcSet}");
     expect(code("ui/design.ts")).toMatch(/export const COVER_PRODUCT =\s*"h-\[140px\][^"]*max-sm:hidden"/);
-    // The logo at the board's 92px with the card's colour ringed round it.
+    // The logo at the board's 92px with the card's colour ringed round it
+    // where it overlaps the band; 64px beside the name where there is none.
     expect(page).toContain("ring-[5px] ring-card");
     expect(page).toContain("sm:!h-[92px] sm:!w-[92px] sm:!rounded-[26px]");
+    expect(page).toContain("sm:!h-[64px] sm:!w-[64px] sm:!rounded-[18px]");
+    expect(header).toContain("className={cover ? HERO_TILE : HERO_TILE_PLAIN}");
   });
 
   it("states a fact only when the data has it, with no dot left dangling", () => {
@@ -255,6 +262,8 @@ describe("the header card is the board's", () => {
       "{profile.licence ? ",
       "{profile.hosting ? ",
       "{profile.followers > 0 ? ",
+      // AK-1 — how many asks are open, to their own tab.
+      "{asks.length > 0 ? (",
       "{openRoles.length > 0 ? (",
     ]) {
       expect([gate, facts.includes(gate)]).toEqual([gate, true]);
@@ -266,7 +275,7 @@ describe("the header card is the board's", () => {
     expect(page).toContain("if (facts.length === 0) return null;");
   });
 
-  it("offers Follow, Take a seat and Try it — Try it only with `tryUrl`, Open it in production (SC-2)", () => {
+  it("offers Follow, Help out and Try it — Try it only with `tryUrl`, Open it in production (SC-2)", () => {
     const actions = header.slice(header.indexOf("data-hero-actions"));
     // Two to a row on a phone (board `PhoneProduct`), and a third action
     // takes the whole row rather than half of one beside a hole.
@@ -274,10 +283,18 @@ describe("the header card is the board's", () => {
     // Follow follows the PRODUCT (owner rule 3).
     expect(actions).toMatch(/<FollowButton\s+kind="listing"\s+value=\{slug\}/);
     expect(page).not.toContain('kind="person"');
-    // Take a seat goes to the open seats on the Crew tab, and only when a
-    // seat is open.
+    // AK-1 — Help out goes to where the help is: the asks when any is open,
+    // else the open seats on the Crew tab. No ask and no seat, no button.
     expect(shipping).toContain('const seatsHref = `${productTabPath(slug, "crew")}#${SEATS_ANCHOR}`;');
-    expect(actions).toMatch(/\{openRoles\.length > 0 \? \(\s*<AppLink href=\{seatsHref\} className=\{BTN_SOFT\}>\s*Take a seat\s*<\/AppLink>/);
+    expect(shipping).toContain('const asksHref = `${productTabPath(slug, "asks")}#${ASKS_ANCHOR}`;');
+    expect(shipping).toContain("const helpHref = asks.length > 0 ? asksHref : openRoles.length > 0 ? seatsHref : null;");
+    expect(actions).toMatch(/\{helpHref \? \(\s*<AppLink href=\{helpHref\} data-help-out className=\{BTN_SOFT\}>\s*Help out\s*<\/AppLink>/);
+    // The actions sit on ONE LINE from `sm` up (owner, 2026-12-10): small
+    // pills, by descendant selectors, since the row holds controls that
+    // bring their own size. A phone keeps each control's own 44px target.
+    expect(actions).toContain("${HERO_ACTION_SMALL}");
+    expect(page).toMatch(/const HERO_ACTION_SMALL =\s*"sm:\[&_a\]:!h-\[32px\] sm:\[&_button\]:!h-\[32px\]/);
+    expect(page.match(/HERO_ACTION_SMALL =\s*"([^"]*)"/)![1]!.split(" ").every((cls) => cls.startsWith("sm:"))).toBe(true);
     // Try it is the stage link the crew gave, Open it the production link
     // once the product is in production — or absent (`liveAction`).
     expect(shipping).toContain("const live = liveAction(profile);");
@@ -371,7 +388,7 @@ describe("every stage draws the one layout (2026-12-02)", () => {
   const shipping = shippingOf(page);
   const header = shipping.slice(shipping.indexOf("id={HERO_ID}"), shipping.indexOf("className={BOARD_COLUMNS}"));
 
-  it("has no idea page: an idea draws the header card and the four tabs like any listing", () => {
+  it("has no idea page: an idea draws the header card and the tabs like any listing", () => {
     expect(page).not.toContain("async function IdeaPage(");
     expect(page).not.toContain("pageKindOf");
     expect(page).not.toContain("data-idea-note");
@@ -393,7 +410,7 @@ describe("every stage draws the one layout (2026-12-02)", () => {
 });
 
 describe("nothing personal is in the product page's server render (I6)", () => {
-  const ROUTES = ["[slug]/page.tsx", "[slug]/updates/page.tsx", "[slug]/crew/page.tsx", "[slug]/talk/page.tsx", "[slug]/updates/[cursor]/page.tsx"];
+  const ROUTES = ["[slug]/page.tsx", "[slug]/updates/page.tsx", "[slug]/asks/page.tsx", "[slug]/crew/page.tsx", "[slug]/talk/page.tsx", "[slug]/updates/[cursor]/page.tsx"];
 
   it("is a server component that reads no session, cookie, header or query", () => {
     for (const file of [PAGE, ...ROUTES]) {

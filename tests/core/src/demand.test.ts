@@ -74,6 +74,13 @@ function deps(pending: number, openedAt = OPENED): PublicHandlerDeps {
     async latestSnapshotBefore() {
       return null;
     },
+    // AK-1 — no asks and nobody helped, unless a test says otherwise.
+    async listPublicAsks() {
+      return [];
+    },
+    async listPublicHelped() {
+      return [];
+    },
     async listPublicRoleOpenings() {
       return [
         {

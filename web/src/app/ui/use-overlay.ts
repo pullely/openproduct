@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import type { OverlayCrew, ProductPostReaction } from "@openproduct/contracts";
+import type { MyAskReply, OverlayCrew, ProductPostReaction } from "@openproduct/contracts";
 
 import {
   OVERLAY_PENDING,
@@ -34,6 +34,8 @@ export function useOverlay(
   productPosts: readonly string[] = [],
   /** OPR-3 — seat ids (`opr_…`); answered in `requestedOpenings`. */
   openings: readonly string[] = [],
+  /** AK-1 — ask ids (`ask_…`); answered in `askReplies`. */
+  asks: readonly string[] = [],
 ): OverlayState {
   const state = React.useSyncExternalStore(subscribeOverlay, overlayState, serverSnapshot);
 
@@ -45,6 +47,7 @@ export function useOverlay(
   const postIds = posts.join(",");
   const productPostIds = productPosts.join(",");
   const openingIds = openings.join(",");
+  const askIds = asks.join(",");
   React.useEffect(() => {
     request(
       key.length > 0 ? key.split(",") : [],
@@ -52,8 +55,9 @@ export function useOverlay(
       postIds.length > 0 ? postIds.split(",") : [],
       productPostIds.length > 0 ? productPostIds.split(",") : [],
       openingIds.length > 0 ? openingIds.split(",") : [],
+      askIds.length > 0 ? askIds.split(",") : [],
     );
-  }, [key, followKeys, postIds, productPostIds, openingIds]);
+  }, [key, followKeys, postIds, productPostIds, openingIds, askIds]);
 
   return state;
 }
@@ -177,4 +181,26 @@ export function useCrewOf(slug: string): OverlayCrew | null {
 export function useOpeningRequested(openingId: string): boolean {
   const ids = React.useMemo(() => [openingId], [openingId]);
   return isOpeningRequested(useOverlay(NONE, NONE, NONE, NONE, ids), openingId);
+}
+
+// ─── AK-1 — my reply to an ask ─────────────────────────────────────────────
+
+/** My own reply to this ask, or null — also null while unknown. Nobody
+ *  else's reply is ever in the overlay. */
+export function myAskReply(state: OverlayState, askId: string): MyAskReply | null {
+  if (state.status !== "ready") return null;
+  return state.overlay.askReplies.find((reply) => reply.askId === askId) ?? null;
+}
+
+/** My reply to one ask. Asks the overlay about it (`asks=`), coalesced with
+ *  every other ask on the page. */
+export function useMyAskReply(askId: string): MyAskReply | null {
+  const ids = React.useMemo(() => [askId], [askId]);
+  return myAskReply(useOverlay(NONE, NONE, NONE, NONE, NONE, ids), askId);
+}
+
+/** Whether the overlay has answered at all: `ready` is a signed-in visitor. */
+export function useSignedIn(): boolean | null {
+  const state = useOverlay();
+  return state.status === "pending" ? null : state.status === "ready";
 }

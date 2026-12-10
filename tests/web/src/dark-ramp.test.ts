@@ -275,6 +275,12 @@ describe("contrast, measured, in both ramps", () => {
     ["--seat-ink", "--seat-soft"],
     ["--seat-ink", "--seat-wash"],
     ["--on-accent", "--endorse"],
+    // AK-1 — an ask's tag is a FILL, and `--tag-on` is the only ink on one.
+    ["--tag-on", "--tag-product"],
+    ["--tag-on", "--tag-build"],
+    ["--tag-on", "--tag-test"],
+    ["--tag-on", "--tag-grow"],
+    ["--tag-on", "--tag-advise"],
   ];
 
   it("has no amber to pair: the old amber family is grey, and its tint is the selected fill (LR1)", () => {

@@ -6,7 +6,7 @@
 // each tab is a route with its own cached document. What is pinned here:
 //
 //   - the product's stage picks the page (shipping or idea), and nothing else
-//   - the four tabs are links to four cacheable views, never client state
+//   - the tabs are links to cacheable views, one each, never client state
 //   - an anchor another page still links to is forwarded to the tab it is on
 //   - `j` and `k` still walk the open tab's sections
 import { existsSync, readFileSync } from "node:fs";
@@ -41,6 +41,7 @@ const PAGE = "[slug]/product-page.tsx";
 const TAB_ROUTES: Record<string, string> = {
   about: "[slug]/page.tsx",
   updates: "[slug]/updates/page.tsx",
+  asks: "[slug]/asks/page.tsx",
   crew: "[slug]/crew/page.tsx",
   talk: "[slug]/talk/page.tsx",
 };
@@ -66,10 +67,10 @@ describe("one address, one layout, at every stage (2026-12-02)", () => {
 });
 
 describe("the tabs are links to cacheable views", () => {
-  it("is four tabs, in the board's order and words", () => {
+  it("is five tabs, in the board's order and words — Asks between what changed and who is here (AK-1)", () => {
     // About first: a visitor meets what the product is before what changed.
-    expect([...PRODUCT_TABS]).toEqual(["about", "updates", "crew", "talk"]);
-    expect(PRODUCT_TABS.map((tab) => PRODUCT_TAB_LABELS[tab])).toEqual(["About", "Updates", "Crew", "Talk"]);
+    expect([...PRODUCT_TABS]).toEqual(["about", "updates", "asks", "crew", "talk"]);
+    expect(PRODUCT_TABS.map((tab) => PRODUCT_TAB_LABELS[tab])).toEqual(["About", "Updates", "Asks", "Crew", "Talk"]);
     expect(PRODUCT_HOME_TAB).toBe("about");
     expect(PRODUCT_TABS_LABEL).toBe("Product sections");
   });
@@ -78,11 +79,12 @@ describe("the tabs are links to cacheable views", () => {
     expect(PRODUCT_TABS.map((tab) => productTabPath("ackstack", tab))).toEqual([
       "/ackstack",
       "/ackstack/updates",
+      "/ackstack/asks",
       "/ackstack/crew",
       "/ackstack/talk",
     ]);
     const links = productTabLinks("ackstack", "crew");
-    expect(links.map((link) => link.href)).toEqual(["/ackstack", "/ackstack/updates", "/ackstack/crew", "/ackstack/talk"]);
+    expect(links.map((link) => link.href)).toEqual(["/ackstack", "/ackstack/updates", "/ackstack/asks", "/ackstack/crew", "/ackstack/talk"]);
     expect(links.filter((link) => link.current).map((link) => link.tab)).toEqual(["crew"]);
   });
 
@@ -122,7 +124,10 @@ describe("the tabs are links to cacheable views", () => {
     const page = markupOf(PAGE);
     const nav = page.slice(page.indexOf("<nav aria-label={PRODUCT_TABS_LABEL}"), page.indexOf("</nav>", page.indexOf("<nav aria-label={PRODUCT_TABS_LABEL}")));
     expect(nav.length).toBeGreaterThan(0);
-    expect(nav).toContain("{productTabLinks(slug, tab).map((link) => (");
+    // AK-1 — the Asks tab says how many are open, from the public document:
+    // the same number for every visitor, so the row caches with the page.
+    expect(nav).toContain("{productTabLinks(slug, tab, { asks: asks.length }).map((link) => (");
+    expect(nav).toContain("{link.count !== null ? (");
     expect(nav).toMatch(/<AppLink\s+href=\{link\.href\}\s+aria-current=\{link\.current \? "page" : undefined\}/);
     expect(nav).toContain("link.current ? SECTION_PILL_ON : SECTION_PILL_OFF");
     expect(nav).not.toMatch(/<button|aria-pressed|onClick|role="tab"/);
@@ -222,11 +227,14 @@ describe("an anchor other pages still link to lands on the tab that has it", () 
     // Talk list's id, and `private` is not an id at all: it is the fragment
     // that opens that list on its Private filter, which the list reads.
     const talkList = markupOf("talk/talk-list.tsx");
+    // AK-1 — the asks' card is a file of its own beside the page.
+    const asksCard = markupOf("[slug]/asks/asks-card.tsx");
     expect(talkList).toContain('id="threads"');
     expect(read("talk/talk-list.tsx")).toContain("window.location.hash !== `#${TALK_PRIVATE_ANCHOR}`");
     expect(ANCHOR_TABS.private).toBe("talk");
     for (const id of Object.keys(ANCHOR_TABS).filter((id) => id !== "seats" && id !== "talk" && id !== "private")) {
-      const source = id === "changed" ? changes : id === "post" ? newPost : id === "threads" ? talkList : page;
+      const source =
+        id === "changed" ? changes : id === "post" ? newPost : id === "threads" ? talkList : id === "asks" ? asksCard : page;
       expect([id, new RegExp(`\\bid="${id}"`).test(source)]).toEqual([id, true]);
     }
   });
@@ -282,5 +290,29 @@ describe("j and k walk the outline on a one-row page", () => {
     expect(j?.does).toMatch(/section/);
     expect(k?.does).toMatch(/section/);
     expect(KEYS_SHEET_NOTE).toMatch(/on a listing, j and k walk its sections/);
+  });
+});
+
+describe("AK-1 — the Asks tab counts what is open, and one ask has an address", () => {
+  it("puts a count beside a tab only when there is something to count", () => {
+    const counted = productTabLinks("ackstack", "about", { asks: 3 });
+    expect(counted.map((link) => [link.tab, link.count])).toEqual([
+      ["about", null],
+      ["updates", null],
+      ["asks", 3],
+      ["crew", null],
+      ["talk", null],
+    ]);
+    // Never a zero: a tab with nothing open says only its name.
+    expect(productTabLinks("ackstack", "about", { asks: 0 }).every((link) => link.count === null)).toBe(true);
+    expect(productTabLinks("ackstack", "about").every((link) => link.count === null)).toBe(true);
+  });
+
+  it("sends an arrival at the asks, or at one ask's row, to the Asks tab", () => {
+    expect(tabForAnchor("#asks")).toBe("asks");
+    expect(tabForAnchor(`#ask-ask_${"a".repeat(32)}`)).toBe("asks");
+    expect(tabForAnchor("#ask-nothing")).toBeNull();
+    expect(forwardedAddress("ackstack", "about", "", `#ask-ask_${"a".repeat(32)}`)).toBe(`/ackstack/asks#ask-ask_${"a".repeat(32)}`);
+    expect(forwardedAddress("ackstack", "asks", "", "#asks")).toBeNull();
   });
 });

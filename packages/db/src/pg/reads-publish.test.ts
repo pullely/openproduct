@@ -509,6 +509,18 @@ describe("eraseSubject — the subject's own exit, by the registry (OX5c; CS2)",
     await repo.claimHandle("ada-leaves", ACTOR, NOW);
     await repo.upsertRoleOpening({ id: OPENING, profileId: PROFILE, title: "Design lead" });
     await repo.recordApplication({ id: APPLICATION_X, subjectId: ACTOR, profileId: PROFILE, roleOpeningId: OPENING, jrRequestRef: "jrq_x" });
+    // AK-1 — a reply to an ask. Written straight to the table: the route
+    // refuses a product's own crew, and this subject made the listing.
+    await sql.execute(
+      `INSERT INTO openproduct.asks (id, profile_id, title, tag, prompt_1, credit_line)
+       VALUES ('a0000000-0000-4000-8000-0000000000aa', $1, 'Try it', 'test', 'What did you try?', 'Tried it')`,
+      [PROFILE],
+    );
+    await sql.execute(
+      `INSERT INTO openproduct.ask_replies (id, ask_id, profile_id, subject_id, answer_1)
+       VALUES ('b0000000-0000-4000-8000-0000000000aa', 'a0000000-0000-4000-8000-0000000000aa', $1, $2, 'I tried it.')`,
+      [PROFILE, ACTOR],
+    );
     await repo.saveProductBySlug(ACTOR, "acme-thing");
     await repo.follow(ACTOR, "listing", "acme-thing");
     await repo.endorse(PROFILE, ACTOR, "confirmed", NOW);

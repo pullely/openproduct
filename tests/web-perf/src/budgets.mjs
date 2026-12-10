@@ -601,7 +601,12 @@ const BUDGETS = {
   // page draw it; the header already did). The links are built in the
   // browser, so a feed's HTML carries an address and a sentence per card,
   // not nine links. Measured in CI; each limit is that plus ~100 B.
-  "/": { js: 169_090, doc: 18_370, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  // 2026-12-10 — openproduct-asks (AK-1). The overlay answers a sixth bound
+  // (the asks a page drew) and reads the visitor's own reply to each, and it
+  // is in every page's bundle. It writes its three constants out rather than
+  // import the contract's asks module (which first measured +2,814 B here).
+  // Measured by this lane: 169,512 B (+422); the limit is that plus 150 B.
+  "/": { js: 169_662, doc: 18_370, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // THREE, AND IT HAS BEEN THREE SINCE CB1 — the number here was stale, and
   // it took a lane that failed on one run and passed on the next to notice.
   //
@@ -697,8 +702,39 @@ const BUDGETS = {
   // on GitHub, so every product document carries its ~720 B path. Measured in
   // CI (run 47762908643), each limit is that plus 100 B; JS did not move:
   //   /product-00 28,154 · /updates 27,683 · /crew 24,938 · /talk 29,224
-  [`/${SAMPLE_SLUG}`]: { js: 184_722, doc: 28_341, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
-  [`/${SAMPLE_SLUG}/updates`]: { js: 184_722, doc: 28_125, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  // 2026-12-10 — openproduct-asks (AK-1), RE-MEASURED WITH THE NUMBERS NAMED.
+  // A product gains its fifth tab, Asks, and its header is two columns: the
+  // product on the left, "Help wanted" as two numbers and the crew on the
+  // right, with Upvote, Save and Share on the tabs' row.
+  //
+  // THE JS: every product tab is one bundle, so each carries the asks row's
+  // one button (`ask-action.tsx`). The first build with it read 189,271 B
+  // (+4,649). Three things, each measured by this lane on a full build:
+  //
+  //   the overlay stops importing the contract's asks module, and that
+  //   module is split so the templates, the input readers and the share
+  //   text are modules only the pop-ups read      189,271 → 187,273
+  //   what a row says to somebody who already replied, or to the crew, and
+  //   the act behind "Show my name" are a chunk of their own, so the row's
+  //   own file takes only types from the contracts  187,273 → 185,527
+  //
+  // The pop-ups (reply and share; add an ask; read replies) were lazy from
+  // the start. What is left is the button, the question of who is looking,
+  // and the overlay's sixth bound: +805 B. Each JS limit is the measurement
+  // plus 150 B.
+  //
+  // THE DOCUMENTS: the header's right column (~520 B), the tab row's fifth
+  // link and its count, and "N asks" in the line of facts on every tab; the
+  // fixture's sample listing now has two asks and one person under Helped,
+  // so Crew also carries the Helped card. Measured, and each limit is that
+  // plus 150 B:
+  //   /product-00 29,167 · /updates 28,923 · /crew 26,818 · /talk 30,477
+  [`/${SAMPLE_SLUG}`]: { js: 185_677, doc: 29_317, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}/updates`]: { js: 185_677, doc: 29_073, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  // AK-1 — the Asks tab, budgeted the day it was added: the tabs' one
+  // bundle, and a document of the header and the asks' rows. Reads twice,
+  // like About and Crew (the listing and the directory).
+  [`/${SAMPLE_SLUG}/asks`]: { js: 185_677, doc: 32_000, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // OPR-3 — THE PRODUCT PAGE'S OTHER THREE TABS, each an address of its own
   // (design §5), budgeted the day they were added (2026-11-15).
   //
@@ -718,7 +754,8 @@ const BUDGETS = {
   // product's posts and Talk the discussion, so About and Crew read twice
   // and Talk three times — concurrently, as the note above says of Updates.
   // 2026-12-03 — #63: JS 184,445 B, document 24,033 B.
-  [`/${SAMPLE_SLUG}/crew`]: { js: 184_722, doc: 25_313, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  // 2026-12-10 — AK-1: see the note above `/product-00`.
+  [`/${SAMPLE_SLUG}/crew`]: { js: 185_677, doc: 26_968, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   //
   // OPR-4 — TALK RE-MEASURED, AND ONLY TALK, WITH THE NUMBERS NAMED
   // (2026-11-15). Talk gained its composer (a field, the thread's kind, the
@@ -751,7 +788,8 @@ const BUDGETS = {
   // 28,066 B (+41). The limit is that plus ~100 B.
   // 2026-12-03 — #59, measured 187,204 B (see the note at `/{slug}`).
   // 2026-12-03 — #63: JS 188,653 B, document 28,355 B.
-  [`/${SAMPLE_SLUG}/talk`]: { js: 188_930, doc: 29_666, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  // 2026-12-10 — AK-1: JS 189,735 B, document 30,477 B (see `/product-00`).
+  [`/${SAMPLE_SLUG}/talk`]: { js: 189_885, doc: 30_627, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // OPR-3 — A POST'S OWN PAGE (design §5: `/{slug}/posts/{id}`), budgeted the
   // day it was added. 183,214 B across 19 chunks: the full card with its
   // reaction controls, and the live thread under it (the comment field, the
@@ -763,7 +801,8 @@ const BUDGETS = {
   // and the product's other posts ("More from").
   // 2026-12-03 — #59, measured 188,821 B (see the note at `/{slug}`).
   // 2026-12-03 — #63: JS 189,752 B, document 16,489 B (Share and the OG tags).
-  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 190_029, doc: 16_589, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
+  // 2026-12-10 — AK-1: the post's page shares the tabs' chunks. 190,829 B.
+  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 190_979, doc: 16_589, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
   // OPP1 RE-BASELINED THE JS HERE, AND ONLY HERE, WITH THE NUMBER NAMED.
   //
   // Converting the public surface to `next/link` pulls the App Router's
@@ -865,7 +904,8 @@ const BUDGETS = {
   // this page had started asking the server about a draft — which is the one
   // thing IN0's design is built to prevent.
   // 2026-12-03 — #63, measured 181,178 B (the shared chunk carries Share).
-  "/submit": { js: 181_278, doc: 9_606, cls: 0.02, lcp: 2000, reads: 0 },
+  // 2026-12-10 — AK-1: the overlay's sixth bound (see `/`). 181,420 B.
+  "/submit": { js: 181_570, doc: 9_606, cls: 0.02, lcp: 2000, reads: 0 },
 };
 
 /**

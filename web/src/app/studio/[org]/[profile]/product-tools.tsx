@@ -13,7 +13,7 @@
 
 import { whereItRunsOf, type MaintainerProfile } from "@openproduct/contracts";
 
-import { CrewRoles, MilestonesManager, NeedsYou, NewPostRow } from "../../../[slug]/maker/lazy";
+import { AsksManager, CrewRoles, MilestonesManager, NeedsYou, NewPostRow } from "../../../[slug]/maker/lazy";
 import { PostsManager } from "../../../[slug]/maker/posts-manager";
 import { StageRow } from "../../../[slug]/maker/stage-row";
 import { MakerStudio } from "../../../[slug]/maker/use-maker";
@@ -58,6 +58,9 @@ export function ProductTools({
     ),
   };
   const published = profile.visibility === "public";
+  // AK-1 — the second card is the one-off help the crew asks for, and what
+  // people wrote back. An ask is on the product's public page, so it waits
+  // for the publish like a post does.
   return (
     <MakerStudio>
       <SectionCard id="product" title="Stage, posts and milestones">
@@ -77,6 +80,13 @@ export function ProductTools({
           )}
         </div>
       </SectionCard>
+      {published ? (
+        <SectionCard id="asks" title="Asks" meta="One-off help. Replies are private to the crew.">
+          <div className="mt-2">
+            <AsksManager slug={profile.slug} />
+          </div>
+        </SectionCard>
+      ) : null}
     </MakerStudio>
   );
 }
