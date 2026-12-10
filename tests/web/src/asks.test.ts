@@ -259,6 +259,10 @@ describe("the header says what is being asked for, as numbers", () => {
     expect(page).toContain("const helpWanted = asks.length > 0 || openRoles.length > 0 || profile.maintainers.length > 0;");
     // Absent when there is nothing to count and nobody to show.
     expect(page).toMatch(/\{helpWanted \? \(\s*<HelpWantedPanel/);
+    // And not on a phone, where the line of facts and the tab's count
+    // already say it and the panel would only push the tabs down.
+    expect(page).toMatch(/data-hero-help\s+aria-labelledby="hero-help-heading"\s+className="[^"]*max-sm:hidden"/);
+    expect(page).toContain("{asksLabel(asks.length)}");
   });
 
   it("keeps Upvote, Save and Share on the tabs' row rather than a row of their own", () => {

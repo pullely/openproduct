@@ -1125,6 +1125,10 @@ const HERO_ACTION_SMALL =
  * A zero is drawn quiet — it is a fact here, not a figure nobody observed:
  * the document says how many are open. The crew is its first faces and a
  * count, to the Crew tab; absent when nobody is named.
+ *
+ * NOT ON A PHONE: there the header is one column, and the panel would put
+ * 150px between the product and its tabs to repeat what the line of facts
+ * ("3 asks · 1 open seat"), Help out and the Asks tab's count already say.
  */
 function HelpWantedPanel({
   asks,
@@ -1145,7 +1149,11 @@ function HelpWantedPanel({
   const figure = (count: number) => `text-[22px] font-semibold leading-[1.25] tabular-nums ${count > 0 ? "text-foreground" : "text-muted-foreground"}`;
   const faces = maintainers.slice(0, 4);
   return (
-    <aside data-hero-help aria-labelledby="hero-help-heading" className="flex min-w-0 flex-col gap-2.5 self-start rounded-[14px] bg-muted px-4 py-3.5">
+    <aside
+      data-hero-help
+      aria-labelledby="hero-help-heading"
+      className="flex min-w-0 flex-col gap-2.5 self-start rounded-[14px] bg-muted px-4 py-3.5 max-sm:hidden"
+    >
       <h2 id="hero-help-heading" className="m-0 text-[13px] font-semibold text-foreground">
         Help wanted
       </h2>
