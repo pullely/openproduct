@@ -26,9 +26,6 @@ import { LINK_WORKSPACE_LABEL, consoleWorkspacePickerUrl } from "../workspace-pi
 
 const STORAGE_KEY = "op.studio.link";
 
-/** The Orunbase handshake, landing back here (see the signed-out branch). */
-const ORUNBASE_SIGN_IN = "/auth/start?return_to=%2Fstudio%2Flink";
-
 interface LinkHandoff {
   grant: string;
   tagline: string;
@@ -116,16 +113,7 @@ export default function StudioLinkPage() {
 
   if (signedIn === false) {
     // The grant is stashed; sign in and come straight back.
-    //
-    // ARRIVING FROM ORUNBASE, THE DOOR IS ORUNBASE. A grant here means the
-    // console's Deploy to OpenProduct just made this person's openproduct
-    // account and workspace with their Orunbase session, so they have
-    // nothing to sign up for. The sign-in card would offer email and password
-    // as if they might; worse, an openproduct-only account is not the
-    // subject the grant was minted for, so the link would fail. Go straight
-    // to the Orunbase handshake, which they are already signed in to.
-    // With no grant (an old tab, a typed URL) the ordinary door stands.
-    window.location.assign(handoff ? ORUNBASE_SIGN_IN : "/signin?return_to=%2Fstudio%2Flink");
+    window.location.assign("/signin?return_to=%2Fstudio%2Flink");
     return null;
   }
 
