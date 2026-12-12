@@ -52,8 +52,9 @@ function Problem({ id, message }: { id: string; message: string | null }) {
  * edits the words; what an ask must be is core's to say (`readAskInput`),
  * and a refusal comes back under its field.
  *
- * A new ask also goes out as a post: core prepares a draft Help wanted post
- * from it, and the studio offers it to finish. The footer says so.
+ * A new ask also goes out as a post: core publishes a Help wanted post from
+ * it, linked to the ask (AK-2) — or, when the ask's words cannot fill the
+ * post, writes it as a draft the studio offers to finish. The footer says so.
  */
 export function AskFormDialog({
   slug,
@@ -64,7 +65,7 @@ export function AskFormDialog({
   slug: string;
   ask: CrewAsk | null;
   onClose: () => void;
-  onSaved: (created: boolean, offeredPostId: string | null) => void;
+  onSaved: (created: boolean, post: { id: string; published: boolean } | null) => void;
 }) {
   const { managing } = useMaker(slug);
   const titleId = React.useId();
@@ -83,7 +84,7 @@ export function AskFormDialog({
     setBusy(true);
     setFailed(null);
     void (async () => {
-      const result = await crewWrite<{ ask: CrewAsk; offeredPostId?: string | null }>(slug, "asks", {
+      const result = await crewWrite<{ ask: CrewAsk; postId?: string | null; postPublished?: boolean }>(slug, "asks", {
         intent: ask ? "update" : "create",
         ...(ask ? { ask: ask.id } : {}),
         ...askRequestOf(values),
@@ -94,7 +95,8 @@ export function AskFormDialog({
         setFailed(Object.values(result.fields).some((list) => list.length > 0) ? null : result.message);
         return;
       }
-      onSaved(ask === null, result.data.offeredPostId ?? null);
+      const postId = result.data.postId ?? null;
+      onSaved(ask === null, postId ? { id: postId, published: result.data.postPublished === true } : null);
     })();
   };
 
@@ -144,7 +146,7 @@ export function AskFormDialog({
           {ask ? null : (
             <span className={`${NOTE} mr-auto`}>
               <PenIcon className="h-[14px] w-[14px] shrink-0" />
-              Also drafted as a Help wanted post
+              Also posted to the feed as Help wanted
             </span>
           )}
           {failed ? (

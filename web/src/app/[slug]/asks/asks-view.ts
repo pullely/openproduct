@@ -26,6 +26,16 @@ export function askRowId(askId: string): string {
   return `ask-${askId}`;
 }
 
+/**
+ * The address of one ask's row on its product's Asks tab — where a Help
+ * wanted post's "Help with this" and the Help wanted page's ask card land
+ * (AK-2). Spelled here rather than through `productAsksPath`, so a feed page
+ * that only links to an ask does not download the asks contract to do it.
+ */
+export function askRowHref(slug: string, askId: string): string {
+  return `/${slug}/asks#${askRowId(askId)}`;
+}
+
 /** Where this tab's session storage keeps one ask's unsent reply (the
  *  pop-up writes it; the row reads only whether there is one). */
 export function askDraftKey(askId: string): string {

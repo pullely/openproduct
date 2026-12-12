@@ -36,6 +36,7 @@ function card(slug: string, pricing: string | null): PublicProfileCard {
     pricing,
     licence: null,
     roleOpeningCount: 0,
+    openAskCount: 0,
     openingCommitments: [],
     hasLiveUrl: false,
     indexable: true,

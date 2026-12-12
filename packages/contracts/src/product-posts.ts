@@ -14,6 +14,7 @@
 
 import type { MediaThumbnail } from "./media.js";
 
+import type { AskStatus } from "./asks.js";
 import type { ProductPostBlock } from "./product-post-blocks.js";
 import type { CrewRole } from "./crew-roles.js";
 import type { CrewPrivateThreadNotice } from "./talk.js";
@@ -231,6 +232,19 @@ export interface PublicProductPostAuthor {
 
 export const PUBLIC_PRODUCT_POST_AUTHOR_KEYS = ["displayName", "handle"] as const;
 
+/**
+ * AK-2 (openproduct-asks) — the ask a Help wanted post is about: its public
+ * id, for the card's link to `/{slug}/asks#ask-{id}`, and whether it is
+ * still open, so a closed ask's post says "Closed" instead of offering help.
+ * Nothing anybody replied, and no count.
+ */
+export interface PublicProductPostAsk {
+  id: string;
+  status: AskStatus;
+}
+
+export const PUBLIC_PRODUCT_POST_ASK_KEYS = ["id", "status"] as const;
+
 /** A published product post, identical for every reader. */
 export interface PublicProductPost {
   id: string;
@@ -246,9 +260,14 @@ export interface PublicProductPost {
   commentCount: number;
   /** The thread that holds the post's comments (`/v1/public/openproduct/threads/{id}`). */
   threadId: string | null;
+  /** AK-2 — the ask the post is about; null for every post that names none. */
+  ask: PublicProductPostAsk | null;
 }
 
 export const PUBLIC_PRODUCT_POST_KEYS = [
+  // AK-2 — the ask a Help wanted post is about. This literal edit is the
+  // reviewable act.
+  "ask",
   "author",
   "blocks",
   "commentCount",
@@ -330,12 +349,15 @@ export interface CrewProductPost {
   milestoneId: string | null;
   /** The seat a Help wanted post is about, when it names one. */
   roleOpeningId: string | null;
+  /** AK-2 — the ask a Help wanted post is about, when it names one. */
+  askId: string | null;
   threadId: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 export const CREW_PRODUCT_POST_KEYS = [
+  "askId",
   "blocks",
   "createdAt",
   "id",

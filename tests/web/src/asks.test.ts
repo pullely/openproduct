@@ -558,14 +558,14 @@ describe("POST and GET /{slug}/manage/asks", () => {
   });
 
   it("opens an ask on the product the session's crew check names, ignoring any id the form sent", async () => {
-    const g = gateway({ [`POST ${A.crewAsks("org_9", "opp_9")}`]: { status: 201, body: { data: { ask: CREW_ASK, offeredPostId: null } } } });
+    const g = gateway({ [`POST ${A.crewAsks("org_9", "opp_9")}`]: { status: 201, body: { data: { ask: CREW_ASK, postId: null, postPublished: false } } } });
     const fields = { intent: "create", title: "Try it", tag: "test", org: "org_other", profile: "opp_other" };
     expect(await handleAskWrite(call({ fetchImpl: g.fetchImpl, fields }))).toEqual({ kind: "redirect", to: "/ackstack/asks?notice=ask-added" });
     expect(g.writes()).toEqual([{ method: "POST", path: A.crewAsks("org_9", "opp_9"), auth: "Bearer tok", body: { title: "Try it", tag: "test" } }]);
     expect(await handleAskWrite(call({ fetchImpl: g.fetchImpl, json: true, fields }))).toEqual({
       kind: "json",
       status: 200,
-      body: { data: { ask: CREW_ASK, offeredPostId: null } },
+      body: { data: { ask: CREW_ASK, postId: null, postPublished: false } },
     });
     expect(crewNotice("ask-added")).toBe("Ask added");
     expect(crewNotice("ask-closed")).toBe("Ask closed");
@@ -707,9 +707,18 @@ describe("the studio's asks are the crew's, and so are the replies", () => {
     expect(dialogs).toContain("const state = crewAskReplyLine(reply);");
   });
 
-  it("offers the draft post an ask goes out as", () => {
+  it("links to the post an ask goes out as: published, or a draft to finish (AK-2)", () => {
     const manager = code("[slug]/maker/asks-manager.tsx");
-    expect(manager).toContain("<AppLink href={continuePostPath(slug, message.postId)}");
-    expect(code("[slug]/maker/ask-dialogs.tsx")).toContain("onSaved(ask === null, result.data.offeredPostId ?? null);");
+    expect(manager).toContain(
+      "href={message.published ? productPostPagePath(slug, message.postId) : continuePostPath(slug, message.postId)}",
+    );
+    expect(manager).toContain('{message.published ? "See the post" : "Finish the post"}');
+    expect(manager).toContain('"Ask added and posted to the feed."');
+    const dialogs = code("[slug]/maker/ask-dialogs.tsx");
+    expect(dialogs).toContain(
+      "onSaved(ask === null, postId ? { id: postId, published: result.data.postPublished === true } : null);",
+    );
+    expect(dialogs).toContain("Also posted to the feed as Help wanted");
+    expect(dialogs).not.toContain("offeredPostId");
   });
 });

@@ -12,8 +12,10 @@ import {
   PRODUCT_STAGE_LABELS,
   demandLine,
   isProductStage,
+  type AskTag,
   type MediaThumbnail,
   type ProductStage,
+  type PublicAsk,
   type PublicProfileCard,
   type PublicRoleOpening,
 } from "@openproduct/contracts";
@@ -34,6 +36,116 @@ export interface Seat {
      *  when the catalogue did not say. */
     readonly stage: ProductStage | null;
   };
+}
+
+const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+/**
+ * An open ask, with the product it belongs to (openproduct-asks AK-2).
+ *
+ * WHAT THE PRODUCT'S PUBLIC DOCUMENT SAYS ABOUT IT, AND NO MORE: the title,
+ * the tag, how long it takes, who may answer and the FLOORED count of
+ * replies (`AskReplyCount`) — never a reply, and never a raw number.
+ */
+export interface HelpAsk {
+  readonly id: string;
+  readonly title: string;
+  readonly tag: AskTag;
+  readonly timeLabel: string | null;
+  readonly audience: PublicAsk["audience"];
+  readonly slots: number;
+  readonly replies: PublicAsk["replies"];
+  readonly product: Seat["product"];
+}
+
+/** A product's open asks, in the crew's order. The public document holds
+ *  open asks only; the filter says so again rather than trusting it. */
+export function asksOf(
+  product: Pick<PublicProfileCard, "slug" | "thumbnail"> & { stage?: unknown },
+  asks: readonly (PublicAsk & { status?: unknown })[],
+): HelpAsk[] {
+  return asks
+    .filter((ask) => ask.status === undefined || ask.status === "open")
+    .map((ask) => ({
+      id: ask.id,
+      title: ask.title,
+      tag: ask.tag,
+      timeLabel: ask.timeLabel,
+      audience: ask.audience,
+      slots: ask.slots,
+      replies: ask.replies,
+      product: {
+        slug: product.slug,
+        thumbnail: product.thumbnail,
+        stage: isProductStage(product.stage) ? product.stage : null,
+      },
+    }));
+}
+
+/** Whether a product asks for help at all: a seat open, or an ask. */
+export function wantsHelp(card: Pick<PublicProfileCard, "roleOpeningCount"> & { openAskCount?: number }): boolean {
+  return card.roleOpeningCount > 0 || (card.openAskCount ?? 0) > 0;
+}
+
+// ─── the type and tag filter (AK-2) ────────────────────────────────────────
+
+/**
+ * WHAT THE LIST SHOWS: everything, the asks, or the seats; and, for asks, one
+ * tag. CLIENT STATE, NOT AN ADDRESS: the stage filter is the page's address,
+ * and the five tags times three types times five stages would be seventy-five
+ * documents for one list. The server draws every item and the filter starts
+ * at All, so the document is the same bytes for every visitor (I6); the
+ * filter only decides which items are out.
+ */
+export const HELP_KIND_FILTERS = ["all", "asks", "seats"] as const;
+export type HelpKindFilter = (typeof HELP_KIND_FILTERS)[number];
+
+export const HELP_KIND_FILTER_LABEL: Record<HelpKindFilter, string> = {
+  all: "All",
+  asks: "Asks",
+  seats: "Seats",
+};
+
+/** What an item in the list is: a seat, or an ask with its tag. */
+export type HelpItemKind = { readonly kind: "seat" } | { readonly kind: "ask"; readonly tag: AskTag };
+
+/**
+ * Whether an item is out under a filter. A TAG IS AN ASK'S: a seat carries
+ * none yet (the "seats as roles" follow-up), so a tag hides every seat — and
+ * under Seats the tag is not asked at all.
+ */
+export function helpItemShown(item: HelpItemKind, kind: HelpKindFilter, tag: AskTag | "all"): boolean {
+  if (item.kind === "seat") return kind !== "asks" && (kind === "seats" || tag === "all");
+  if (kind === "seats") return false;
+  return tag === "all" || item.tag === tag;
+}
+
+/** What the list says when a filter leaves nothing out. */
+export const HELP_FILTER_EMPTY = "Nothing matches this filter right now.";
+
+/** The two numbers and the products, from the catalogue's cards. */
+export function helpTotals(
+  cards: readonly (Pick<PublicProfileCard, "roleOpeningCount"> & { openAskCount?: number })[],
+): { seats: number; asks: number; products: number } {
+  const helping = cards.filter(wantsHelp);
+  return {
+    seats: helping.reduce((sum, card) => sum + Math.max(card.roleOpeningCount, 0), 0),
+    asks: helping.reduce((sum, card) => sum + Math.max(card.openAskCount ?? 0, 0), 0),
+    products: helping.length,
+  };
+}
+
+/** The line beside the title once asks are on the page; the seats' own line
+ *  while there are none. */
+export function helpCountLine(totals: { seats: number; asks: number; products: number }): string {
+  if (totals.asks === 0) return seatsCountLine(totals.seats, totals.products);
+  return `${count(totals.asks, "open ask", "open asks")} and ${count(totals.seats, "open seat", "open seats")} across ${count(totals.products, "product", "products")}`;
+}
+
+/** The same at a phone's width. */
+export function helpCountLineShort(totals: { seats: number; asks: number; products: number }): string {
+  if (totals.asks === 0) return seatsCountLineShort(totals.seats, totals.products);
+  return `${count(totals.asks, "ask", "asks")} · ${count(totals.seats, "seat", "seats")} · ${count(totals.products, "product", "products")}`;
 }
 
 /** How many seats the page shows before *Show more*, and how many each press
@@ -72,7 +184,6 @@ export function seatsOf(
     }));
 }
 
-const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 /** The line beside the title: every open seat, and how many products they
  *  are spread across — both read off the catalogue, so they are whole even
@@ -158,12 +269,14 @@ export function seatStageOfSegment(segment: unknown): Exclude<SeatStageFilter, "
   return null;
 }
 
-/** How many seats are open under each filter, from the catalogue's cards —
- *  whole even when the list below is bounded. */
+/** How many seats and asks are open under each filter, from the catalogue's
+ *  cards — whole even when the list below is bounded. An ask counts where
+ *  its product's stage is, as a seat does (AK-2). */
 export function seatStageCounts(
-  cards: readonly (Pick<PublicProfileCard, "roleOpeningCount"> & { stage?: unknown })[],
+  cards: readonly (Pick<PublicProfileCard, "roleOpeningCount"> & { openAskCount?: number; stage?: unknown })[],
 ): Record<SeatStageFilter, number> {
-  const sum = (list: typeof cards) => list.reduce((total, card) => total + Math.max(card.roleOpeningCount, 0), 0);
+  const sum = (list: typeof cards) =>
+    list.reduce((total, card) => total + Math.max(card.roleOpeningCount, 0) + Math.max(card.openAskCount ?? 0, 0), 0);
   const at = (stage: ProductStage) => sum(cards.filter((card) => card.stage === stage));
   return {
     all: sum(cards),
@@ -176,10 +289,10 @@ export function seatStageCounts(
 
 /** What a filtered list says when it holds no seat. */
 export const SEATS_EMPTY_AT_STAGE: Record<Exclude<SeatStageFilter, "all">, string> = {
-  idea: "No idea has an open seat right now.",
-  building: "No product being built has an open seat right now.",
-  stage: "No product on stage has an open seat right now.",
-  production: "No product in production has an open seat right now.",
+  idea: "No idea has an open seat or an ask right now.",
+  building: "No product being built has an open seat or an ask right now.",
+  stage: "No product on stage has an open seat or an ask right now.",
+  production: "No product in production has an open seat or an ask right now.",
 };
 
 /** The request-to-join door for a seat: the console's `/join/{token}` (OD4,
@@ -229,6 +342,6 @@ export function seatsShownLine(shown: number, total: number): string {
 }
 
 /** What the page says when no seat is open anywhere. */
-export const SEATS_EMPTY = "No product has an open seat right now.";
+export const SEATS_EMPTY = "No product has an open seat or an ask right now.";
 
 export const SEATS_MORE_LABEL = "Show more";

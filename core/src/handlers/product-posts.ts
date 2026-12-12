@@ -65,6 +65,7 @@ import type { ActorContext } from "../authorize.js";
 import type { Env } from "../env.js";
 import { errorResponse, successResponse, validationError } from "../http.js";
 import {
+  askPublicId,
   generateId,
   milestonePublicId,
   parseMilestonePublicId,
@@ -169,6 +170,8 @@ export function publicProductPost(
     },
     commentCount: record.commentCount,
     threadId: record.threadId,
+    // AK-2 — the ask's public id and whether it is open; nothing more.
+    ask: record.ask ? { id: askPublicId(record.ask.id), status: record.ask.status } : null,
   };
 }
 
@@ -199,6 +202,7 @@ function crewProductPost(record: ProductPostRecord): CrewProductPost {
     publishedAt: record.publishedAt,
     milestoneId: record.milestoneId ? milestonePublicId(record.milestoneId) : null,
     roleOpeningId: record.roleOpeningId ? roleOpeningPublicId(record.roleOpeningId) : null,
+    askId: record.askId ? askPublicId(record.askId) : null,
     threadId: record.threadId,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,

@@ -111,6 +111,7 @@ function deps(
             pricing: profile.pricing,
             licence: profile.repoLicence,
             roleOpeningCount: 1,
+            openAskCount: 2,
             milestoneCounts: { shipped: 0, total: 0 },
             crewCount: 1,
             openCommitments: ["a few hours a week · async"],
@@ -141,6 +142,10 @@ function deps(
       // AK-1 — no asks and nobody helped, unless a test says otherwise.
       async listPublicAsks() {
         return [];
+      },
+      // AK-2 — the product read counts the open asks for `openAsks`.
+      async countOpenAsks() {
+        return 2;
       },
       async listPublicHelped() {
         return [];
@@ -328,12 +333,16 @@ describe("I8 — the API returns everything the website shows", () => {
       // signals come from different reads, where a single top-level moment
       // would quietly start lying. Asserted below rather than waved through.
       if (key === "observedAt") continue;
-      // AK-1 — ASKS AND WHO HELPED ARE NOT IN THE CATALOG API YET, and this
-      // line is that statement rather than an oversight: both are on the
-      // public product document (which an agent reads with `list_open_asks`),
-      // and they join `/v1/products/{slug}` with their own release line in
-      // the changelog, as every catalog key does (CS-2). Until then the hole
-      // is named here.
+      // AK-1, AK-2 — THE LISTS OF ASKS AND OF WHO HELPED ARE NOT IN THE
+      // CATALOG API YET, and this line is that statement rather than an
+      // oversight. AK-2 put the COUNT in: the Help wanted page reads which
+      // products ask for something off the card (`openAskCount`), so the API
+      // answers it as `openAsks` (1.9.0, asserted below). The two lists stay
+      // on the public product document, which an agent reads with
+      // `list_open_asks`; each joins `/v1/products/{slug}` with its own
+      // release line (CS-2) — `helped` names people, and its consent rule
+      // (`listPublicHelped`) is the one to carry over when it does. Until
+      // then the hole is named here, and only for these two.
       if (key === "asks" || key === "helped") continue;
       const target = renamed[key] ?? key;
       expect(catalog.has(target) || target === "openRoles").toBe(true);
@@ -341,6 +350,11 @@ describe("I8 — the API returns everything the website shows", () => {
     for (const key of PUBLIC_PROFILE_CARD_KEYS) {
       if (key === "roleOpeningCount") {
         expect(catalog.has("openRoles")).toBe(true);
+        continue;
+      }
+      // AK-2 — renamed the way `roleOpeningCount` is: a derived count.
+      if (key === "openAskCount") {
+        expect(catalog.has("openAsks")).toBe(true);
         continue;
       }
       // MD3 — the row's `thumbnail` is the hero's asset, DERIVED from the
@@ -387,12 +401,23 @@ describe("I7 — every derived field resolves to published prose", () => {
 
   it("every derived value on the wire carries a formula the docs page renders", async () => {
     const c = await card();
-    for (const fact of [c.openRoles, c.stackCanonical]) {
+    for (const fact of [c.openRoles, c.openAsks, c.stackCanonical]) {
       expect(fact.provenance.class).toBe("derived");
       if (fact.provenance.class === "derived") {
         expect(Object.keys(FORMULAS)).toContain(fact.provenance.formula);
       }
     }
+  });
+});
+
+describe("AK-2 — the open asks, counted, on both shapes", () => {
+  it("a card and a product say how many asks are open, as a derived count with its formula", async () => {
+    const c = await card();
+    expect(c.openAsks.value).toBe(2);
+    expect(c.openAsks.provenance).toMatchObject({ class: "derived", formula: "asks.open", inputs: ["asks"] });
+    const p = await product();
+    expect(p.openAsks.value).toBe(2);
+    expect(FORMULAS["asks.open"].sentence).toContain("never of replies");
   });
 });
 

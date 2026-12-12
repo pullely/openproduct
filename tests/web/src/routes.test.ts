@@ -109,6 +109,8 @@ const ROUTE_SOURCES = [
   "help-wanted/page.tsx",
   "help-wanted/seat-card.tsx",
   "help-wanted/seat-list.tsx",
+  // AK-2 — an ask's card beside the seats.
+  "help-wanted/ask-card.tsx",
   "[slug]/product-page.tsx",
   "people/(index)/page.tsx",
   "people/[handle]/page.tsx",

@@ -597,7 +597,7 @@ export const AGENT_SIGNED_IN_TOOLS: readonly SignedInAgentTool[] = [
     name: "open_ask",
     title: "Open an ask",
     description:
-      "Ask for one-off help on a listing: what is needed, its tag, how long it takes, what the crew gets back and what the helper gets. Anyone may answer (up to `slots` people) or one person the crew picks. Replies are private to the crew.",
+      "Ask for one-off help on a listing: what is needed, its tag, how long it takes, what the crew gets back and what the helper gets. Anyone may answer (up to `slots` people) or one person the crew picks. Replies are private to the crew. Opening an ask also publishes a Help wanted post on the feed that links to it (a draft instead when there is no description to fill it).",
     inputSchema: obj(
       {
         slug: SLUG,

@@ -11,7 +11,9 @@
 //            per line under Added / Changed / Fixed / Security
 //   idea     the lavender note with one square corner: "an idea, not built
 //            yet", the problem as a serif italic quote
-//   seat     the ticket: two notches, a dashed empty seat, "Take the seat"
+//   seat     the ticket: two notches, a dashed empty seat, "Take the seat";
+//            or, when the post is an ask's (AK-2), "Help with this" to the
+//            ask's row on the Asks tab, and "Closed" once the ask is
 //   demo     in the vocabulary, recorded not typed (OPR4): a plain card with
 //            whatever it carries, so a demo in a feed never breaks the page
 //
@@ -46,6 +48,7 @@ import { ProductTile } from "../ui/product-tile";
 import { IDEA_MARK, IDEA_NEEDS_BUILDER } from "../ui/stage";
 import { MilestoneSegments } from "../ui/stage-mark";
 import { absoluteOf } from "../ui/time";
+import { askRowHref } from "../[slug]/asks/asks-view";
 
 import {
   blockLines,
@@ -565,13 +568,42 @@ function IdeaBody({ post, variant, seatHref, headingLevel }: PostCardProps & { v
 
 // ─── Help wanted: the ticket ───────────────────────────────────────────────
 
+/**
+ * What the ticket offers. A seat's post: "Take the seat". An ask's post
+ * (AK-2) — an ask joins nobody to the crew — "Help with this", to the ask's
+ * row on the product's Asks tab while the ask is open, and a plain "Closed"
+ * once it is: the post stays, and there is nothing left to offer.
+ */
+function SeatAction({ post, seatHref, className }: { post: PublicProductPost; seatHref: string | undefined; className: string }) {
+  if (post.ask) {
+    if (post.ask.status !== "open") {
+      return (
+        <span data-post-ask-closed className={`inline-flex h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-border px-[18px] text-[15px] font-semibold text-muted-foreground max-sm:h-[44px]`}>
+          Closed
+        </span>
+      );
+    }
+    return (
+      <AppLink href={askRowHref(post.product.slug, post.ask.id)} data-post-ask className={`${BTN_SEAT} ${className} ${FOCUS}`}>
+        Help with this
+      </AppLink>
+    );
+  }
+  return (
+    <AppLink href={seatHref ?? productSeatsPath(post.product.slug, post.product.stage)} data-post-seat className={`${BTN_SEAT} ${className} ${FOCUS}`}>
+      Take the seat
+    </AppLink>
+  );
+}
+
 /** The ticket's two notches: the page colour, half outside the card. */
 function SeatBody({ post, variant, seatHref, headingLevel }: PostCardProps & { variant: PostCardVariant }) {
   const what = blockText(post.blocks, "what");
   const sub = [blockText(post.blocks, "time"), blockText(post.blocks, "return"), blockText(post.blocks, "skills")]
     .filter((part): part is string => part !== null)
     .join(" · ");
-  const href = seatHref ?? productSeatsPath(post.product.slug, post.product.stage);
+  // An ask is one-off help, not a seat on the crew: the kicker says which.
+  const kicker = post.ask ? "One-off help" : "Open seat";
   if (variant !== "feed") {
     // The list's ticket (boards `Product`, `Person`): the seat on its side.
     return (
@@ -581,16 +613,14 @@ function SeatBody({ post, variant, seatHref, headingLevel }: PostCardProps & { v
         </span>
         <div className="flex min-w-0 flex-[1_1_220px] flex-col border-l-2 border-dashed border-border pl-4">
           <span className="font-mono text-mono-label uppercase text-seat-ink">
-            {variant === "person" ? `Open seat · ${post.product.name}` : "Open seat"}
+            {variant === "person" ? `${kicker} · ${post.product.name}` : kicker}
           </span>
           <PostTitle level={headingLevel} className="m-0 text-card-title font-semibold tracking-[-0.015em] text-foreground [overflow-wrap:anywhere]">
             {postHeadline(post)}
           </PostTitle>
           {sub ? <span className="text-[13px] text-muted-foreground">{sub}</span> : null}
         </div>
-        <AppLink href={href} data-post-seat className={`${BTN_SEAT} max-sm:text-[13px] ${FOCUS}`}>
-          Take the seat
-        </AppLink>
+        <SeatAction post={post} seatHref={seatHref} className="max-sm:text-[13px]" />
       </div>
     );
   }
@@ -599,15 +629,13 @@ function SeatBody({ post, variant, seatHref, headingLevel }: PostCardProps & { v
       <span aria-hidden="true" data-empty-seat className={`flex h-16 w-16 items-center justify-center border-2 text-seat ${SEAT_RING}`}>
         <PlusIcon className="h-6 w-6 shrink-0" />
       </span>
-      <span className="font-mono text-mono-label uppercase text-seat-ink">Open seat on the crew</span>
+      <span className="font-mono text-mono-label uppercase text-seat-ink">{post.ask ? kicker : "Open seat on the crew"}</span>
       <PostTitle level={headingLevel} className="m-0 text-[21px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground [overflow-wrap:anywhere] max-sm:text-card-title">
         {postHeadline(post)}
       </PostTitle>
       {what ? <p className="m-0 max-w-[440px] whitespace-pre-line text-[15px] text-copy">{what}</p> : null}
       {sub ? <span className="text-[13px] text-muted-foreground">{sub}</span> : null}
-      <AppLink href={href} data-post-seat className={`${BTN_SEAT} px-[22px] ${FOCUS}`}>
-        Take the seat
-      </AppLink>
+      <SeatAction post={post} seatHref={seatHref} className="px-[22px]" />
     </div>
   );
 }

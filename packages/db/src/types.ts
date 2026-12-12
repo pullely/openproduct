@@ -249,6 +249,8 @@ export interface ProductPostRecord {
   publishedAt: string | null;
   milestoneId: string | null;
   roleOpeningId: string | null;
+  /** AK-2 — the ask a Help wanted post is about. */
+  askId: string | null;
   launchId: string | null;
   /** The thread holding the post's comments; null until it is published. */
   threadId: string | null;
@@ -265,15 +267,18 @@ export interface CreateProductPostInput {
   blocks: ProductPostBlockRecord[];
   milestoneId?: Uuid | null | undefined;
   roleOpeningId?: Uuid | null | undefined;
+  /** AK-2 — the ask a Help wanted post is about. */
+  askId?: Uuid | null | undefined;
   /**
    * Write nothing when the product already holds a post (draft or published)
    * of this shape — the guard is in the INSERT, so two requests cannot both
    * offer one:
    *   `milestone`     a post about `milestoneId`
    *   `role_opening`  a post about `roleOpeningId`
+   *   `ask`           a post about `askId`
    *   `idea`          any `idea` post
    */
-  unless?: "milestone" | "role_opening" | "idea" | undefined;
+  unless?: "milestone" | "role_opening" | "ask" | "idea" | undefined;
 }
 
 export interface PublishProductPostInput {
@@ -310,6 +315,12 @@ export interface PublicProductPostRecord {
   reactions: Record<ProductPostReactionName, number>;
   /** Visible posts in the comment thread. */
   commentCount: number;
+  /**
+   * AK-2 — the ask a Help wanted post is about, and whether it is still
+   * open: null when the post names no ask. The ask's status and id only;
+   * nothing anybody replied.
+   */
+  ask: { id: string; status: "open" | "closed" } | null;
 }
 
 /** A position in the feed: the last post a page held. */
@@ -464,6 +475,8 @@ export interface ProfileCardRecord {
    *  Optional so a fixture written before them still type-checks. */
   repoHealth?: { readme: boolean | null; tests: boolean | null; builds: boolean | null };
   roleOpeningCount: number;
+  /** AK-2 — how many of the listing's asks are open. */
+  openAskCount: number;
   /** DS1 — the AUTHORED commitment lines of the open roles, verbatim. The
    *  contract folds them to `openings` facet values; what it does not
    *  recognise stays the maintainer's words and never becomes a count. */

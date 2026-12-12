@@ -48,7 +48,19 @@ function harness() {
   const asks: AskRecord[] = [];
   const replies: AskReplyRecord[] = [];
   const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
-  const posts: Array<{ id: string; kind: string; state: string; authorSubjectId: string | null; blocks: Array<{ block: string; value: string }>; roleOpeningId?: string | null }> = [];
+  type FakePost = {
+    id: string;
+    kind: string;
+    state: string;
+    authorSubjectId: string | null;
+    blocks: Array<{ block: string; value: string }>;
+    roleOpeningId?: string | null;
+    askId?: string | null;
+    publishedAt?: string | null;
+    threadId?: string | null;
+  };
+  const posts: FakePost[] = [];
+  const threads: Array<{ id: string; tag: string; title: string; authorSubjectId: string; state: string }> = [];
   const notifications: Array<{ subjectId: string; kind: string; eventKey: string; actor: string | null; targetKind: string; targetRef: string }> = [];
   let listed = true;
   let next = 0;
@@ -138,17 +150,42 @@ function harness() {
     async appendAudit(input: { type: string; payload: Record<string, unknown> }) {
       audits.push(input);
     },
-    // The draft Help wanted post an ask offers (`self-posts.ts`).
-    async createProductPost(input: { id: string; kind: string; authorSubjectId: string | null; blocks: Array<{ block: string; value: string }>; roleOpeningId?: string | null }) {
-      const post = { ...input, state: "draft" };
+    // The Help wanted post an ask publishes (`self-posts.ts`, AK-2): written
+    // as a draft, then published through the one publish routine.
+    async createProductPost(input: FakePost & { unless?: string }) {
+      const { unless, ...fields } = input;
+      if (unless === "ask" && posts.some((p) => p.state !== "removed" && p.askId === fields.askId)) return null;
+      const post: FakePost = { ...fields, state: "draft", publishedAt: null, threadId: null };
       posts.push(post);
-      return post;
+      return { ...post };
+    },
+    async createThread(input: { id: string; tag: string; title: string; authorSubjectId: string }) {
+      threads.push({ ...input, state: "open" });
+      return true;
+    },
+    async publishProductPost(_profileId: string, id: string, input: { at: string; blocks: FakePost["blocks"]; threadId: string; authorSubjectId?: string | null }) {
+      const post = posts.find((p) => p.id === id && p.state === "draft");
+      if (!post) return null;
+      Object.assign(post, {
+        state: "published",
+        publishedAt: input.at,
+        blocks: input.blocks,
+        threadId: input.threadId,
+        authorSubjectId: input.authorSubjectId ?? post.authorSubjectId,
+      });
+      return { ...post };
+    },
+    async setThreadState(id: string, state: string) {
+      const thread = threads.find((t) => t.id === id);
+      if (thread) thread.state = state;
+      return Boolean(thread);
     },
   };
   return {
     deps: { repo, now: () => new Date(NOW), generateId: () => uuid(++next, "c") } as never,
     repo,
     posts,
+    threads,
     asks,
     replies,
     audits,
@@ -241,46 +278,124 @@ describe("POST …/asks — opening an ask", () => {
         newReplyCount: 0,
       });
       expect(res.data.ask.id).toMatch(/^ask_[0-9a-f]{32}$/);
+      // `WORDS` has no description, so the post's "What you'd do" would be
+      // empty: it waits as a draft (see "never publishes" below).
       expect(h.audits.map((a) => a.type)).toEqual(["openproduct.ask.created", "openproduct.product_post.created"]);
       expect(JSON.stringify(h.audits.map((a) => a.payload))).not.toContain("usr_");
     }
   });
 
-  it("goes out as a post: a DRAFT Help wanted post, prefilled from the ask, with no author and no seat", async () => {
+  it("goes out as a post: a PUBLISHED Help wanted post, linked to the ask, by whoever opened it (AK-2)", async () => {
     const h = harness();
-    const res = await call<{ ask: CrewAsk; offeredPostId: string | null }>(h, "POST", CREW_BASE, LEAD, {
+    const res = await call<{ ask: CrewAsk; postId: string | null; postPublished: boolean }>(h, "POST", CREW_BASE, MAINTAINER, {
       ...WORDS,
       description: "Use it for one real task.",
       timeLabel: "About 20 min",
       helperGets: "Credit and early access",
     });
     expect(res.status).toBe(201);
-    expect(res.data.offeredPostId).toMatch(/^ppo_[0-9a-f]{32}$/);
+    expect(res.data.postId).toMatch(/^ppo_[0-9a-f]{32}$/);
+    expect(res.data.postPublished).toBe(true);
     expect(h.posts).toHaveLength(1);
-    expect(h.posts[0]).toMatchObject({ kind: "seat", state: "draft", authorSubjectId: null });
+    // Opening the ask was pressing Post: the person who opened it is the author.
+    expect(h.posts[0]).toMatchObject({ kind: "seat", state: "published", authorSubjectId: MAINTAINER, publishedAt: NOW });
+    expect(h.posts[0]!.askId).toBe(h.asks[0]!.id);
     expect(h.posts[0]!.roleOpeningId ?? null).toBeNull();
     expect(h.posts[0]!.blocks).toEqual([
-      { block: "role", value: WORDS.title.slice(0, 60).trim() },
+      { block: "role", value: WORDS.title },
       { block: "what", value: "Use it for one real task." },
       { block: "time", value: "About 20 min" },
       { block: "return", value: "Credit and early access" },
     ]);
+    // Through the one publish routine: the comment thread first, then the post.
+    expect(h.threads).toHaveLength(1);
+    expect(h.posts[0]!.threadId).toBe(h.threads[0]!.id);
+    expect(h.threads[0]).toMatchObject({ tag: "post", authorSubjectId: MAINTAINER, state: "open" });
+    // The audit line names the ask and the post, never a person.
+    const published = h.audits.find((a) => a.type === "openproduct.product_post.published");
+    expect(published?.payload).toMatchObject({ source: "ask", askId: res.data.ask.id, postId: res.data.postId, kind: "seat" });
+    expect(JSON.stringify(h.audits.map((a) => a.payload))).not.toContain("usr_");
   });
 
-  it("is open whether or not the draft post could be written, and an edit offers no second one", async () => {
+  it("cuts a long title and description at a sentence or a word, never inside one", async () => {
+    const h = harness();
+    const title = "Review the onboarding flow as somebody who has never once seen the product";
+    const description = `${"We want every step read cold. ".repeat(4)}Open the product as somebody who has never seen it and note every place where you stopped, guessed or went back, and anything you expected to find there and did not.`;
+    expect(title.length).toBeLessThanOrEqual(80);
+    expect(description.length).toBeLessThanOrEqual(600);
+    const res = await call<{ ask: CrewAsk; postPublished: boolean }>(h, "POST", CREW_BASE, LEAD, { ...WORDS, title, description });
+    expect(res.status).toBe(201);
+    expect(res.data.postPublished).toBe(true);
+    const role = h.posts[0]!.blocks.find((b) => b.block === "role")!.value;
+    const what = h.posts[0]!.blocks.find((b) => b.block === "what")!.value;
+    // The title has no sentence end: it stops at a whole word, marked.
+    expect(role).toBe("Review the onboarding flow as somebody who has never once\u2026");
+    expect(role.length).toBeLessThanOrEqual(60);
+    expect(title.startsWith(role.slice(0, -1))).toBe(true);
+    // The description stops at the last whole sentence that fits.
+    expect(what).toBe("We want every step read cold. ".repeat(4).trim());
+    expect(what.length).toBeLessThanOrEqual(200);
+  });
+
+  it("never publishes a post whose required blocks are empty: it waits as a linked draft", async () => {
+    const h = harness();
+    // Seventy characters and not one place to cut but inside the word.
+    const title = `Pneumonoultramicroscopicsilicovolcanoconiosis${"x".repeat(25)}`;
+    const res = await call<{ ask: CrewAsk; postId: string | null; postPublished: boolean }>(h, "POST", CREW_BASE, LEAD, {
+      ...WORDS,
+      title,
+      description: "Use it for one real task.",
+    });
+    expect(res.status).toBe(201);
+    expect(res.data.postId).toMatch(/^ppo_[0-9a-f]{32}$/);
+    expect(res.data.postPublished).toBe(false);
+    expect(h.posts[0]).toMatchObject({ state: "draft", authorSubjectId: null, askId: h.asks[0]!.id });
+    expect(h.posts[0]!.blocks.some((b) => b.block === "role")).toBe(false);
+    expect(h.threads).toEqual([]);
+    expect(h.audits.map((a) => a.type)).toEqual(["openproduct.ask.created", "openproduct.product_post.created"]);
+
+    // An ask that says nothing about what the helper would do leaves "What
+    // you'd do" empty: a draft as well.
+    const bare = harness();
+    const plain = await call<{ postPublished: boolean }>(bare, "POST", CREW_BASE, LEAD, WORDS);
+    expect(plain.data.postPublished).toBe(false);
+    expect(bare.posts[0]).toMatchObject({ state: "draft", askId: bare.asks[0]!.id });
+    expect(bare.posts[0]!.blocks.map((b) => b.block)).toEqual(["role", "return"]);
+  });
+
+  it("is open whether or not the post could be written; an edit and a close write no second one, and a close keeps it", async () => {
     const h = harness();
     (h.repo as unknown as { createProductPost: () => Promise<never> }).createProductPost = async () => {
       throw new Error("the table is away");
     };
-    const res = await call<{ ask: CrewAsk; offeredPostId: string | null }>(h, "POST", CREW_BASE, LEAD, WORDS);
+    const res = await call<{ ask: CrewAsk; postId: string | null; postPublished: boolean }>(h, "POST", CREW_BASE, LEAD, WORDS);
     expect(res.status).toBe(201);
-    expect(res.data.offeredPostId).toBeNull();
+    expect(res.data).toMatchObject({ postId: null, postPublished: false });
     expect(h.asks).toHaveLength(1);
 
+    const threadless = harness();
+    (threadless.repo as unknown as { createThread: () => Promise<never> }).createThread = async () => {
+      throw new Error("the threads are away");
+    };
+    const half = await call<{ ask: CrewAsk; postId: string | null; postPublished: boolean }>(threadless, "POST", CREW_BASE, LEAD, {
+      ...WORDS,
+      description: "Use it for one real task.",
+    });
+    expect(half.status).toBe(201);
+    expect(half.data).toMatchObject({ postId: null, postPublished: false });
+    expect(threadless.asks).toHaveLength(1);
+    // The draft stays, linked, for the crew to post by hand.
+    expect(threadless.posts).toEqual([expect.objectContaining({ state: "draft", askId: threadless.asks[0]!.id })]);
+
     const other = harness();
-    const made = await call<{ ask: CrewAsk }>(other, "POST", CREW_BASE, LEAD, WORDS);
+    const made = await call<{ ask: CrewAsk }>(other, "POST", CREW_BASE, LEAD, { ...WORDS, description: "Use it for one real task." });
     await call(other, "PUT", `${CREW_BASE}/${made.data.ask.id}`, LEAD, { ...WORDS, title: "Try the new onboarding" });
+    await call(other, "DELETE", `${CREW_BASE}/${made.data.ask.id}`, LEAD);
     expect(other.posts).toHaveLength(1);
+    expect(other.posts[0]).toMatchObject({ state: "published", askId: other.asks[0]!.id });
+    expect(other.audits.filter((a) => a.type.startsWith("openproduct.product_post.")).map((a) => a.type)).toEqual([
+      "openproduct.product_post.published",
+    ]);
   });
 
   it("is 404 to a Member, to somebody off the crew and on another workspace's address; 401 with nobody", async () => {

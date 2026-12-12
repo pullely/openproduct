@@ -355,6 +355,8 @@ export function previewPost(
     reactions: { useful: 0, would_use: 0, impressive: 0, curious: 0 },
     commentCount: 0,
     threadId: null,
+    // A preview is of a post the crew writes, which names no ask.
+    ask: null,
   };
 }
 
