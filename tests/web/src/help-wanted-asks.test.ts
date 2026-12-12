@@ -92,7 +92,13 @@ describe("AK-2 — which products Help wanted reads", () => {
     const view = code("help-wanted/seats-view.tsx");
     expect(view).toContain('const everyHiring = orderBuilds(cards, "most-active").filter(wantsHelp);');
     expect(view).toContain("hiring.slice(0, SEAT_PRODUCT_LIMIT).map((card) => fetchPublicProfile(card.slug))");
-    expect(view).toContain('...asksOf(card, documents[index]?.asks ?? []).map((ask): HelpEntry => ({ kind: "ask", ask })),');
+    // Asks first, then seats, each in the products' order: under All the
+    // first ten hold the asks before a page of seats hides them.
+    const asks = view.indexOf('...read.flatMap((card, index) => asksOf(card, documents[index]?.asks ?? [])');
+    const seats = view.indexOf('...read.flatMap((card, index) => seatsOf(card, documents[index]?.roleOpenings ?? [])');
+    expect(asks).toBeGreaterThan(-1);
+    expect(seats).toBeGreaterThan(asks);
+    expect(view).toContain("const read = hiring.slice(0, SEAT_PRODUCT_LIMIT);");
     // No session, no query string: the same bytes for every visitor (I6).
     for (const file of ["help-wanted/seats-view.tsx", "help-wanted/ask-card.tsx", "help-wanted/page.tsx", "help-wanted/stage/[stage]/page.tsx"]) {
       expect([file, /searchParams|cookies\(|headers\(|readSession|force-dynamic|useOverlay/.test(code(file))]).toEqual([file, false]);

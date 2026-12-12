@@ -46,8 +46,10 @@ const TAG_OPTIONS = ASK_TAGS.map((tag) => ({ tag, label: ASK_TAG_LABELS[tag] }))
  *
  * ASKS BESIDE THE SEATS (openproduct-asks AK-2). An ask is one-off help and
  * joins nobody to the crew, so it is not a ticket: it is its own card
- * (`ask-card.tsx`), in the same list, after its product's seats. "Help with
- * this" goes to the ask's row on the product's Asks tab. The list's island
+ * (`ask-card.tsx`), in the same list, AHEAD of the seats (both in the
+ * products' order), so the first ten under All hold every ask before a page
+ * of seats pushes them behind *Show more*. "Help with this" goes to the
+ * ask's row on the product's Asks tab. The list's island
  * filters by type (All, Asks, Seats) and by an ask's tag — client state that
  * starts at All, so the document is the same for everybody.
  *
@@ -102,10 +104,14 @@ export async function HelpWantedView({ stage = "all" }: { stage?: SeatStageFilte
   const counts = seatStageCounts(everyHiring);
   const hiring = stage === "all" ? everyHiring : everyHiring.filter((card) => card.stage === stage);
   const documents = await Promise.all(hiring.slice(0, SEAT_PRODUCT_LIMIT).map((card) => fetchPublicProfile(card.slug)));
-  const entries: HelpEntry[] = hiring.slice(0, SEAT_PRODUCT_LIMIT).flatMap((card, index) => [
-    ...seatsOf(card, documents[index]?.roleOpenings ?? []).map((seat): HelpEntry => ({ kind: "seat", seat })),
-    ...asksOf(card, documents[index]?.asks ?? []).map((ask): HelpEntry => ({ kind: "ask", ask })),
-  ]);
+  // ASKS FIRST, THEN SEATS, each in the products' order. An ask is the
+  // quicker yes — minutes, not a place on a crew — and a page of thirty seats
+  // would otherwise put every ask behind *Show more*, where All hides it.
+  const read = hiring.slice(0, SEAT_PRODUCT_LIMIT);
+  const entries: HelpEntry[] = [
+    ...read.flatMap((card, index) => asksOf(card, documents[index]?.asks ?? []).map((ask): HelpEntry => ({ kind: "ask", ask }))),
+    ...read.flatMap((card, index) => seatsOf(card, documents[index]?.roleOpenings ?? []).map((seat): HelpEntry => ({ kind: "seat", seat }))),
+  ];
   const items = entries.map((entry): HelpItemKind => (entry.kind === "ask" ? { kind: "ask", tag: entry.ask.tag } : { kind: "seat" }));
   const origin = consoleOrigin();
 
