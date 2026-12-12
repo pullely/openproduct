@@ -202,9 +202,13 @@ describe("`/` is the feed, and `/products` lists the products (openproduct-redes
     const view = read("help-wanted/seats-view.tsx");
     expect(view.match(/<h1\b/g)).toHaveLength(1);
     expect(view).toContain("<h1 className={PAGE_TITLE}>Help wanted</h1>");
-    // The products with a seat open come from the contract's Roles order.
-    expect(view).toContain('orderBuilds(cards, "roles")');
-    expect(view).toContain("<SeatCard key={seat.id} seat={seat} action={seatAction(seat, { consoleOrigin: origin })} />");
+    // The products with a seat or an ask open: the Most active order the
+    // contract's Roles order keeps, narrowed to those that want help (AK-2).
+    expect(view).toContain('orderBuilds(cards, "most-active").filter(wantsHelp)');
+    expect(view).toContain(
+      "<SeatCard key={entry.seat.id} seat={entry.seat} action={seatAction(entry.seat, { consoleOrigin: origin })} />",
+    );
+    expect(view).toContain("<AskCard key={entry.ask.id} ask={entry.ask} />");
     expect(view).not.toMatch(/searchParams|cookies\(|headers\(/);
     expect(page).toContain("export const revalidate = 60;");
     expect(page).toContain("${publicApexOrigin()}/help-wanted`");

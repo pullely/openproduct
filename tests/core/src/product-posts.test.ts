@@ -183,6 +183,7 @@ function harness(overrides: Partial<ProfileRecord> = {}) {
       },
       reactions: counts,
       commentCount: 2,
+      ask: post.askId ? { id: post.askId, status: "open" } : null,
     };
   };
   const publicPosts = () =>
@@ -299,11 +300,13 @@ function harness(overrides: Partial<ProfileRecord> = {}) {
       blocks: ProductPostRecord["blocks"];
       milestoneId?: string | null;
       roleOpeningId?: string | null;
-      unless?: "milestone" | "role_opening" | "idea";
+      askId?: string | null;
+      unless?: "milestone" | "role_opening" | "ask" | "idea";
     }) {
       const live = store.posts.filter((p) => p.state !== "removed");
       if (input.unless === "milestone" && live.some((p) => p.milestoneId === input.milestoneId)) return null;
       if (input.unless === "role_opening" && live.some((p) => p.roleOpeningId === input.roleOpeningId)) return null;
+      if (input.unless === "ask" && live.some((p) => p.askId === input.askId)) return null;
       if (input.unless === "idea" && live.some((p) => p.kind === "idea")) return null;
       const row: ProductPostRecord = {
         id: input.id,
@@ -315,6 +318,7 @@ function harness(overrides: Partial<ProfileRecord> = {}) {
         publishedAt: null,
         milestoneId: input.milestoneId ?? null,
         roleOpeningId: input.roleOpeningId ?? null,
+        askId: input.askId ?? null,
         launchId: null,
         threadId: null,
         createdAt: NOW,

@@ -1347,6 +1347,11 @@ const CARD_COLUMNS = `
   p.repo_has_readme, p.repo_has_tests, p.repo_builds_passing,
   (SELECT COUNT(*) FROM openproduct.role_openings o
     WHERE o.profile_id = p.id AND o.status = 'open') AS role_opening_count,
+  -- AK-2 — the open asks, counted, so Help wanted knows which products' asks
+  -- to read without reading every product. A count over the asks'
+  -- (profile_id, status, created_at) index; nothing anybody replied.
+  (SELECT COUNT(*) FROM openproduct.asks ak
+    WHERE ak.profile_id = p.id AND ak.status = 'open') AS open_ask_count,
   -- DS1 — the AUTHORED commitment lines of the open roles, so the rail's
   -- \`openings\` facet is derived from the openings themselves rather than
   -- from a count. A contributor choosing where to spend an evening is asking
@@ -1400,6 +1405,8 @@ type CardRow = {
   repo_has_tests?: boolean | null;
   repo_builds_passing?: boolean | null;
   role_opening_count: number | string;
+  // AK-2 — absent on a catalogue row materialised before it was counted.
+  open_ask_count?: number | string | null;
   open_commitments: string[] | null;
   has_live_url: boolean | null;
   indexable?: boolean | null;
@@ -1443,6 +1450,10 @@ function cardOf(row: CardRow): ProfileCardRecord {
       builds: typeof row.repo_builds_passing === "boolean" ? row.repo_builds_passing : null,
     },
     roleOpeningCount: Number(row.role_opening_count),
+    // AK-2 — zero for a catalogue row that predates the count, until the next
+    // sweep (ten minutes): a missing ask on Help wanted for that long, never
+    // an ask that is not there.
+    openAskCount: countOrNull(row.open_ask_count) ?? 0,
     openCommitments: parseStringList(row.open_commitments),
     hasLiveUrl: row.has_live_url === true,
     indexable: row.indexable !== false,
@@ -1696,7 +1707,7 @@ function milestoneOf(row: MilestoneRow): ProductMilestoneRecord {
 }
 
 const PRODUCT_POST_COLUMNS = `id, profile_id, kind, author_subject_id, blocks, state, published_at,
-  milestone_id, role_opening_id, launch_id, thread_id, created_at, updated_at`;
+  milestone_id, role_opening_id, ask_id, launch_id, thread_id, created_at, updated_at`;
 
 interface ProductPostRow extends SqlRow {
   id: string;
@@ -1708,6 +1719,7 @@ interface ProductPostRow extends SqlRow {
   published_at: string | Date | null;
   milestone_id: string | null;
   role_opening_id: string | null;
+  ask_id: string | null;
   launch_id: string | null;
   thread_id: string | null;
   created_at: string | Date;
@@ -1747,6 +1759,7 @@ function productPostOf(row: ProductPostRow): ProductPostRecord {
     publishedAt: iso(row.published_at),
     milestoneId: row.milestone_id,
     roleOpeningId: row.role_opening_id,
+    askId: row.ask_id,
     launchId: row.launch_id,
     threadId: row.thread_id,
     createdAt: iso(row.created_at)!,
@@ -1772,6 +1785,8 @@ interface PublicProductPostRow extends SqlRow {
   impressive: number | string | null;
   curious: number | string | null;
   comment_count: number | string | null;
+  ask_id: string | null;
+  ask_status: string | null;
 }
 
 function publicProductPostOf(row: PublicProductPostRow): PublicProductPostRecord {
@@ -1797,6 +1812,10 @@ function publicProductPostOf(row: PublicProductPostRow): PublicProductPostRecord
       curious: Number(row.curious ?? 0),
     },
     commentCount: Number(row.comment_count ?? 0),
+    ask:
+      row.ask_id !== null && row.ask_status !== null
+        ? { id: row.ask_id, status: row.ask_status === "open" ? "open" : "closed" }
+        : null,
   };
 }
 
@@ -1837,9 +1856,13 @@ const PUBLIC_PRODUCT_POST_SELECT = `
            WHERE po.thread_id = pp.thread_id
              AND po.moderation_state = 'visible'
              AND th.state <> 'removed'
-             AND ${publicThread("th")}) AS comment_count
+             AND ${publicThread("th")}) AS comment_count,
+         -- AK-2 — the ask a Help wanted post is about, and whether it is
+         -- still open: its id and its status, and nothing anybody replied.
+         ak.id AS ask_id, ak.status AS ask_status
     FROM openproduct.product_posts pp
     JOIN openproduct.profiles p ON p.id = pp.profile_id
+    LEFT JOIN openproduct.asks ak ON ak.id = pp.ask_id AND ak.profile_id = pp.profile_id
     LEFT JOIN LATERAL (
       SELECT ah.handle, ac.display_name
         FROM openproduct.contributors ac
@@ -9635,13 +9658,15 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           ? "x.milestone_id = $6::uuid"
           : input.unless === "role_opening"
             ? "x.role_opening_id = $7::uuid"
-            : input.unless === "idea"
-              ? "x.kind = 'idea'"
-              : "FALSE";
+            : input.unless === "ask"
+              ? "x.ask_id = $8::uuid"
+              : input.unless === "idea"
+                ? "x.kind = 'idea'"
+                : "FALSE";
       const res = await sql.execute<ProductPostRow>(
         `INSERT INTO openproduct.product_posts
-           (id, profile_id, kind, author_subject_id, blocks, milestone_id, role_opening_id)
-         SELECT $1::uuid, $2::uuid, $3::text, $4::text, $5::text::jsonb, $6::uuid, $7::uuid
+           (id, profile_id, kind, author_subject_id, blocks, milestone_id, role_opening_id, ask_id)
+         SELECT $1::uuid, $2::uuid, $3::text, $4::text, $5::text::jsonb, $6::uuid, $7::uuid, $8::uuid
           WHERE NOT EXISTS (
                   SELECT 1 FROM openproduct.product_posts x
                    WHERE x.profile_id = $2::uuid
@@ -9657,6 +9682,7 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           JSON.stringify(input.blocks),
           input.milestoneId ?? null,
           input.roleOpeningId ?? null,
+          input.askId ?? null,
         ],
       );
       const row = res.rows[0];

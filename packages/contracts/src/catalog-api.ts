@@ -53,6 +53,9 @@ export interface CatalogCard {
    *  head's check runs passing — each `null` when the read could not say. */
   repoHealth: Fact<{ readme: boolean | null; tests: boolean | null; builds: boolean | null }>;
   openRoles: Fact<number>;
+  /** AK-2 — how many asks (one-off help the crew asks for) are open. A count
+   *  of asks, never of replies. */
+  openAsks: Fact<number>;
   /**
    * DS1 — the `openings` facet values these roles resolve to, so a MACHINE
    * can filter by the same vocabulary the rail does. A facet the API and the
@@ -252,7 +255,7 @@ export interface CatalogFacetGroup {
 // CS0 — bumped with the changelog: `api-changelog.ts` is the record of what
 // changed under which version, and a test holds this literal to its newest
 // release. `1.1.0` is everything the worldclass epic added to `1.0.0`.
-export const CATALOG_API_VERSION = "1.8.0";
+export const CATALOG_API_VERSION = "1.9.0";
 
 /**
  * The keys `/v1/products` and `/v1/products/{slug}` serialize.
@@ -284,6 +287,9 @@ export const CATALOG_CARD_KEYS = [
   "metrics",
   // OPR-3 — shipped of total; I8, a list's card draws its progress from it.
   "milestoneCounts",
+  // AK-2 — I8: the Help wanted page reads which products ask for something
+  // off the card, so the API answers it too.
+  "openAsks",
   "openIssues",
   "openRoles",
   "openingCommitments",

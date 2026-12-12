@@ -496,6 +496,7 @@ describe("Needs you: a seat request is reviewed on Orunbase", () => {
     publishedAt: null,
     milestoneId: null,
     roleOpeningId: null,
+    askId: null,
     threadId: null,
     createdAt: "2026-11-01T00:00:00.000Z",
     updatedAt: "2026-11-01T00:00:00.000Z",

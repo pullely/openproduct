@@ -213,3 +213,90 @@ describe("openproduct — deciding a reply, and being named (AK-1)", () => {
     expect(await repo.listMyAskReplies(MAYA, [])).toEqual([]);
   });
 });
+
+describe("openproduct — a Help wanted post names its ask (AK-2, migration 2340)", () => {
+  const POST = asUuid("c0000000-0000-4000-8000-000000000001");
+  const POST_TWO = asUuid("c0000000-0000-4000-8000-000000000002");
+  const THREAD = asUuid("d0000000-0000-4000-8000-000000000001");
+  const SEAT = [
+    { block: "role", value: "Try listing a product" },
+    { block: "what", value: "List any public repository as a product, start to finish." },
+  ];
+
+  async function publishAskPost(): Promise<void> {
+    await repo.createProductPost({ id: POST, profileId: PROFILE, kind: "seat", authorSubjectId: null, blocks: SEAT, askId: ASK, unless: "ask" });
+    await repo.createThread({ id: THREAD, profileId: PROFILE, tag: "post", title: "Help wanted on acme-thing", authorSubjectId: ACTOR, at: NOW });
+    await repo.publishProductPost(PROFILE, POST, { at: NOW, blocks: SEAT, threadId: THREAD, authorSubjectId: ACTOR });
+  }
+
+  it("writes one post per ask: a second offer for the same ask writes nothing", async () => {
+    await seedPublished();
+    await repo.createAsk({ id: ASK, profileId: PROFILE, ...WORDS });
+    const first = await repo.createProductPost({ id: POST, profileId: PROFILE, kind: "seat", authorSubjectId: null, blocks: SEAT, askId: ASK, unless: "ask" });
+    expect(first).toMatchObject({ id: POST, askId: ASK, roleOpeningId: null, state: "draft" });
+    expect(
+      await repo.createProductPost({ id: POST_TWO, profileId: PROFILE, kind: "seat", authorSubjectId: null, blocks: SEAT, askId: ASK, unless: "ask" }),
+    ).toBeNull();
+    expect((await repo.listProductPostsForProfile(PROFILE)).map((p) => [p.id, p.askId])).toEqual([[POST, ASK]]);
+  });
+
+  it("the public post carries the ask's id and whether it is open — and still carries it once the ask closes", async () => {
+    await seedPublished();
+    await repo.createAsk({ id: ASK, profileId: PROFILE, ...WORDS });
+    await publishAskPost();
+    expect((await repo.getPublicProductPost(POST))?.ask).toEqual({ id: ASK, status: "open" });
+
+    await repo.closeAsk(PROFILE, ASK);
+    // The post stays published; only what its card offers changes.
+    const after = await repo.getPublicProductPost(POST);
+    expect(after?.ask).toEqual({ id: ASK, status: "closed" });
+    expect((await repo.listPublicProductPostsForProfile(PROFILE, { cursor: null, limit: 20 })).posts.map((p) => p.ask)).toEqual([
+      { id: ASK, status: "closed" },
+    ]);
+  });
+
+  it("names no ask on a post that is not an ask's, and no reply's words on one that is", async () => {
+    await seedPublished();
+    await repo.createAsk({ id: ASK, profileId: PROFILE, ...WORDS });
+    await publishAskPost();
+    expect((await reply(1, MAYA)).outcome).toBe("created");
+    const page = await repo.listPublicProductPosts({ cursor: null, limit: 20 });
+    expect(page.posts).toHaveLength(1);
+    expect(JSON.stringify(page.posts)).not.toContain("I listed a CLI.");
+    expect(JSON.stringify(page.posts)).not.toContain(MAYA);
+
+    await repo.createProductPost({ id: POST_TWO, profileId: PROFILE, kind: "seat", authorSubjectId: ACTOR, blocks: SEAT });
+    expect((await repo.listProductPostsForProfile(PROFILE)).find((p) => p.id === POST_TWO)?.askId).toBeNull();
+  });
+
+  it("goes NULL with its ask, and the post stands", async () => {
+    await seedPublished();
+    await repo.createAsk({ id: ASK, profileId: PROFILE, ...WORDS });
+    await publishAskPost();
+    await sql.execute(`DELETE FROM openproduct.asks WHERE id = $1`, [ASK]);
+    const post = await repo.getPublicProductPost(POST);
+    expect(post?.id).toBe(POST);
+    expect(post?.ask).toBeNull();
+  });
+});
+
+describe("openproduct — the directory card counts the open asks (AK-2)", () => {
+  it("counts open asks only, on the live card and on the materialised catalogue's", async () => {
+    await seedPublished();
+    expect((await repo.listPublicCards())[0]!.openAskCount).toBe(0);
+    await repo.createAsk({ id: ASK, profileId: PROFILE, ...WORDS });
+    await repo.createAsk({ id: ASK_TWO, profileId: PROFILE, ...WORDS, title: "Review the copy" });
+    await repo.closeAsk(PROFILE, ASK);
+    // Replies are not asks: a reply moves no count on the card.
+    expect((await reply(1, MAYA, ASK_TWO)).outcome).toBe("created");
+    expect((await repo.listPublicCards())[0]!.openAskCount).toBe(1);
+
+    const at = "2026-12-12T00:00:00.000Z";
+    await repo.rebuildCatalogue({ now: at, mergesSince: at, endorsementsSince: at });
+    expect((await repo.listCataloguePage({ cursor: null, limit: 10 })).cards.map((c) => c.openAskCount)).toEqual([1]);
+
+    // A catalogue row written before the count existed reads as zero until the next sweep.
+    await sql.execute(`UPDATE openproduct.catalog_cards SET record = record - 'open_ask_count'`);
+    expect((await repo.listCataloguePage({ cursor: null, limit: 10 })).cards.map((c) => c.openAskCount)).toEqual([0]);
+  });
+});

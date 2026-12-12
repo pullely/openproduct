@@ -162,6 +162,7 @@ function cardOf(row: {
   pricing: string | null;
   licence: string | null;
   roleOpeningCount: number;
+  openAskCount: number;
   openCommitments: string[];
   hasLiveUrl: boolean;
   indexable: boolean;
@@ -182,6 +183,8 @@ function cardOf(row: {
     pricing: row.pricing,
     licence: row.licence,
     roleOpeningCount: row.roleOpeningCount,
+    // AK-2 — a count of open asks; nothing anybody replied.
+    openAskCount: row.openAskCount,
     // DS1 — DERIVED here rather than on the page, so the API and the website
     // filter by the same values. A facet the machine and the browser disagree
     // about is a facet whose count nobody can check.

@@ -5,7 +5,7 @@
 // a write changed (the purge), and what request each agent tool sends.
 
 import { classifyWrite, route } from "@openproduct-gateway/router";
-import { TAG_LISTING, purgeTagsForWrite } from "@openproduct-gateway/tags";
+import { TAG_LISTING, TAG_POSTS, purgeTagsForWrite } from "@openproduct-gateway/tags";
 import { resetAgentCache, resetSubjectCache } from "@openproduct-gateway/subject";
 import { resetBuckets } from "@openproduct-gateway/ratelimit";
 import type { Env } from "@openproduct-gateway/env";
@@ -46,9 +46,11 @@ describe("AK-1 — what kind of write an ask is", () => {
 });
 
 describe("AK-1 — a write purges the public documents it changed, and no others", () => {
-  it("purges the listing when an ask opens, changes or closes", () => {
-    expect(purgeTagsForWrite(`${CREW}/asks`, "listing-write")).toEqual([TAG_LISTING]);
-    expect(purgeTagsForWrite(`${CREW}/asks/${ASK}`, "listing-write")).toEqual([TAG_LISTING]);
+  it("purges the listing and the posts when an ask opens, changes or closes (AK-2)", () => {
+    // Opening an ask publishes its Help wanted post; closing it turns that
+    // post's "Help with this" into "Closed". Both are post documents.
+    expect(purgeTagsForWrite(`${CREW}/asks`, "listing-write")).toEqual([TAG_LISTING, TAG_POSTS]);
+    expect(purgeTagsForWrite(`${CREW}/asks/${ASK}`, "listing-write")).toEqual([TAG_LISTING, TAG_POSTS]);
   });
 
   it("purges nothing for a reply or a decision: neither is in a public document", () => {

@@ -21,6 +21,7 @@ import {
   PRODUCT_POST_KIND_LABELS,
   PRODUCT_POST_REACTIONS,
   PRODUCT_POST_REACTION_LABELS,
+  PUBLIC_PRODUCT_POST_ASK_KEYS,
   emptyReactionCounts,
   type ProductPostKind,
   type PublicProductPost,
@@ -38,6 +39,7 @@ import {
   postSummary,
   productSeatsPath,
 } from "@openproduct-web/app/posts/blocks";
+import { askRowHref, askRowId } from "@openproduct-web/app/[slug]/asks/asks-view";
 import {
   commentCountLine,
   countsWith,
@@ -94,6 +96,7 @@ const post = (kind: ProductPostKind, blocks: Array<[string, string]>, over: Part
   reactions: emptyReactionCounts(),
   commentCount: 0,
   threadId: null,
+  ask: null,
   ...over,
 });
 
@@ -157,8 +160,10 @@ describe("one card per kind, and the kind is the card's shape", () => {
     const seat = part("SeatBody");
     expect(seat).toContain("data-empty-seat");
     expect(seat).toContain("SEAT_RING");
-    expect(seat).toContain("Take the seat");
-    expect(seat).toContain("seatHref ?? productSeatsPath(post.product.slug, post.product.stage)");
+    expect(seat).toContain("<SeatAction post={post} seatHref={seatHref}");
+    const action = part("SeatAction");
+    expect(action).toContain("Take the seat");
+    expect(action).toContain("seatHref ?? productSeatsPath(post.product.slug, post.product.stage)");
     // The address the seats are AT, not one that forwards to it: a built
     // product's Crew tab, an idea's one page. With no stage to go by, the
     // Crew tab (an idea's page answers its tab addresses with itself).
@@ -523,7 +528,8 @@ describe("nothing personal is in a server render", () => {
     expect(part("CompactFooter")).not.toMatch(/ReactionPicker|ReactionSummary/);
     // On a person's list a card names the product it is for.
     expect(part("CompactMeta")).toMatch(/variant === "person" \? \([\s\S]*?for\{" "\}/);
-    expect(part("SeatBody")).toContain('variant === "person" ? `Open seat · ${post.product.name}` : "Open seat"');
+    expect(part("SeatBody")).toContain('variant === "person" ? `${kicker} · ${post.product.name}` : kicker');
+    expect(part("SeatBody")).toContain('const kicker = post.ask ? "One-off help" : "Open seat";');
   });
 });
 
@@ -583,5 +589,40 @@ describe("the stage pieces lists share", () => {
     // The pure half holds no JSX, so the header search's row model can use it.
     expect(code("ui/stage.ts")).not.toMatch(/from "react"|<\w+[\s>]/);
     expect(code("shell/palette-rows.ts")).toContain('import { stageWordOf } from "../ui/stage";');
+  });
+});
+
+describe("AK-2 — a Help wanted post an ask published", () => {
+  const ASK = "ask_0123456789abcdef0123456789abcdef";
+
+  it("offers \"Help with this\" to the ask's row, and never \"Take the seat\"", () => {
+    const action = part("SeatAction");
+    // The ask's branch is decided first, and it returns before the seat's.
+    const askBranch = action.slice(action.indexOf("if (post.ask)"), action.indexOf("seatHref ??"));
+    expect(askBranch).toContain("Help with this");
+    expect(askBranch).toContain("askRowHref(post.product.slug, post.ask.id)");
+    expect(askBranch).toContain("data-post-ask");
+    expect(askBranch).not.toContain("productSeatsPath");
+    expect(askRowHref("ackstack", ASK)).toBe(`/ackstack/asks#${askRowId(ASK)}`);
+    expect(askRowHref("ackstack", ASK)).toBe(`/ackstack/asks#ask-${ASK}`);
+  });
+
+  it("keeps the post once the ask closes, and says Closed instead of offering anything", () => {
+    const action = part("SeatAction");
+    const from = action.indexOf('post.ask.status !== "open"');
+    const closed = action.slice(from, action.indexOf("</span>", from) + "</span>".length);
+    expect(closed).toContain("Closed");
+    expect(closed).toContain("data-post-ask-closed");
+    expect(closed).not.toMatch(/<AppLink|href=/);
+  });
+
+  it("says one-off help, not a seat on the crew", () => {
+    expect(part("SeatBody")).toContain('{post.ask ? kicker : "Open seat on the crew"}');
+  });
+
+  it("carries the ask on the fixture shape and null on every other post", () => {
+    expect(post("seat", [["role", "Try it"], ["what", "One real task."]]).ask).toBeNull();
+    const asked = post("seat", [["role", "Try it"], ["what", "One real task."]], { ask: { id: ASK, status: "open" } });
+    expect(Object.keys(asked.ask!).sort()).toEqual([...PUBLIC_PRODUCT_POST_ASK_KEYS]);
   });
 });

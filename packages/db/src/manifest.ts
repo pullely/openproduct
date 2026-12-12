@@ -638,5 +638,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: asks (one-off help a crew asks for: a tag, who may answer, two questions) and ask_replies (one per person per ask, private to the crew; a name is public only once the crew accepted and the helper agreed) (AK-1)",
     },
+    {
+      id: "2340_openproduct_post_ask",
+      context: "openproduct",
+      path: "2340_openproduct_post_ask/up.sql",
+      checksum:
+        "80f477c173cdb24908bd7f31d95988a9c49d7b1a73b96bc61683b25a43e43e11",
+      description:
+        "openproduct: product_posts.ask_id, the ask a Help wanted post is about, SET NULL with it; the post is published when the ask is opened and its card links to the ask (AK-2)",
+    },
   ],
 };

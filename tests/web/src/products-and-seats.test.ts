@@ -363,9 +363,12 @@ describe("the seat card's three states", () => {
     const list = code("help-wanted/seat-list.tsx");
     expect(list.startsWith('"use client";')).toBe(true);
     expect(list).toContain("React.Children.toArray(children)");
-    expect(list).toContain("hidden={index >= shown}");
+    // AK-2 — what is out is the first `shown` of what the filter matches.
+    expect(list).toContain("const matching = kinds.flatMap((item, index) => (helpItemShown(item, kind, tag) ? [index] : []));");
+    expect(list).toContain("const out = new Set(matching.slice(0, shown));");
+    expect(list).toContain("hidden={!out.has(index)}");
     expect(list).toContain("setShown((n) => n + SEATS_STEP)");
-    expect(list).toContain("{seatsShownLine(shown, seats.length)}");
+    expect(list).toContain("{seatsShownLine(shown, matching.length)}");
     // No read of its own, and nothing personal.
     expect(list).not.toMatch(/fetch\(|useOverlay|document\.cookie/);
   });
@@ -375,7 +378,7 @@ describe("the seat card's three states", () => {
     // `requested` and reads no session, so every ticket leaves the server
     // un-requested, the same bytes for every visitor.
     const view = code("help-wanted/seats-view.tsx");
-    expect(view).toContain("seatAction(seat, { consoleOrigin: origin })");
+    expect(view).toContain("seatAction(entry.seat, { consoleOrigin: origin })");
     for (const file of ["help-wanted/page.tsx", "help-wanted/seats-view.tsx", "help-wanted/seat-card.tsx", "help-wanted/stage/[stage]/page.tsx"]) {
       expect([file, /requested:|useOverlay|useOpeningRequested|readSession|cookies\(|headers\(/.test(code(file))]).toEqual([file, false]);
     }

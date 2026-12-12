@@ -654,6 +654,8 @@ describe("OPR-3 — the public reads never hold a draft, a removed post or an un
       milestoneCounts: { shipped: 1, total: 1 },
       reactions: { useful: 0, would_use: 0, impressive: 0, curious: 0 },
       commentCount: 0,
+      // AK-2 — a post that names no ask carries none.
+      ask: null,
     });
   });
 

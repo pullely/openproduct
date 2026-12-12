@@ -45,7 +45,7 @@ describe("CS-2 — generated from the pinned key sets, then annotated", () => {
 
   it("is newest first, and the API's version is the newest release", () => {
     expect(changelogVersion()).toBe(CATALOG_API_VERSION);
-    expect(CATALOG_API_VERSION).toBe("1.8.0");
+    expect(CATALOG_API_VERSION).toBe("1.9.0");
     const dates = API_CHANGELOG.map((r) => r.date);
     expect([...dates].sort().reverse()).toEqual(dates);
     // The first four entries the plan named are in 1.1.0; 1.2.0 is OS5's moment
@@ -61,7 +61,9 @@ describe("CS-2 — generated from the pinned key sets, then annotated", () => {
     // 1.7.0 is repo health's three read facts (2026-12-01).
     expect(API_CHANGELOG.find((r) => r.version === "1.7.0")!.entries.map((e) => `${e.shape}.${e.key}`)).toEqual(["card.repoHealth"]);
     // 1.8.0 is TP1's tip links (2026-12-03).
-    expect(API_CHANGELOG[0]!.entries.map((e) => `${e.shape}.${e.key}`)).toEqual(["product.tipLinks"]);
+    expect(API_CHANGELOG.find((r) => r.version === "1.8.0")!.entries.map((e) => `${e.shape}.${e.key}`)).toEqual(["product.tipLinks"]);
+    // 1.9.0 is AK2's open asks, counted on the card (2026-12-12).
+    expect(API_CHANGELOG[0]!.entries.map((e) => `${e.shape}.${e.key}`)).toEqual(["card.openAsks"]);
     expect(API_CHANGELOG.find((r) => r.version === "1.5.0")!.entries.map((e) => `${e.shape}.${e.key}`)).toEqual(["product.whereItRuns"]);
     expect(API_CHANGELOG.find((r) => r.version === "1.4.0")!.entries.map((e) => `${e.shape}.${e.key}`)).toEqual([
       "card.stage",

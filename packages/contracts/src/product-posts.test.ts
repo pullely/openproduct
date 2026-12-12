@@ -23,6 +23,7 @@ import {
   PRODUCT_POSTS_PAGE_DEFAULT,
   PRODUCT_POSTS_PAGE_MAX,
   PUBLIC_MILESTONE_KEYS,
+  PUBLIC_PRODUCT_POST_ASK_KEYS,
   PUBLIC_PRODUCT_POST_KEYS,
   composePostPagePath,
   decodeProductPostCursor,
@@ -40,6 +41,8 @@ import {
   postBlocksPublishable,
   postUrl,
   prefilledPostBlocks,
+  cutAtBoundary,
+  PREFILL_CUT_MARK,
   productPostPagePath,
   productPostThreadTitle,
   productPostsPageSize,
@@ -270,6 +273,44 @@ describe("the helpers around a post's blocks", () => {
     expect(validatePostBlocks("seat", blocks)).toEqual([]);
   });
 
+  it("cutAtBoundary stops at a sentence or a word, never inside one (AK-2)", () => {
+    // Fits: untouched.
+    expect(cutAtBoundary("Try it.", 60)).toBe("Try it.");
+    // A sentence ending in the back half of the room wins, with no mark.
+    const sentences = "We want every step read cold. Open it as a stranger and note where you stopped.";
+    expect(cutAtBoundary(sentences, 50)).toBe("We want every step read cold.");
+    // ...but at 60 it ends in the front half, so the words after it are kept.
+    expect(cutAtBoundary(sentences, 60)).toBe(`We want every step read cold. Open it as a stranger and${PREFILL_CUT_MARK}`);
+    // A sentence ending too early to be worth it loses to the last whole word.
+    expect(cutAtBoundary("Hi. Open the product as somebody who has never seen it before today", 40)).toBe(
+      `Hi. Open the product as somebody who${PREFILL_CUT_MARK}`,
+    );
+    // Words only: the last whole word, then the mark — and never past the limit.
+    const title = "Review the onboarding flow as somebody who has never once seen the product";
+    const cut = cutAtBoundary(title, 60);
+    expect(cut).toBe(`Review the onboarding flow as somebody who has never once${PREFILL_CUT_MARK}`);
+    expect(cut.length).toBeLessThanOrEqual(60);
+    // Trailing punctuation that is not a sentence's end goes before the mark.
+    expect(cutAtBoundary("One, two, three, four, five, six, seven", 20)).toBe(`One, two, three${PREFILL_CUT_MARK}`);
+    // No boundary inside the limit: nothing, rather than half a word.
+    expect(cutAtBoundary("x".repeat(70), 60)).toBe("");
+    expect(cutAtBoundary(`${"x".repeat(70)} tail`, 60)).toBe("");
+    // A line break is a seam too.
+    expect(cutAtBoundary(`${"word ".repeat(10).trim()}\nand the rest of it goes on and on`, 60)).toBe("word ".repeat(10).trim());
+    // Every cut is a prefix of the original plus at most the mark.
+    for (const limit of [5, 12, 33, 60, 80, 200]) {
+      const out = cutAtBoundary(sentences, limit);
+      expect(out.length).toBeLessThanOrEqual(limit);
+      expect(sentences.startsWith(out.endsWith(PREFILL_CUT_MARK) ? out.slice(0, -1) : out)).toBe(true);
+    }
+  });
+
+  it("prefilledPostBlocks leaves out a required block it cannot cut, so the post cannot be published", () => {
+    const blocks = prefilledPostBlocks("seat", { role: "x".repeat(70), what: "One real task." });
+    expect(blocks.map((b) => b.block)).toEqual(["what"]);
+    expect(validatePostBlocks("seat", blocks).map((e) => e.code)).toEqual(["required"]);
+  });
+
   it("prefilledPostBlocks folds a line's breaks and leaves out a url it cannot keep whole", () => {
     expect(prefilledPostBlocks("feature", { feature: "Dark\nmode", try: "not a url" })).toEqual([
       { block: "feature", value: "Dark mode" },
@@ -308,6 +349,8 @@ describe("reactions", () => {
 describe("the wire", () => {
   it("pins a public post's and a milestone's key sets", () => {
     expect([...PUBLIC_PRODUCT_POST_KEYS]).toEqual([
+      // AK-2 — the ask a Help wanted post is about: its id and whether it is open.
+      "ask",
       "author",
       "blocks",
       "commentCount",
@@ -319,6 +362,7 @@ describe("the wire", () => {
       "threadId",
     ]);
     expect([...PUBLIC_MILESTONE_KEYS]).toEqual(["code", "shippedAt", "summary", "title"]);
+    expect([...PUBLIC_PRODUCT_POST_ASK_KEYS]).toEqual(["id", "status"]);
   });
 
   it("counts shipped milestones of the total", () => {

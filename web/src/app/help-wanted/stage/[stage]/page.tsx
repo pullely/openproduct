@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ stage: st
   const origin = publicApexOrigin();
   return {
     title: `Help wanted — ${SEAT_STAGE_FILTER_LABEL[stage].toLowerCase()}`,
-    description: "Every open seat on a product built in the open: what it asks for, and where to take it.",
+    description: "Every open seat and every open ask on a product built in the open: what it asks for, and where to take it.",
     ...(origin ? { alternates: { canonical: `${origin}${seatsPath(stage)}` } } : {}),
   };
 }

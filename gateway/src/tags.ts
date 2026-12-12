@@ -242,7 +242,12 @@ const CREW_PROFILE = "^/v1/organizations/[^/]+/openproduct/profiles/[^/]+";
  *                                                 its product's stage
  *   the listing itself patched (name, tagline,    the product page
  *   the Try it address)
- *   an ask opened, rewritten or closed (AK-1)     the product page
+ *   an ask opened, rewritten or closed (AK-1)     the product page, and the
+ *                                                 posts: opening an ask
+ *                                                 publishes its Help wanted
+ *                                                 post, and closing it turns
+ *                                                 that post's "Help with
+ *                                                 this" into "Closed" (AK-2)
  *   a reply to an ask decided (AK-1)              nothing: a decision alone
  *                                                 publishes nothing. A name
  *                                                 appears when its owner
@@ -269,7 +274,7 @@ function purgeTagsForCrewWrite(pathname: string): string[] {
   if (new RegExp(`${CREW_PROFILE}/milestones(?:/[^/]+)?$`).test(pathname)) return [TAG_LISTING];
   if (new RegExp(`${CREW_PROFILE}/stage$`).test(pathname)) return [TAG_LISTING, TAG_POSTS];
   if (new RegExp(`${CREW_PROFILE}/asks/[^/]+/replies/[^/]+$`).test(pathname)) return [];
-  if (new RegExp(`${CREW_PROFILE}/asks(?:/[^/]+)?$`).test(pathname)) return [TAG_LISTING];
+  if (new RegExp(`${CREW_PROFILE}/asks(?:/[^/]+)?$`).test(pathname)) return [TAG_LISTING, TAG_POSTS];
   if (new RegExp(`${CREW_PROFILE}/crew(?:/[^/]+)?$`).test(pathname)) return [];
   if (new RegExp(`${CREW_PROFILE}$`).test(pathname)) return [TAG_LISTING];
   return [];

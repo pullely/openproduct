@@ -46,6 +46,7 @@ function card(
     pricing: null,
     licence: null,
     roleOpeningCount: 0,
+    openAskCount: 0,
     openingCommitments: ["none-open"],
     hasLiveUrl: false,
     indexable: true,

@@ -251,6 +251,10 @@ function card(i) {
     pricing: i % 4 === 3 ? null : PRICINGS[i % PRICINGS.length],
     licence: LICENCES[i % LICENCES.length],
     roleOpeningCount: openings,
+    // AK-2 — the sample listing (index 0) holds the two open asks its
+    // document carries (`SAMPLE_ASKS`, written out below this, so counted
+    // here rather than read); every other product asks for nothing.
+    openAskCount: i === 0 ? 2 : 0,
     openingCommitments: openings > 0 ? ["a-few-hours-a-week"] : ["none-open"],
     hasLiveUrl: i % 2 === 0,
     indexable: true,
@@ -1380,6 +1384,8 @@ const PRODUCT_POSTS = [
     reactions: { useful: 3, would_use: 2, impressive: 0, curious: 0 },
     commentCount: 2,
     threadId: SAMPLE_POST_THREAD,
+    // AK-2 — no post here is an ask's.
+    ask: null,
   },
   {
     id: SAMPLE_POSTS.version,
@@ -1397,6 +1403,7 @@ const PRODUCT_POSTS = [
     reactions: { useful: 0, would_use: 0, impressive: 1, curious: 0 },
     commentCount: 0,
     threadId: null,
+    ask: null,
   },
   {
     id: SAMPLE_POSTS.idea,
@@ -1414,6 +1421,7 @@ const PRODUCT_POSTS = [
     reactions: { ...NO_REACTIONS, curious: 4 },
     commentCount: 0,
     threadId: null,
+    ask: null,
   },
   {
     id: SAMPLE_POSTS.seat,
@@ -1431,6 +1439,7 @@ const PRODUCT_POSTS = [
     reactions: NO_REACTIONS,
     commentCount: 0,
     threadId: null,
+    ask: null,
   },
 ];
 
@@ -1450,6 +1459,7 @@ const PRODUCT_POSTS_PAGE_TWO = [
     reactions: { ...NO_REACTIONS, useful: 1 },
     commentCount: 0,
     threadId: null,
+    ask: null,
   },
   {
     id: POST_ID(6),
@@ -1464,6 +1474,7 @@ const PRODUCT_POSTS_PAGE_TWO = [
     reactions: NO_REACTIONS,
     commentCount: 0,
     threadId: null,
+    ask: null,
   },
 ];
 
@@ -1491,6 +1502,7 @@ const crewPost = (post, extra = {}) => ({
   publishedAt: post.publishedAt,
   milestoneId: null,
   roleOpeningId: null,
+  askId: null,
   threadId: post.threadId,
   createdAt: post.publishedAt,
   updatedAt: post.publishedAt,
@@ -1511,6 +1523,7 @@ const DRAFT_POST = {
   publishedAt: null,
   milestoneId: MILESTONE_ID(4),
   roleOpeningId: null,
+  askId: null,
   threadId: null,
   createdAt: EARLIER,
   updatedAt: EARLIER,

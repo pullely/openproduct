@@ -28,8 +28,11 @@
 // a thank tells the helper. A pass writes nothing. All best-effort — the act
 // already happened.
 //
-// EVERY ASK GOES OUT AS A POST: opening one offers a draft Help wanted post,
-// prefilled from it, that the crew publishes or discards (`self-posts.ts`).
+// EVERY ASK GOES OUT AS A POST: opening one publishes a Help wanted post,
+// prefilled from it and linked to it (`self-posts.ts`, AK-2). Opening the ask
+// is the crew pressing Post. An edit writes no second post, and closing the
+// ask keeps the post: its card says "Closed" (the post's read joins the
+// ask's status).
 //
 // AUDITED as `openproduct.ask.*`, with the ask's id and never a person's
 // subject id: an audit payload is one the subject registry could not erase.
@@ -57,7 +60,7 @@ import { askPublicId, askReplyPublicId, generateId, productPostPublicId, type Uu
 import { fanOut, type InboxWriter } from "./inbox.js";
 import { requireUserSubject } from "./me.js";
 import { authorizeFor, type ProfileHandlerDeps } from "./profiles.js";
-import { offerAskPost, type SelfPostDeps } from "./self-posts.js";
+import { publishAskPost, type SelfPostDeps } from "./self-posts.js";
 
 export interface AskHandlerDeps {
   repo: Pick<
@@ -236,22 +239,27 @@ export async function handleWriteAsk(
       tag: created.tag,
       audience: created.audience,
     });
-    // EVERY ASK GOES OUT AS A POST: a draft Help wanted post, prefilled from
-    // the ask, which the crew publishes or discards (`self-posts.ts`).
-    // Best-effort — the ask is open whether or not the draft could be written.
-    let offeredPostId: string | null = null;
+    // EVERY ASK GOES OUT AS A POST: a Help wanted post, prefilled from the
+    // ask, linked to it and published with it — opening the ask is pressing
+    // Post (`self-posts.ts`). Best-effort — the ask is open whether or not the
+    // post could be written. `postPublished` is false when there is no post,
+    // or when the ask's words could not fill the template and it waits as a
+    // draft.
+    let postId: string | null = null;
+    let postPublished = false;
     try {
-      const offered = await offerAskPost(
+      const written = await publishAskPost(
         deps as unknown as SelfPostDeps,
         { orgId, profile: door.profile, actor, requestId },
         created,
         askPublicId(created.id),
       );
-      offeredPostId = offered ? productPostPublicId(offered.id) : null;
+      postId = written ? productPostPublicId(written.post.id) : null;
+      postPublished = written?.published ?? false;
     } catch {
       // Deliberately swallowed — see `self-posts.ts`.
     }
-    return successResponse({ ask: crewAskOf(created), offeredPostId }, requestId, 201);
+    return successResponse({ ask: crewAskOf(created), postId, postPublished }, requestId, 201);
   }
 
   const updated = await deps.repo.updateAsk(profileId, askId, read.value);

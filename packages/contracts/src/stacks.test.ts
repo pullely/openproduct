@@ -31,6 +31,7 @@ const card = (slug: string, canonical: string[], written: string[] = canonical):
   pricing: null,
   licence: null,
   roleOpeningCount: 0,
+  openAskCount: 0,
   openingCommitments: [],
   hasLiveUrl: false,
   indexable: true,

@@ -7,6 +7,7 @@ import {
   ASK_AUDIENCE_LABELS,
   ASK_OPEN_MAX,
   crewAskRepliesLabel,
+  productPostPagePath,
   type CrewAsk,
   type CrewAsksAnswer,
 } from "@openproduct/contracts";
@@ -48,7 +49,7 @@ export function AsksManager({ slug }: { slug: string }) {
   const [failed, setFailed] = React.useState(false);
   const [form, setForm] = React.useState<string | null>(null);
   const [replies, setReplies] = React.useState<string | null>(null);
-  const [message, setMessage] = React.useState<{ text: string; postId: string | null } | null>(null);
+  const [message, setMessage] = React.useState<{ text: string; postId: string | null; published?: boolean } | null>(null);
   const [showClosed, setShowClosed] = React.useState(false);
   const [version, setVersion] = React.useState(0);
 
@@ -120,8 +121,11 @@ export function AsksManager({ slug }: { slug: string }) {
         <p role="status" className="m-0 text-[13px] text-muted-foreground">
           {message.text}{" "}
           {message.postId ? (
-            <AppLink href={continuePostPath(slug, message.postId)} className="font-semibold text-link underline underline-offset-[3px]">
-              Finish the post
+            <AppLink
+              href={message.published ? productPostPagePath(slug, message.postId) : continuePostPath(slug, message.postId)}
+              className="font-semibold text-link underline underline-offset-[3px]"
+            >
+              {message.published ? "See the post" : "Finish the post"}
             </AppLink>
           ) : null}
         </p>
@@ -186,11 +190,21 @@ export function AsksManager({ slug }: { slug: string }) {
             slug={slug}
             ask={editing}
             onClose={() => setForm(null)}
-            onSaved={(created, postId) => {
+            onSaved={(created, post) => {
               setForm(null);
+              // AK-2 — a new ask's Help wanted post is published with it; it
+              // waits as a draft only when the ask's words could not fill it.
               setMessage(
                 created
-                  ? { text: postId ? "Ask added. A Help wanted post is ready as a draft." : "Ask added.", postId }
+                  ? {
+                      text: !post
+                        ? "Ask added."
+                        : post.published
+                          ? "Ask added and posted to the feed."
+                          : "Ask added. A Help wanted post is ready as a draft.",
+                      postId: post?.id ?? null,
+                      published: post?.published ?? false,
+                    }
                   : { text: "Ask saved.", postId: null },
               );
               reload();

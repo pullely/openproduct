@@ -88,6 +88,13 @@ export interface PublicProfileCard {
   licence: string | null;
   roleOpeningCount: number;
   /**
+   * AK-2 (openproduct-asks) — how many of the product's asks are open. On
+   * the card so Help wanted knows which products' documents to read for
+   * their asks without reading every product's. A count of asks, never of
+   * replies: what anybody answered is the crew's.
+   */
+  openAskCount: number;
+  /**
    * DS1 — the `openings` facet values this listing holds, DERIVED from the
    * commitment lines its open roles actually carry.
    *
@@ -495,6 +502,9 @@ export const PUBLIC_PROFILE_CARD_KEYS = [
   // OPR-3 — shipped of total, so a card draws its progress. This literal
   // edit is the reviewable act.
   "milestoneCounts",
+  // AK-2 — the open asks, counted, so Help wanted reads only the products
+  // that ask for something. This literal edit is the reviewable act.
+  "openAskCount",
   "openingCommitments",
   // PP3 — pricing on the card, so the filter page and the rail read it.
   "pricing",

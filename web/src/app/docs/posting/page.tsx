@@ -51,7 +51,7 @@ const PRINCIPLES: readonly { title: string; body: string }[] = [
   },
   {
     title: "Some posts draft themselves",
-    body: "Shipping a milestone drafts a Feature shipped post, and opening a seat drafts a Help wanted post. Nothing goes out until someone on the crew presses Post.",
+    body: "Shipping a milestone drafts a Feature shipped post, and opening a seat drafts a Help wanted post. Nothing goes out until someone on the crew presses Post. Opening an ask is that press: its Help wanted post is published with it and links back to the ask.",
   },
   {
     title: "Talk lives under posts",

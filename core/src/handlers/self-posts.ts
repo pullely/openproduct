@@ -1,24 +1,34 @@
 // Posts that write themselves (openproduct-redesign OPR-3, design §6.2).
 //
-// Three acts on a product leave a post behind:
+// Four acts on a product leave a post behind:
 //
 //   a milestone is marked shipped      → a DRAFT Feature shipped post
 //   a seat (role opening) is opened    → a DRAFT Help wanted post
-//   an ask is opened                   → a DRAFT Help wanted post
+//   an ask is opened                   → a PUBLISHED Help wanted post
 //   a listing is published, first time → its New idea post
 //
-// NOTHING IS PUBLISHED WITHOUT A CREW MEMBER PRESSING POST, with one
-// exception the design names: the first idea post, which the act of
-// publishing the listing is. Even that one is only published when the listing
-// can fill every required block of the template — and a listing holds no
-// "Who has it", so in practice it is written as a draft the crew finishes
-// (see `writeIdeaPost`).
+// NOTHING IS PUBLISHED WITHOUT A CREW MEMBER PRESSING POST. Two acts ARE that
+// press, and the design names both:
+//
+//   - Opening an ask (openproduct-asks AK-2). A crew member wrote what is
+//     needed and pressed Open; the ask is public on the product's page the
+//     moment it is open, and asking the crew to press Post a second time for
+//     the same words left every ask's post waiting in "Needs you". So the
+//     post is published with the ask, linked to it, and the person who
+//     opened the ask is its author — as if they had pressed Post. Only when
+//     every required block can be filled: an ask whose words cannot fill the
+//     template without cutting a word stays a draft the crew finishes
+//     (`publishAskPost`).
+//   - Publishing a listing, for its first idea post. Only published when the
+//     listing can fill every required block of the template — and a listing
+//     holds no "Who has it", so in practice it is written as a draft the
+//     crew finishes (see `writeIdeaPost`).
 //
 // A DRAFT THE SYSTEM WROTE HAS NO AUTHOR. Whoever presses Post becomes it.
 //
-// BEST-EFFORT AT THE CALL SITE. The milestone was shipped, the seat was
-// opened and the listing was published whether or not a draft could be
-// offered; every caller catches what this throws and carries on.
+// BEST-EFFORT AT THE CALL SITE. The milestone was shipped, the seat and the
+// ask were opened and the listing was published whether or not a post could
+// be written; every caller catches what this throws and carries on.
 //
 // This file also holds the one publish routine, because both the system's
 // idea post and the crew's Post button go through it: the comment thread is
@@ -29,6 +39,7 @@ import {
   PRODUCT_POST_THREAD_TAG,
   prefilledPostBlocks,
   productPostThreadTitle,
+  publishedPostBlocks,
   validatePostBlocks,
   type ProductPostBlock,
 } from "@openproduct/contracts";
@@ -212,40 +223,81 @@ export async function offerSeatPost(
 }
 
 /**
- * An ask was opened: offer a Help wanted post (openproduct-asks AK-1).
+ * An ask was opened: publish its Help wanted post (openproduct-asks AK-1,
+ * AK-2).
  *
  * Role = the ask's title, What you'd do = what it asks for, Time = how long
- * it takes, In return = what the helper gets. A DRAFT like the seat's: the crew presses Post, or discards it.
- * It names no seat — an ask joins nobody to the crew — so nothing stops a
- * second ask from offering a second draft.
+ * it takes, In return = what the helper gets — each cut at a sentence or a
+ * word, never inside one (`prefilledPostBlocks`). The post names the ask
+ * (`askId`), so its card links to the ask's row and says "Closed" once the
+ * ask is; it names no seat, because an ask joins nobody to the crew.
+ *
+ * OPENING THE ASK IS PRESSING POST (see the header): the post is published
+ * through the same routine as the button, and the person who opened the ask
+ * is its author. The one exception is a post whose required blocks would be
+ * empty — a title with no word boundary in its first sixty characters — which
+ * is written as a draft, still linked, for the crew to finish.
+ *
+ * ONE POST PER ASK. The guard is in the INSERT (`unless: "ask"`): null when
+ * the ask already has one, so nothing that runs this twice — a retried open,
+ * an edit — writes a second.
  */
-export async function offerAskPost(
+export async function publishAskPost(
   deps: SelfPostDeps,
   ctx: PostWriteContext,
-  ask: { title: string; description: string | null; timeLabel: string | null; helperGets: string | null },
+  ask: { id: string; title: string; description: string | null; timeLabel: string | null; helperGets: string | null },
   askPublicId: string,
-): Promise<ProductPostRecord | null> {
-  const post = await deps.repo.createProductPost({
+): Promise<{ post: ProductPostRecord; published: boolean } | null> {
+  const blocks = prefilledPostBlocks("seat", {
+    role: ask.title,
+    what: ask.description,
+    time: ask.timeLabel,
+    return: ask.helperGets,
+  });
+  const draft = await deps.repo.createProductPost({
     id: (deps.generateId ?? generateId)(),
     profileId: ctx.profile.id as Uuid,
     kind: "seat",
     authorSubjectId: null,
-    blocks: prefilledPostBlocks("seat", {
-      role: ask.title,
-      what: ask.description,
-      time: ask.timeLabel,
-      return: ask.helperGets,
-    }),
+    blocks,
+    askId: ask.id as Uuid,
+    unless: "ask",
   });
-  if (!post) return null;
+  if (!draft) return null;
+
+  let post = draft;
+  let published = false;
+  if (validatePostBlocks("seat", blocks).length === 0) {
+    const live = await publishDraft(deps, {
+      profile: ctx.profile,
+      post: draft,
+      blocks: publishedPostBlocks("seat", blocks),
+      // Opening the ask was pressing Post: whoever opened it is the author.
+      authorSubjectId: ctx.actor.subjectId,
+      threadAuthorSubjectId: ctx.actor.subjectId,
+      at: (deps.now ?? (() => new Date()))().toISOString(),
+    });
+    if (live) {
+      post = live;
+      published = true;
+    }
+  }
   await auditProductWrite(
     deps,
     ctx,
-    "openproduct.product_post.created",
-    `openproduct draft Help wanted post offered on ${ctx.profile.slug} for ask "${ask.title}"`,
-    { postId: productPostPublicId(post.id), kind: post.kind, source: "ask", askId: askPublicId },
+    published ? "openproduct.product_post.published" : "openproduct.product_post.created",
+    published
+      ? `openproduct Help wanted post published on ${ctx.profile.slug} with ask "${ask.title}"`
+      : `openproduct draft Help wanted post written on ${ctx.profile.slug} for ask "${ask.title}"`,
+    {
+      postId: productPostPublicId(post.id),
+      kind: post.kind,
+      source: "ask",
+      askId: askPublicId,
+      ...(published ? { publishedAt: post.publishedAt, threadId: post.threadId } : {}),
+    },
   );
-  return post;
+  return { post, published };
 }
 
 /**

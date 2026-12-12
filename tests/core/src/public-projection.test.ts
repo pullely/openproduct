@@ -135,6 +135,7 @@ function publicDeps(profile: ProfileRecord | null = storedProfile()): PublicHand
                 pricing: profile.pricing,
                 licence: profile.repoLicence,
                 roleOpeningCount: 1,
+                openAskCount: 2,
                 milestoneCounts: { shipped: 2, total: 3 },
                 crewCount: 2,
                 openCommitments: ["One evening a week"],

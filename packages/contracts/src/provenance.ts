@@ -340,6 +340,12 @@ export const FORMULAS = {
     sentence: "Contributor openings on this listing whose status is open.",
     computedBy: "CT4",
   },
+  "asks.open": {
+    id: "asks.open",
+    sentence:
+      "Asks on this listing whose status is open: one-off help its crew asks for, which nobody joins the crew to give. A count of asks, never of replies — what anybody answered is private to the crew.",
+    computedBy: "AK2",
+  },
   "followers.count": {
     id: "followers.count",
     sentence:

@@ -68,6 +68,9 @@ export interface CatalogHandlerDeps {
     | "countPublishedWindows"
     | "getPublicProfile"
     | "listPublicRoleOpenings"
+    // AK-2 — the product read counts the open asks itself, as it counts the
+    // open roles from the rows it reads.
+    | "countOpenAsks"
     // SC-4 — the synced deploys Where it runs falls back to.
     | "listProductDeploys"
     // UV1 — I8 says the API returns everything the website shows, and the
@@ -204,6 +207,8 @@ function cardOf(
     observedAt: string | null;
     repoHealth?: { readme: boolean | null; tests: boolean | null; builds: boolean | null } | undefined;
     roleOpeningCount: number;
+    /** AK-2 — the open asks, counted. */
+    openAskCount: number;
     publishedAt: string | null;
     openCommitments: string[];
     hasLiveUrl: boolean;
@@ -259,6 +264,9 @@ function cardOf(
       row.observedAt ?? computedAt,
     ),
     openRoles: derived(row.roleOpeningCount, "openings.open", ["role_openings"], computedAt),
+    // AK-2 — the same class as `openRoles`: a count of authored rows by a
+    // published rule. Never a count of replies.
+    openAsks: derived(row.openAskCount, "asks.open", ["asks"], computedAt),
     // DS1 — the facet values, so a machine filters by the same vocabulary the
     // rail does. Derived from the AUTHORED commitment lines by a published
     // rule; what the vocabulary does not recognise stays the maintainer's
@@ -395,7 +403,7 @@ export async function handleCatalogProduct(
 
   const now = (deps.now ?? (() => new Date()))();
   const computedAt = now.toISOString();
-  const [openings, maintainers, metrics, media, placement, baseline, followerCounts, launches, milestoneRows, deploys] =
+  const [openings, maintainers, metrics, media, placement, baseline, followerCounts, launches, milestoneRows, deploys, openAskCount] =
     await Promise.all([
     deps.repo.listPublicRoleOpenings(profile.id),
     deps.repo.listPublicMaintainers(profile.id),
@@ -417,6 +425,8 @@ export async function handleCatalogProduct(
     deps.repo.listPublicProductMilestones(profile.id),
     // SC-4 — the synced deploys Where it runs falls back to.
     deps.repo.listProductDeploys(profile.id as never),
+    // AK-2 — the open asks, counted (the card's `openAsks`).
+    deps.repo.countOpenAsks(profile.id as never),
   ]);
   // The same four fields the website's projection carries, and no more.
   const milestones = milestoneRows.map((m) => ({
@@ -443,6 +453,7 @@ export async function handleCatalogProduct(
       observedAt: profile.repoCheckedAt,
       repoHealth: { readme: profile.repoHasReadme, tests: profile.repoHasTests, builds: profile.repoBuildsPassing },
       roleOpeningCount: open.length,
+      openAskCount,
       // The product read has the openings themselves, so it derives the facet
       // from the same rows the page renders rather than from a second query.
       openCommitments: open.map((o) => o.commitment).filter((c): c is string => c !== null),

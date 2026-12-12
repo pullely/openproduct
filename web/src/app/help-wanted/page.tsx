@@ -17,7 +17,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Help wanted",
-  description: "Every open seat on a product built in the open: what it asks for, and where to take it.",
+  description: "Every open seat and every open ask on a product built in the open: what it asks for, and where to take it.",
   ...(publicApexOrigin() ? { alternates: { canonical: `${publicApexOrigin()}/help-wanted` } } : {}),
 };
 

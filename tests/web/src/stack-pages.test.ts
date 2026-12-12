@@ -123,6 +123,7 @@ describe("the rail cannot offer a value whose page would be empty", () => {
     pricing: null,
     licence: null,
     roleOpeningCount: 0,
+    openAskCount: 0,
     openingCommitments: [],
     hasLiveUrl: false,
     indexable: true,

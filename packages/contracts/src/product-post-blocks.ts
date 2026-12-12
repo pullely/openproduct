@@ -260,10 +260,63 @@ export function publishedPostBlocks(kind: ProductPostKind, blocks: readonly Prod
   return out;
 }
 
+/** What a prefilled value ends with when it was cut inside a sentence. */
+export const PREFILL_CUT_MARK = "…";
+
+/**
+ * Cut `value` to at most `limit` characters where a reader sees a seam.
+ *
+ * NEVER INSIDE A WORD (openproduct-asks AK-2). An ask's title is 80
+ * characters and its description 600; a Help wanted post's Role is 60 and
+ * What you'd do 200, so a blind slice published a post that stopped
+ * mid-word. In order:
+ *
+ *   1. it fits                         → as it is
+ *   2. a sentence ends in the back
+ *      half of the room (`.`, `!`, `?`
+ *      before a space, or a line end)  → up to that sentence's end
+ *   3. a word ends before the room
+ *      runs out                        → up to that word, then `…`
+ *   4. neither                         → "" — the block is left for the
+ *                                        crew to fill, and a required one
+ *                                        keeps the post a draft
+ */
+export function cutAtBoundary(value: string, limit: number): string {
+  if (value.length <= limit) return value;
+  if (limit <= PREFILL_CUT_MARK.length) return "";
+
+  let sentence = -1;
+  const ends = /[.!?](?=\s)|\n/g;
+  for (let match = ends.exec(value); match !== null && match.index < limit; match = ends.exec(value)) {
+    sentence = match[0] === "\n" ? match.index : match.index + 1;
+  }
+  if (sentence >= Math.ceil(limit / 2)) return value.slice(0, sentence).trimEnd();
+
+  // The last space with room after it for the mark: everything before it is
+  // whole words.
+  const room = limit - PREFILL_CUT_MARK.length;
+  let at = -1;
+  for (let i = Math.min(room, value.length - 1); i > 0; i -= 1) {
+    if (/\s/.test(value[i]!)) {
+      at = i;
+      break;
+    }
+  }
+  if (at < 0) return "";
+  const head = value.slice(0, at).trimEnd();
+  if (head.length === 0) return "";
+  // A sentence that happens to end at the last word is whole: no mark.
+  if (/[.!?]$/.test(head)) return head;
+  const bare = head.replace(/[\s,;:(\u2013\u2014-]+$/, "");
+  return bare.length > 0 ? `${bare}${PREFILL_CUT_MARK}` : "";
+}
+
 /**
  * Build a post's blocks from what something else already holds (a milestone,
- * a role opening, a listing): catalogue order, empty values dropped, each
- * value cut to its block's limit so the draft it makes is always storable.
+ * a role opening, an ask, a listing): catalogue order, empty values dropped,
+ * each value cut to its block's limit at a sentence or a word boundary
+ * (`cutAtBoundary`) so the draft it makes is always storable and never ends
+ * mid-word.
  */
 export function prefilledPostBlocks(
   kind: ProductPostKind,
@@ -280,7 +333,7 @@ export function prefilledPostBlocks(
       if (url === null || url.length > spec.limit) continue;
       value = url;
     }
-    value = value.slice(0, spec.limit).trim();
+    value = cutAtBoundary(value, spec.limit).trim();
     if (value.length > 0) out.push({ block: spec.id, value });
   }
   return out;

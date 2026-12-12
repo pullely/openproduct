@@ -44,6 +44,7 @@ function card(slug: string, over: Partial<{ category: string; licence: string; o
     openIssues: observed(null, "declared_repo", AT),
     repoHealth: observed({ readme: null, tests: null, builds: null }, "declared_repo", AT),
     openRoles: authored(over.openRoles ?? 0, "maintainer"),
+    openAsks: authored(0, "maintainer"),
     openingCommitments: authored([], "maintainer"),
     hasLiveUrl: authored(false, "maintainer"),
     indexable: observed(true, "linked_repo", AT),

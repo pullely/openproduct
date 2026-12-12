@@ -85,6 +85,13 @@ const added = (shape: ApiShape, milestone: string, key: string, sentence: string
  */
 export const API_CHANGELOG: readonly ApiRelease[] = [
   {
+    version: "1.9.0",
+    date: "2026-12-12",
+    entries: [
+      added("card", "AK2", "openAsks", "How many asks are open on the listing: one-off help its crew asks for, which nobody joins the crew to give. A count of asks, never of replies."),
+    ],
+  },
+  {
     version: "1.8.0",
     date: "2026-12-03",
     entries: [
