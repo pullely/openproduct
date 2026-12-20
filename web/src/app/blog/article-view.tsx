@@ -71,7 +71,11 @@ function Block({ block, id }: { block: ArticleBlock; id: string }) {
         <List className={`${LIST} ${block.kind === "ul" ? "list-disc" : "list-decimal"}`}>
           {block.items.map((item) => (
             <li key={item}>
-              <Inline text={item} />
+              {/* A span, so a link in the item sits inside a sentence (WCAG
+                  2.5.8's inline exception, as `targets.mjs` reads it). */}
+              <span>
+                <Inline text={item} />
+              </span>
             </li>
           ))}
         </List>
@@ -154,7 +158,8 @@ export function ArticleView({ article }: { article: Article }) {
           <ul className={LIST + " list-disc"}>
             {article.sources.map((source) => (
               <li key={source.href}>
-                <a href={source.href} rel="noopener" className={INLINE_LINK}>
+                {/* A link alone on its row is a control: 44px tall (`tap`). */}
+                <a href={source.href} rel="noopener" className={`tap ${INLINE_LINK}`}>
                   {source.label}
                 </a>
               </li>

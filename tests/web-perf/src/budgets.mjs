@@ -606,7 +606,22 @@ const BUDGETS = {
   // is in every page's bundle. It writes its three constants out rather than
   // import the contract's asks module (which first measured +2,814 B here).
   // Measured by this lane: 169,512 B (+422); the limit is that plus 150 B.
-  "/": { js: 169_662, doc: 18_370, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  /* ─── 2026-12-20: THE SEO PASS ───
+ *
+ * The rail and the footer gained a Blog link in every document; the front
+ * page gained the site's Organization + WebSite record (front page only, so
+ * no other route pays for it) and an h1 that says what the site is; a
+ * person's page gained its ProfilePage record. Measured in CI (job
+ * 156238251996); the routes it pushed over move to the measurement plus 100
+ * bytes, as before.
+ *
+ *   /                                                    doc   18_370 →   19_294  (measured 19,194)
+ *   /product-00/asks                                     doc   27_722 →   27_831  (measured 27,731)
+ *   /product-00/talk                                     doc   30_627 →   30_735  (measured 30,635)
+ *   /product-00/posts/ppo_00000000000000000000000000000001 doc   16_589 →   16_698  (measured 16,598)
+ *   /people/ada                                          doc   18_208 →   18_556  (measured 18,456)
+ */
+  "/": { js: 169_662, doc: 19_294, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // THREE, AND IT HAS BEEN THREE SINCE CB1 — the number here was stale, and
   // it took a lane that failed on one run and passed on the next to notice.
   //
@@ -735,7 +750,7 @@ const BUDGETS = {
   // bundle, and a document of the header and the asks' rows (measured
   // 27,572 B; the limit is that plus 150 B). Reads twice, like About and
   // Crew (the listing and the directory).
-  [`/${SAMPLE_SLUG}/asks`]: { js: 185_677, doc: 27_722, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}/asks`]: { js: 185_677, doc: 27_831, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // OPR-3 — THE PRODUCT PAGE'S OTHER THREE TABS, each an address of its own
   // (design §5), budgeted the day they were added (2026-11-15).
   //
@@ -790,7 +805,7 @@ const BUDGETS = {
   // 2026-12-03 — #59, measured 187,204 B (see the note at `/{slug}`).
   // 2026-12-03 — #63: JS 188,653 B, document 28,355 B.
   // 2026-12-10 — AK-1: JS 189,735 B, document 30,477 B (see `/product-00`).
-  [`/${SAMPLE_SLUG}/talk`]: { js: 189_885, doc: 30_627, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  [`/${SAMPLE_SLUG}/talk`]: { js: 189_885, doc: 30_735, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // OPR-3 — A POST'S OWN PAGE (design §5: `/{slug}/posts/{id}`), budgeted the
   // day it was added. 183,214 B across 19 chunks: the full card with its
   // reaction controls, and the live thread under it (the comment field, the
@@ -803,7 +818,7 @@ const BUDGETS = {
   // 2026-12-03 — #59, measured 188,821 B (see the note at `/{slug}`).
   // 2026-12-03 — #63: JS 189,752 B, document 16,489 B (Share and the OG tags).
   // 2026-12-10 — AK-1: the post's page shares the tabs' chunks. 190,829 B.
-  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 190_979, doc: 16_589, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
+  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 190_979, doc: 16_698, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
   // OPP1 RE-BASELINED THE JS HERE, AND ONLY HERE, WITH THE NUMBER NAMED.
   //
   // Converting the public surface to `next/link` pulls the App Router's
@@ -878,7 +893,7 @@ const BUDGETS = {
   //   each the same cached read a product page makes. Carrying the stage on
   //   the person document's own listings would bring this back to two, and
   //   is the change to make if this number ever needs to fall.
-  "/people/ada": { js: 177_966, doc: 18_208, cls: 0.02, lcp: 2000, reads: 5 },
+  "/people/ada": { js: 177_966, doc: 18_556, cls: 0.02, lcp: 2000, reads: 5 },
   // IN0 ADDED THIS ROUTE TO THE TABLE, because IN0 is what made the page worth
   // measuring: `/submit` was a three-field form, and it now renders the feed's
   // own row as a live preview — the row shell, the logo tile and the tile
