@@ -64,6 +64,8 @@ export const RESERVED_HEADS: ReadonlySet<string> = new Set([
   // OPR1 — every `/builds/{order}` address redirects (`next.config.mjs`);
   // what is left under the head is a 404, which lights nothing.
   "builds",
+  // The blog's guides (SEO pass, 2026-12-20).
+  "blog",
   // OB1 — no longer sections, still routes.
   "collections",
   "leaderboard",

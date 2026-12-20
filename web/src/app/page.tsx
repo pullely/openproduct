@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 
-import { FEED_FAILED_LINE } from "./feed/feed-copy";
+import { siteJsonLd } from "@openproduct/contracts";
+
+import { FEED_FAILED_LINE, HOME_DESCRIPTION } from "./feed/feed-copy";
 import { FeedView } from "./feed/feed-view";
 import { fetchFeedPage } from "./posts/posts-api";
 import { fetchDirectoryPage, publicApexOrigin } from "./public-api";
 import { FailurePanel } from "./ui/failure";
+import { JsonLd } from "./ui/json-ld";
 import { SITE_CARD_ALT, cardMeta } from "./ui/og";
 
 /**
@@ -52,12 +55,16 @@ export const metadata: Metadata = {
   // which would be the same trap one level down for whoever edits this next —
   // a plain string that already reads correctly is what the template would
   // have produced, and `title-brand.test.ts` asserts exactly one brand in it.
-  title: "Feed · openproduct",
-  description: "What products built in the open have shipped, released and started: every post from a public repo and a public workspace.",
+  //
+  // SAY WHAT THE SITE IS (SEO pass, 2026-12-20). `Feed · openproduct` named
+  // the page's layout, not the site, and the front page is where a search
+  // result introduces it. Kept under 60 characters so a result shows it whole.
+  title: "openproduct — a directory of products built in public",
+  description: HOME_DESCRIPTION,
   ...(publicApexOrigin() ? { alternates: { canonical: `${publicApexOrigin()}/` } } : {}),
   openGraph: {
-    title: "openproduct — products built in the open",
-    description: "What products built in the open have shipped, released and started: every post from a public repo and a public workspace.",
+    title: "openproduct — a directory of products built in public",
+    description: HOME_DESCRIPTION,
     type: "website",
     ...(SITE_CARD ? { images: SITE_CARD.images } : {}),
   },
@@ -66,10 +73,22 @@ export const metadata: Metadata = {
 
 export default async function OpenproductFrontPage() {
   const [page, directory] = await Promise.all([fetchFeedPage(), fetchDirectoryPage()]);
+  // THE SITE'S OWN RECORD (SEO pass, 2026-12-20): the organisation and the
+  // website, with the site's one search address. On the front page only, which
+  // is where search engines read a site's name and search box from, rather
+  // than in every document: the layout would have put ~700 bytes into every
+  // page's budget (`tests/web-perf/src/budgets.mjs`) for no gain. Not on the
+  // failure panel, which is a page of its own.
+  const record = <JsonLd data={siteJsonLd(publicApexOrigin())} />;
   // THE FAILURE PANEL IS A PAGE OF ITS OWN (its own `main`, its own `h1`): it
   // replaces this one rather than sitting inside it.
   if (page === null) {
     return <FailurePanel kind="unavailable" what={FEED_FAILED_LINE} actions={[{ label: "Try again", href: "/" }, { label: "Browse products", href: "/products" }]} />;
   }
-  return <FeedView page={page} directory={directory?.projects ?? null} returnTo="/" />;
+  return (
+    <>
+      {record}
+      <FeedView page={page} directory={directory?.projects ?? null} returnTo="/" />
+    </>
+  );
 }

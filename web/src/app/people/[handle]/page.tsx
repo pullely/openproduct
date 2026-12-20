@@ -6,6 +6,7 @@ import {
   PROFILE_PROVENANCE_NOTE,
   PROFILE_STAT_FORMULAS,
   breadcrumbJsonLd,
+  profilePageJsonLd,
 } from "@openproduct/contracts";
 
 import { ProductPostCard } from "../../posts/post-card";
@@ -101,6 +102,9 @@ export default async function ContributorProfilePage({ params }: PageProps) {
             apex,
           )}
         />
+        {/* The person, in their own words: a `ProfilePage` on the profile's
+            own address only (the later tabs are views of the same page). */}
+        <JsonLd data={profilePageJsonLd(profile, apex)} />
 
         {/* MP0 — the profile card, its facts and its sections. One
             component, three addresses: `/@ada`, `/@ada/upvoted` and

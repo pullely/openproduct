@@ -111,7 +111,16 @@ const ACCENT = (ACCENTS as readonly string[]).includes(RAW_ACCENT ?? "")
  */
 const SITE_CARD = cardMeta(publicApexOrigin(), "/og/site", SITE_CARD_ALT);
 
+/**
+ * THE BASE A RELATIVE ADDRESS IN METADATA RESOLVES AGAINST. Two docs pages
+ * declare a relative `alternates.canonical`, and without a base Next resolves
+ * it against its own fallback host rather than the public apex. Set only where
+ * the deployment knows its public address, like every absolute URL here.
+ */
+const APEX = publicApexOrigin();
+
 export const metadata: Metadata = {
+  ...(APEX ? { metadataBase: new URL(APEX) } : {}),
   title: {
     default: "openproduct",
     template: "%s · openproduct",

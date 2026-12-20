@@ -91,6 +91,7 @@ export type RailIcon =
   | "posting"
   | "checks"
   | "transparency"
+  | "blog"
   | "settings"
   | "agents";
 
@@ -186,6 +187,7 @@ export const RAIL_GROUPS: readonly RailGroup[] = [
       { id: "posting", label: "How posting works", href: "/docs/posting", icon: "posting" },
       { id: "checks", label: "What runs automatically", href: "/docs/checks", icon: "checks" },
       { id: "transparency", label: "Transparency", href: "/transparency", icon: "transparency" },
+      { id: "blog", label: "Blog", href: "/blog", icon: "blog" },
     ],
   },
 ] as const;
@@ -259,6 +261,7 @@ export const FOOTER_LINKS: readonly FooterLink[] = [
   { label: "How posting works", href: "/docs/posting" },
   { label: "What runs automatically", href: "/docs/checks" },
   { label: "Transparency", href: "/transparency" },
+  { label: "Blog", href: "/blog" },
 ] as const;
 
 /**

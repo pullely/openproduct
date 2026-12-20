@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { publicApexOrigin } from "../public-api";
+
 import {
   AGENT_TOOLS,
   CATALOG_API_VERSION,
@@ -58,6 +60,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Docs",
+  ...(publicApexOrigin() ? { alternates: { canonical: `${publicApexOrigin()}/docs` } } : {}),
   description:
     "The openproduct catalog as a machine-readable API, how every number on it is computed, and what qualifies for a listing.",
 };

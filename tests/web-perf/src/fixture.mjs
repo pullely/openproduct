@@ -1856,6 +1856,8 @@ export const ROUTES = [
   { path: `/digest/${SAMPLE_WEEK}`, name: "digest week", expect: CARDS[0].slug },
   { path: `/threads/${SAMPLE_THREAD}`, name: "thread", expect: "How do I run this locally?" },
   { path: "/transparency", name: "transparency report", expect: "11" },
+  { path: "/blog", name: "blog index", expect: "Guides for building in public" },
+  { path: "/blog/where-to-launch-a-side-project", name: "blog guide", expect: "Where to launch a side project" },
   { path: "/docs", name: "API docs", expect: "openproduct" },
   { path: "/docs/formulas", name: "published formulas", expect: "openproduct" },
   { path: "/docs/checks", name: "published checks", expect: "openproduct" },

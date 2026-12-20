@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { publicApexOrigin } from "../../public-api";
+
 import { allFormulas, formulaAnchor } from "@openproduct/contracts";
 
 import { CRUMBS, EYEBROW, H2, LINK_QUIET, PAGE_NARROW, PAGE_TITLE } from "../../ui/design";
@@ -32,6 +34,7 @@ export const revalidate = 600;
 
 export const metadata: Metadata = {
   title: "How every number is computed",
+  ...(publicApexOrigin() ? { alternates: { canonical: `${publicApexOrigin()}/docs/formulas` } } : {}),
   description:
     "Every ordering and computed figure on openproduct, each in one sentence. No relevance score, no engagement signal.",
 };

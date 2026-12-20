@@ -25,6 +25,20 @@ import { usableCounts } from "../ui/stage";
 export const FEED_TITLE = "Feed";
 
 /**
+ * The front page's own heading and description (SEO pass,
+ * 2026-12-20). The heading is still read out and not drawn, as the board
+ * asks; what changed is that it now says what the site is rather than naming
+ * the layout. `FEED_TITLE` stays the word the later pages and the trail use.
+ *
+ * The title itself is a literal in `page.tsx`, where `title-brand.test.ts`
+ * looks for it, and stays under 60 characters; the description stays under
+ * 158, so a result shows both whole.
+ */
+export const HOME_HEADING = "openproduct: products built in public, and what they shipped";
+export const HOME_DESCRIPTION =
+  "Browse products built in public: their code, plans and work in progress, what they have shipped, and where they want help. Free to browse, no sign-in.";
+
+/**
  * A page of the feed after the first, as a document: what *Show more* links
  * to, what a crawler follows and what a reader without JavaScript opens. A
  * PATH, never a query string, so every page of the feed is one cacheable

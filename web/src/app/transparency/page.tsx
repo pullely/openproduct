@@ -32,7 +32,7 @@ import {
   type TransparencyReport,
 } from "@openproduct/contracts";
 
-import { fetchTransparency } from "../public-api";
+import { fetchTransparency, publicApexOrigin } from "../public-api";
 import { H2_SECTION, PAGE_SUBTITLE, PAGE_TITLE, PANEL } from "../ui/design";
 import { FailurePanel } from "../ui/failure";
 
@@ -68,6 +68,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Transparency",
+  ...(publicApexOrigin() ? { alternates: { canonical: `${publicApexOrigin()}/transparency` } } : {}),
   description:
     "Every act of moderation on openproduct, counted from the append-only record it is written to — including the ones we reversed.",
 };

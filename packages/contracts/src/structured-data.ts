@@ -235,3 +235,146 @@ export const FORBIDDEN_JSONLD_FIELDS = [
   "review",
   "interactionStatistic",
 ] as const;
+
+// ─── the site itself, a person, and an article ────────────────────────────
+//
+// The same rules as everything above: identity and somebody's own words,
+// origin-gated, and no rating. These three describe the site, a person's
+// page and a guide the site wrote, so they carry no number at all.
+
+/** The site's name, as the wordmark writes it. */
+export const SITE_NAME = "openproduct";
+
+/** One sentence on what the site is, for the site-wide record and `llms.txt`. */
+export const SITE_DESCRIPTION =
+  "A public directory of products built in public: each listing shows its code, its plan and its work in progress while it happens, and says what help it is looking for.";
+
+/**
+ * Where else the site is, as addresses this repository already names. Only
+ * the source repository today; an address is added here when it exists, never
+ * guessed.
+ */
+export const SITE_SAME_AS = ["https://github.com/pullely/openproduct"] as const;
+
+/**
+ * The site's own record: the organisation behind the site and the site itself,
+ * one `@graph` in one script tag on the front page (where search engines read
+ * a site's name and search box from).
+ *
+ * `SearchAction` is emitted because the site really has one search address,
+ * `/search?q=`, which renders results for any query. If that address ever
+ * changes, this is the second place to change it.
+ */
+export function siteJsonLd(origin: string | null): Record<string, unknown> | null {
+  if (!origin) return null;
+  const organizationId = `${origin}/#organization`;
+  const websiteId = `${origin}/#website`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": organizationId,
+        name: SITE_NAME,
+        url: `${origin}/`,
+        logo: `${origin}/icon-512.png`,
+        description: SITE_DESCRIPTION,
+        sameAs: [...SITE_SAME_AS],
+      },
+      {
+        "@type": "WebSite",
+        "@id": websiteId,
+        name: SITE_NAME,
+        url: `${origin}/`,
+        description: SITE_DESCRIPTION,
+        inLanguage: "en",
+        publisher: { "@id": organizationId },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: { "@type": "EntryPoint", urlTemplate: `${origin}/search?q={search_term_string}` },
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * A person's page (`/@handle`): a `ProfilePage` whose main entity is the
+ * person, in their own words.
+ *
+ * `name` is the display name they wrote, or their handle when they wrote none;
+ * a handle is a name they chose, not a placeholder. `sameAs` is only the links
+ * they put on their own profile, and only https ones.
+ */
+export function profilePageJsonLd(
+  person: {
+    readonly handle: string;
+    readonly displayName: string | null;
+    readonly bio: string | null;
+    readonly githubUrl: string | null;
+    readonly siteUrl: string | null;
+  },
+  origin: string | null,
+): Record<string, unknown> | null {
+  if (!origin) return null;
+  const url = `${origin}/@${person.handle}`;
+  const name = (person.displayName ?? "").trim();
+  const bio = (person.bio ?? "").trim();
+  const sameAs = [person.githubUrl, person.siteUrl].filter(
+    (link): link is string => typeof link === "string" && link.startsWith("https://"),
+  );
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    "@id": url,
+    url,
+    mainEntity: {
+      "@type": "Person",
+      name: name.length > 0 ? name : person.handle,
+      alternateName: `@${person.handle}`,
+      url,
+      ...(bio.length > 0 ? { description: bio } : {}),
+      ...(sameAs.length > 0 ? { sameAs } : {}),
+    },
+  };
+}
+
+/**
+ * One guide on `/blog`. Written by the site, so the author and the publisher
+ * are both the organisation in `siteJsonLd` and no person is named.
+ */
+export function blogPostingJsonLd(
+  post: {
+    readonly path: string;
+    readonly title: string;
+    readonly description: string;
+    readonly datePublished: string;
+    readonly dateModified: string;
+    readonly keywords: readonly string[];
+    readonly wordCount: number;
+  },
+  origin: string | null,
+): Record<string, unknown> | null {
+  if (!origin) return null;
+  const url = `${origin}${post.path}`;
+  const organization = { "@type": "Organization", "@id": `${origin}/#organization`, name: SITE_NAME, url: `${origin}/` };
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": url,
+    url,
+    mainEntityOfPage: url,
+    headline: post.title,
+    description: post.description,
+    datePublished: post.datePublished,
+    dateModified: post.dateModified,
+    inLanguage: "en",
+    keywords: post.keywords.join(", "),
+    wordCount: post.wordCount,
+    image: `${origin}/og/site`,
+    author: organization,
+    publisher: { ...organization, logo: { "@type": "ImageObject", url: `${origin}/icon-512.png` } },
+    isPartOf: { "@type": "Blog", "@id": `${origin}/blog`, name: `${SITE_NAME} blog`, url: `${origin}/blog` },
+  };
+}
