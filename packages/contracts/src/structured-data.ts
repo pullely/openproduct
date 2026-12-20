@@ -257,8 +257,9 @@ export const SITE_DESCRIPTION =
 export const SITE_SAME_AS = ["https://github.com/pullely/openproduct"] as const;
 
 /**
- * The site-wide record: the organisation behind the site and the site itself,
- * one `@graph` in one script tag on every page.
+ * The site's own record: the organisation behind the site and the site itself,
+ * one `@graph` in one script tag on the front page (where search engines read
+ * a site's name and search box from).
  *
  * `SearchAction` is emitted because the site really has one search address,
  * `/search?q=`, which renders results for any query. If that address ever

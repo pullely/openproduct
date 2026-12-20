@@ -1,7 +1,4 @@
-import { siteJsonLd } from "@openproduct/contracts";
-
 import { publicApexOrigin } from "./public-api";
-import { JsonLd } from "./ui/json-ld";
 import { SITE_CARD_ALT, cardMeta } from "./ui/og";
 import type { Metadata, Viewport } from "next";
 import "../styles/globals.css";
@@ -177,10 +174,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <script dangerouslySetInnerHTML={{ __html: SESSION_BOOT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
-        {/* The site-wide record: the organisation and the website, with the
-            site's one search address. The same bytes for every visitor (I6),
-            and nothing at all on a deployment with no public address. */}
-        <JsonLd data={siteJsonLd(APEX)} />
         {/* LC1 — FEED AUTODISCOVERY, as markup rather than as metadata.
             Next merges `alternates` by REPLACEMENT: any page setting its own
             `alternates: { canonical }` — which every public page here does —

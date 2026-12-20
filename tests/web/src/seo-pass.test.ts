@@ -30,10 +30,10 @@ describe("the front page says what the site is", () => {
     expect(code("feed/feed-view.tsx")).toContain("{HOME_HEADING}");
   });
 
-  it("emits the site-wide record from the layout, and a base for relative addresses", () => {
-    const layout = code("layout.tsx");
-    expect(layout).toContain("<JsonLd data={siteJsonLd(APEX)} />");
-    expect(layout).toContain("metadataBase: new URL(APEX)");
+  it("carries the site's own record on the front page, and the layout a base for relative addresses", () => {
+    expect(code("page.tsx")).toContain("<JsonLd data={siteJsonLd(publicApexOrigin())} />");
+    expect(code("page.tsx")).toContain("{record}");
+    expect(code("layout.tsx")).toContain("metadataBase: new URL(APEX)");
   });
 });
 

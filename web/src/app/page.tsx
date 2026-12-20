@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 
+import { siteJsonLd } from "@openproduct/contracts";
+
 import { FEED_FAILED_LINE, HOME_DESCRIPTION } from "./feed/feed-copy";
 import { FeedView } from "./feed/feed-view";
 import { fetchFeedPage } from "./posts/posts-api";
 import { fetchDirectoryPage, publicApexOrigin } from "./public-api";
 import { FailurePanel } from "./ui/failure";
+import { JsonLd } from "./ui/json-ld";
 import { SITE_CARD_ALT, cardMeta } from "./ui/og";
 
 /**
@@ -70,10 +73,22 @@ export const metadata: Metadata = {
 
 export default async function OpenproductFrontPage() {
   const [page, directory] = await Promise.all([fetchFeedPage(), fetchDirectoryPage()]);
+  // THE SITE'S OWN RECORD (SEO pass, 2026-12-20): the organisation and the
+  // website, with the site's one search address. On the front page only, which
+  // is where search engines read a site's name and search box from, rather
+  // than in every document: the layout would have put ~700 bytes into every
+  // page's budget (`tests/web-perf/src/budgets.mjs`) for no gain. Not on the
+  // failure panel, which is a page of its own.
+  const record = <JsonLd data={siteJsonLd(publicApexOrigin())} />;
   // THE FAILURE PANEL IS A PAGE OF ITS OWN (its own `main`, its own `h1`): it
   // replaces this one rather than sitting inside it.
   if (page === null) {
     return <FailurePanel kind="unavailable" what={FEED_FAILED_LINE} actions={[{ label: "Try again", href: "/" }, { label: "Browse products", href: "/products" }]} />;
   }
-  return <FeedView page={page} directory={directory?.projects ?? null} returnTo="/" />;
+  return (
+    <>
+      {record}
+      <FeedView page={page} directory={directory?.projects ?? null} returnTo="/" />
+    </>
+  );
 }
