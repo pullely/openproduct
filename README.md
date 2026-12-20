@@ -1,9 +1,9 @@
 # openproduct
 
 <!-- orunbase:about:start -->
-> **Built with [Orunbase](https://orunbase.com)**, the foundation for your software factory. This product started from an Orunbase baseline, a well-architected starting point for its stack and business logic. Its standards, guardrails and pipelines are written down as intent with [orun](https://github.com/sourceplane/orun), platform discipline as code, so coding agents get full context and work within the platform's standards.
+> **Built with [Orunbase](https://orunbase.com)**, the foundation for your software factory. This product is built and run on Orunbase's baseline conventions. Its standards, guardrails and pipelines are written down as intent with [orun](https://github.com/sourceplane/orun), platform discipline as code, so coding agents get full context and work within the platform's standards.
 >
-> [Orunbase baselines](https://orunbase.com/baselines/) · [orun docs](https://orun.dev/)
+> [Browse all baselines](https://orunbase.com/baselines/) · [orun docs](https://orun.dev/)
 <!-- orunbase:about:end -->
 
 [openproduct.live](https://openproduct.live) is a public directory of open
