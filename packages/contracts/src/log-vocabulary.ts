@@ -57,6 +57,7 @@ export const LOG_MESSAGES = {
   // ── media ──
   media_derivative_skipped: { level: "warn", means: "The zone answered a derivative request with something that was not a WebP.", fields: ["width", "status", "contentType", "requestId"] },
   media_derivative_failed: { level: "warn", means: "A derivative request threw.", fields: ["width", "reason", "requestId"] },
+  media_read_failed: { level: "error", means: "Reading a served image from the R2 bucket threw (not a missing object, which is a 404); the response is a 503.", fields: ["key", "reason", "requestId"] },
   // ── the seam (SC-4, S14) ──
   seam_roster_ignored: { level: "warn", means: "A project.roster was not applied because it listed nobody, or no admin: applying it would empty the crew or leave it with no Lead. The next roster heals it.", fields: ["reason", "eventId"] },
   // ── the cache ──
