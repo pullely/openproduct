@@ -515,6 +515,35 @@ describe("serving", () => {
     expect(await res.text()).toBe("");
   });
 
+  it("answers 503 and logs the reason, not an empty 500, when the bucket read throws", async () => {
+    // R2 unreachable is not "no such object": every logo broke at once this
+    // way, and the empty 500 named nothing.
+    const bucket = {
+      async get() {
+        throw new Error("R2 binding unavailable");
+      },
+    } as unknown as R2Bucket;
+    const logged: string[] = [];
+    const realError = console.error;
+    console.error = (line: unknown) => {
+      logged.push(String(line));
+    };
+    try {
+      for (const path of [`${HASH}.png`, `${HASH}/w160.webp`]) {
+        const res = await route(new Request(`https://gw.test/v1/media/${path}`), envWith(accepts([]), bucket));
+        expect(res.status).toBe(503);
+        expect(res.headers.get("cache-control")).toBe("no-store");
+        const body = (await res.json()) as { error: { code: string } };
+        expect(body.error.code).toBe("storage_unavailable");
+      }
+    } finally {
+      console.error = realError;
+    }
+    expect(logged).toHaveLength(2);
+    expect(logged[0]).toContain("media_read_failed");
+    expect(logged[0]).toContain("R2 binding unavailable");
+  });
+
   it("refuses a write to a media address", async () => {
     const { bucket } = fakeBucket();
     const res = await route(new Request(`https://gw.test/v1/media/${HASH}.png`, { method: "POST" }), envWith(accepts([]), bucket));

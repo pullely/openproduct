@@ -449,12 +449,34 @@ export async function handleMediaServe(
     return errorResponse("not_found", "Not found", 404, requestId);
   }
 
-  let object = await bucket.bucket.get(key);
-  if (!object && fallback) {
-    for (const format of Object.keys(MEDIA_FORMATS) as MediaFormat[]) {
-      object = await bucket.bucket.get(originalKey(fallback, format));
-      if (object) break;
+  // A READ THAT THROWS IS NOT A MISSING OBJECT. R2 answers `null` for a key
+  // it does not hold, and that is a 404 below. When the read itself throws
+  // (the binding's bucket gone, the account's R2 unavailable) the request
+  // used to die with an empty 500 that said nothing, in the response or in
+  // the logs, and every logo on every page broke the same silent way. Now it
+  // is a 503 with the refusal's words, and the reason is logged once per
+  // request so the Workers log names what failed. Not cached: errorResponse
+  // sends `no-store`, so the edge does not hold a failure for a year.
+  let object: R2ObjectBody | null;
+  try {
+    object = await bucket.bucket.get(key);
+    if (!object && fallback) {
+      for (const format of Object.keys(MEDIA_FORMATS) as MediaFormat[]) {
+        object = await bucket.bucket.get(originalKey(fallback, format));
+        if (object) break;
+      }
     }
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        level: "error",
+        msg: "media_read_failed",
+        key,
+        reason: error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
+        requestId,
+      }),
+    );
+    return refuse("storage_unavailable", 503, requestId);
   }
   if (!object) return errorResponse("not_found", "Not found", 404, requestId);
 
