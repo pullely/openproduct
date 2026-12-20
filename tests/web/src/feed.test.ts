@@ -47,7 +47,8 @@ describe("`/` is the feed, and `/products` lists the products (openproduct-redes
     // holds what the feed itself must do.
     expect(page).toContain('<FeedView page={page} directory={directory?.projects ?? null} returnTo="/" />');
     expect(page).toContain("fetchFeedPage()");
-    expect(page).toContain('title: "Feed · openproduct"');
+    // SEO pass (2026-12-20): the front page's title says what the site is.
+    expect(page).toContain('title: "openproduct — a directory of products built in public"');
     expect(page).not.toContain("ProductsView");
     expect(page).not.toMatch(/FEED_PAGE_HEADING|Open builds ·/);
     expect(page).not.toContain("fetchFeed(");

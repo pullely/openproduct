@@ -27,7 +27,7 @@ import {
   shortVersion,
 } from "@openproduct/contracts";
 
-import { fetchSweepHealth } from "../../public-api";
+import { fetchSweepHealth, publicApexOrigin } from "../../public-api";
 import { PAGE_NARROW, PAGE_TITLE, PANEL } from "../../ui/design";
 import { AppLink } from "../../ui/link";
 import { absoluteOf, agoOf } from "../../ui/time";
@@ -84,6 +84,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "What runs automatically",
+  ...(publicApexOrigin() ? { alternates: { canonical: `${publicApexOrigin()}/docs/checks` } } : {}),
   description:
     "The checks that run on openproduct without a person, what each may do, what none of them can do, and the false-positive rate we measured.",
 };

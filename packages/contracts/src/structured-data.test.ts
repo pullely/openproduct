@@ -12,9 +12,13 @@ import { describe, expect, it } from "vitest";
 import {
   FORBIDDEN_JSONLD_FIELDS,
   NO_RATING_NOTE,
+  SITE_SAME_AS,
+  blogPostingJsonLd,
   breadcrumbJsonLd,
   collectionPageJsonLd,
   listingJsonLd,
+  profilePageJsonLd,
+  siteJsonLd,
 } from "./structured-data.js";
 import type { PublicProfile } from "./index.js";
 import { authoredMedia } from "./media.js";
@@ -397,5 +401,69 @@ describe("the logo is the listing's image (openproduct-studio OSD3)", () => {
 
   it("emits no image without an absolute media origin", () => {
     expect(listingJsonLd(profile({ media: [logo] }), APEX)).not.toHaveProperty("image");
+  });
+});
+
+describe("the site, a person and a guide (SEO pass, 2026-12-20)", () => {
+  const person = {
+    handle: "ada",
+    displayName: "Ada Iyer",
+    bio: "Builds small tools.",
+    githubUrl: "https://github.com/ada",
+    siteUrl: "http://ada.example.com",
+  };
+  const post = {
+    path: "/blog/how-to-find-contributors",
+    title: "How to find contributors",
+    description: "A guide.",
+    datePublished: "2026-12-20",
+    dateModified: "2026-12-20",
+    keywords: ["contributors", "open source"],
+    wordCount: 1200,
+  };
+
+  it("emits nothing without a canonical origin", () => {
+    expect(siteJsonLd(null)).toBeNull();
+    expect(profilePageJsonLd(person, null)).toBeNull();
+    expect(blogPostingJsonLd(post, null)).toBeNull();
+  });
+
+  it("describes the organisation and the website, with the one real search address", () => {
+    const doc = siteJsonLd(APEX)!;
+    const graph = doc["@graph"] as Record<string, unknown>[];
+    expect(graph.map((node) => node["@type"])).toEqual(["Organization", "WebSite"]);
+    expect(graph[0]!.url).toBe(`${APEX}/`);
+    expect(graph[0]!.sameAs).toEqual([...SITE_SAME_AS]);
+    const action = graph[1]!.potentialAction as { target: { urlTemplate: string } };
+    expect(action.target.urlTemplate).toBe(`${APEX}/search?q={search_term_string}`);
+    expect(graph[1]!.publisher).toEqual({ "@id": `${APEX}/#organization` });
+  });
+
+  it("names a person in their own words, and keeps only https links", () => {
+    const doc = profilePageJsonLd(person, APEX)!;
+    expect(doc["@type"]).toBe("ProfilePage");
+    const entity = doc.mainEntity as Record<string, unknown>;
+    expect(entity.name).toBe("Ada Iyer");
+    expect(entity.alternateName).toBe("@ada");
+    expect(entity.url).toBe(`${APEX}/@ada`);
+    expect(entity.sameAs).toEqual(["https://github.com/ada"]);
+    const bare = profilePageJsonLd({ ...person, displayName: " ", bio: null, githubUrl: null, siteUrl: null }, APEX)!;
+    const bareEntity = bare.mainEntity as Record<string, unknown>;
+    expect(bareEntity.name).toBe("ada");
+    expect(bareEntity).not.toHaveProperty("description");
+    expect(bareEntity).not.toHaveProperty("sameAs");
+  });
+
+  it("credits a guide to the site, not to an invented person", () => {
+    const doc = blogPostingJsonLd(post, APEX)!;
+    expect(doc["@type"]).toBe("BlogPosting");
+    expect(doc.url).toBe(`${APEX}/blog/how-to-find-contributors`);
+    expect((doc.author as Record<string, unknown>)["@type"]).toBe("Organization");
+    expect(doc.keywords).toBe("contributors, open source");
+  });
+
+  it("carries no forbidden field in any of the three", () => {
+    const serialised = JSON.stringify([siteJsonLd(APEX), profilePageJsonLd(person, APEX), blogPostingJsonLd(post, APEX)]);
+    expect(FORBIDDEN_JSONLD_FIELDS.filter((field) => serialised.includes(field))).toEqual([]);
   });
 });

@@ -16,6 +16,7 @@ import {
   weekWindow,
 } from "@openproduct/contracts";
 
+import { ARTICLES, articlePath } from "../blog/articles";
 import { PRODUCT_ORDER_SEGMENTS, productViews, productsPath } from "../feed/products";
 import { fetchFeedPage } from "../posts/posts-api";
 import { SEAT_STAGE_FILTERS, seatsPath } from "../help-wanted/seats";
@@ -149,6 +150,10 @@ export async function GET(request: Request): Promise<Response> {
     { path: "digest", lastmod: null },
     { path: "people", lastmod: null },
     { path: "transparency", lastmod: null },
+    // The blog (SEO pass, 2026-12-20): the index, and every guide from the
+    // one list the pages render, each with the day it last changed.
+    { path: "blog", lastmod: null },
+    ...ARTICLES.map((article) => ({ path: articlePath(article.slug).slice(1), lastmod: article.updated })),
     { path: "submit", lastmod: null },
     // TP0 — the topic index, and every topic a live listing has chosen. This
     // is a FINITE, enumerable set (the CT1 vocabulary, filtered to values in

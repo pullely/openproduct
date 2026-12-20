@@ -41,6 +41,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Collections",
+  ...(publicApexOrigin() ? { alternates: { canonical: `${publicApexOrigin()}/collections` } } : {}),
   description: COLLECTIONS_MEANING,
   // QE1 — the index's own card.
   ...listOpenGraph(publicApexOrigin(), "collections"),

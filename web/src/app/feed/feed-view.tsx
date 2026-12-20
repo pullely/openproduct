@@ -12,7 +12,7 @@ import {
   FEED_EMPTY_LINKS,
   FEED_EMPTY_TITLE,
   FEED_FOCUS_CSS,
-  FEED_TITLE,
+  HOME_HEADING,
   feedPosts,
   openSeatsLine,
 } from "./feed-copy";
@@ -75,7 +75,7 @@ export function FeedView({
 
       <section aria-labelledby="feed-title" className="flex min-w-0 flex-col gap-3.5 max-sm:gap-3" data-feed>
         <h1 id="feed-title" className="sr-only">
-          {FEED_TITLE}
+          {HOME_HEADING}
         </h1>
         {posts.length > 0 ? (
           <FeedPosts held={posts.map((post) => post.id)} next={page.next} returnTo={returnTo}>

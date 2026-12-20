@@ -31,6 +31,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Digest",
+  ...(publicApexOrigin() ? { alternates: { canonical: `${publicApexOrigin()}/digest` } } : {}),
   description: FEED_DESCRIPTION,
   // QE1 — the archive's own card.
   ...listOpenGraph(publicApexOrigin(), "digest"),

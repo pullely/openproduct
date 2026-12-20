@@ -1,4 +1,7 @@
+import { siteJsonLd } from "@openproduct/contracts";
+
 import { publicApexOrigin } from "./public-api";
+import { JsonLd } from "./ui/json-ld";
 import { SITE_CARD_ALT, cardMeta } from "./ui/og";
 import type { Metadata, Viewport } from "next";
 import "../styles/globals.css";
@@ -111,7 +114,16 @@ const ACCENT = (ACCENTS as readonly string[]).includes(RAW_ACCENT ?? "")
  */
 const SITE_CARD = cardMeta(publicApexOrigin(), "/og/site", SITE_CARD_ALT);
 
+/**
+ * THE BASE A RELATIVE ADDRESS IN METADATA RESOLVES AGAINST. Two docs pages
+ * declare a relative `alternates.canonical`, and without a base Next resolves
+ * it against its own fallback host rather than the public apex. Set only where
+ * the deployment knows its public address, like every absolute URL here.
+ */
+const APEX = publicApexOrigin();
+
 export const metadata: Metadata = {
+  ...(APEX ? { metadataBase: new URL(APEX) } : {}),
   title: {
     default: "openproduct",
     template: "%s · openproduct",
@@ -165,6 +177,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <script dangerouslySetInnerHTML={{ __html: SESSION_BOOT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        {/* The site-wide record: the organisation and the website, with the
+            site's one search address. The same bytes for every visitor (I6),
+            and nothing at all on a deployment with no public address. */}
+        <JsonLd data={siteJsonLd(APEX)} />
         {/* LC1 — FEED AUTODISCOVERY, as markup rather than as metadata.
             Next merges `alternates` by REPLACEMENT: any page setting its own
             `alternates: { canonical }` — which every public page here does —

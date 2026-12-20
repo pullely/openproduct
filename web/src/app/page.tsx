@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { FEED_FAILED_LINE } from "./feed/feed-copy";
+import { FEED_FAILED_LINE, HOME_DESCRIPTION } from "./feed/feed-copy";
 import { FeedView } from "./feed/feed-view";
 import { fetchFeedPage } from "./posts/posts-api";
 import { fetchDirectoryPage, publicApexOrigin } from "./public-api";
@@ -52,12 +52,16 @@ export const metadata: Metadata = {
   // which would be the same trap one level down for whoever edits this next —
   // a plain string that already reads correctly is what the template would
   // have produced, and `title-brand.test.ts` asserts exactly one brand in it.
-  title: "Feed · openproduct",
-  description: "What products built in the open have shipped, released and started: every post from a public repo and a public workspace.",
+  //
+  // SAY WHAT THE SITE IS (SEO pass, 2026-12-20). `Feed · openproduct` named
+  // the page's layout, not the site, and the front page is where a search
+  // result introduces it. Kept under 60 characters so a result shows it whole.
+  title: "openproduct — a directory of products built in public",
+  description: HOME_DESCRIPTION,
   ...(publicApexOrigin() ? { alternates: { canonical: `${publicApexOrigin()}/` } } : {}),
   openGraph: {
-    title: "openproduct — products built in the open",
-    description: "What products built in the open have shipped, released and started: every post from a public repo and a public workspace.",
+    title: "openproduct — a directory of products built in public",
+    description: HOME_DESCRIPTION,
     type: "website",
     ...(SITE_CARD ? { images: SITE_CARD.images } : {}),
   },
