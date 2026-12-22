@@ -414,7 +414,7 @@ export function DashedAdd({
       prefetch="auto"
       href={href}
       {...(inplace ? { "data-inplace": inplace } : {})}
-      className={`tap flex w-full items-center gap-2.5 px-3.5 py-3 text-left text-[15px] text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground ${INSET} ${className}`}
+      className={`tap flex w-full items-center gap-2.5 px-3.5 py-3 text-left text-[14px] text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground ${INSET} ${className}`}
     >
       <Glyph d={GLYPH_PLUS} />
       {children}

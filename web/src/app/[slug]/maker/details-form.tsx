@@ -220,7 +220,7 @@ export function DetailsForm({
         <button
           type="button"
           onClick={() => setEditing(slug, false)}
-          className={`inline-flex h-[40px] cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-[18px] text-[15px] font-semibold text-muted-foreground hover:text-foreground max-sm:h-[44px] max-sm:bg-foreground/[0.06] max-sm:text-foreground ${FOCUS}`}
+          className={`inline-flex h-[40px] cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-[18px] text-[14px] font-semibold text-muted-foreground hover:text-foreground max-sm:h-[44px] max-sm:bg-foreground/[0.06] max-sm:text-foreground ${FOCUS}`}
         >
           Cancel
         </button>

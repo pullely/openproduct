@@ -101,7 +101,7 @@ export function AsksManager({ slug }: { slug: string }) {
   return (
     <section data-asks-manager aria-labelledby="studio-asks-heading" className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="studio-asks-heading" className="m-0 text-[15px] font-semibold text-foreground">
+        <h3 id="studio-asks-heading" className="m-0 text-[14px] font-semibold text-foreground">
           Open · {open.length}
         </h3>
         {writes ? (
@@ -140,7 +140,7 @@ export function AsksManager({ slug }: { slug: string }) {
             <li key={ask.id} data-studio-ask={ask.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] bg-well p-3">
               <AskDisc ask={ask} />
               <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
-                <span className="truncate text-[15px] font-semibold text-foreground">{ask.title}</span>
+                <span className="truncate text-[14px] font-semibold text-foreground">{ask.title}</span>
                 <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted-foreground">
                   <TagChip tag={ask.tag} />
                   <span>{ask.audience === "one" ? ASK_AUDIENCE_LABELS.one : `Up to ${ask.slots}`}</span>

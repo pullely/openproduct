@@ -16,7 +16,7 @@ export function MeUnavailable() {
   return (
     <main className={ACTIVITY_MAIN}>
       <h1 className={PAGE_TITLE}>Temporarily unavailable</h1>
-      <p className="m-0 max-w-[65ch] text-[15px] leading-[1.6] text-muted-foreground">
+      <p className="m-0 max-w-[65ch] text-[14px] leading-[1.6] text-muted-foreground">
         This page could not be loaded right now. Reload in a moment.
       </p>
     </main>

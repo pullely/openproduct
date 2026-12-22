@@ -101,11 +101,11 @@ export const DOC_ARTICLE_BODY = "m-0 mt-2 max-w-[68ch] text-[15.5px] leading-[1.
 
 /** A labelled line inside an article: the label in the mono eyebrow, the value under it. */
 export const DOC_FIELD_LABEL = `mt-3 ${EYEBROW}`;
-export const DOC_FIELD_BODY = "m-0 mt-1 max-w-[70ch] text-[14.5px] leading-[1.6] text-foreground";
+export const DOC_FIELD_BODY = "m-0 mt-1 max-w-[70ch] text-[14px] leading-[1.6] text-foreground";
 
 /** The links under a section: 8px apart, 15px in `--copy`, underlined 4px off. */
 export const DOC_LINKS = "mt-4 grid gap-2";
-export const DOC_LINK_P = "m-0 text-[15px] text-copy";
+export const DOC_LINK_P = "m-0 text-[14px] text-copy";
 
 /**
  * The contents rail (openproduct-calm-pages CP4): a long docs page's sections

@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 
+import { MARK_SHAPES } from "../shell/logomark";
 import {
   OG_CACHE_CONTROL,
   OG_HEIGHT,
@@ -206,7 +207,14 @@ export function ogResponse(copy: OgCopy): ImageResponse {
             color: c.faint,
           }}
         >
-          <div style={{ display: "flex", color: c.foreground }}>openproduct</div>
+          <div style={{ display: "flex", alignItems: "center", color: c.foreground }}>
+            <svg width={34} height={34} viewBox="0 0 24 24" fill="none" style={{ marginRight: 14 }}>
+              <rect width="24" height="24" rx="6" fill={MARK_SHAPES.tile} />
+              <path d={MARK_SHAPES.brackets} stroke={MARK_SHAPES.bracket} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="12" cy="12" r="2.6" stroke={MARK_SHAPES.ring} strokeWidth="2.2" />
+            </svg>
+            openproduct
+          </div>
           {/* The site's own claim, and the only sentence on the card that is
               an argument rather than a label. It is durable: it is true of
               every listing on every day, which is exactly the bar a card

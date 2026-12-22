@@ -98,7 +98,7 @@ const WEEK_PAGE =
 const ROW_LINK = `${ROW} no-underline`;
 
 /** The sentence a section renders instead of an empty list. */
-const EMPTY = "m-0 px-5 pb-4 text-[15px] leading-[1.55] text-muted-foreground";
+const EMPTY = "m-0 px-5 pb-4 text-[14px] leading-[1.55] text-muted-foreground";
 
 export default async function DigestPage({ params }: PageProps) {
   const { week } = await params;
@@ -158,7 +158,7 @@ export default async function DigestPage({ params }: PageProps) {
                       </span>
                     </span>
                     {launch.tagline ? (
-                      <span className="mt-[2px] block truncate text-[15px] leading-[1.5] text-copy">
+                      <span className="mt-[2px] block truncate text-[14px] leading-[1.5] text-copy">
                         {launch.tagline}
                       </span>
                     ) : null}
@@ -199,7 +199,7 @@ export default async function DigestPage({ params }: PageProps) {
               <li key={`${change.slug}-${change.field}`}>
                 <AppLink href={`/${change.slug}/about#changed`} className={`${ROW_LINK} flex-wrap items-baseline gap-x-3 gap-y-1`}>
                   <span className="text-[16px] font-semibold text-foreground">{change.slug}</span>
-                  <span className="text-[15px] text-muted-foreground">{change.label}</span>
+                  <span className="text-[14px] text-muted-foreground">{change.label}</span>
                   <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-muted-foreground">
                     {change.from} → {change.to}
                   </span>
@@ -242,7 +242,7 @@ export default async function DigestPage({ params }: PageProps) {
                 <AppLink href={`/${entry.slug}`} className={`${ROW_LINK} items-baseline`}>
                   <span className="text-[16px] font-semibold text-foreground">{entry.slug}</span>
                   {entry.tagline ? (
-                    <span className="min-w-0 flex-1 truncate text-[15px] text-muted-foreground">
+                    <span className="min-w-0 flex-1 truncate text-[14px] text-muted-foreground">
                       {entry.tagline}
                     </span>
                   ) : (

@@ -52,7 +52,7 @@ export const metadata: Metadata = {
 
 /** A numbered list of steps: 14.5px/1.6, 4px apart. */
 const STEPS = "m-0 mt-3 list-decimal pl-5";
-const STEP = "max-w-[70ch] py-1 text-[14.5px] leading-[1.6] text-foreground";
+const STEP = "max-w-[70ch] py-1 text-[14px] leading-[1.6] text-foreground";
 
 function Route({ path }: { path: string | null }) {
   return path ? (

@@ -17,10 +17,10 @@ export const PAGE_NARROW =
   "mx-auto box-border w-full max-w-[900px] px-8 pb-[80px] pt-7 max-sm:px-4 max-sm:pb-[72px] max-sm:pt-5";
 
 /** The page title (LR1, openproduct-left-rail design §2 rule 3): the UI face
- *  at 26px/600, line-height 1.25; 22px on a phone. One size on every page, so a page announces
+ *  at 32px/600, line-height 1.1; 27px on a phone (RD-1). One size on every page, so a page announces
  *  itself the same way wherever a reader lands. */
 export const PAGE_TITLE =
-  "m-0 text-[26px] font-semibold leading-[1.25] text-foreground max-sm:text-[22px]";
+  "m-0 text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground max-sm:text-[27px]";
 
 /** The act (CP-R1): the one thing a page asks for — offer, post, publish,
  *  sign in, start a thread: a 40px pill in `--primary`, which is ink
@@ -39,7 +39,14 @@ export const BTN_OUTLINE =
 export const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** The soft button: a 40px pill on 6% of ink, 15px/600 — "Take a seat",
+/** The soft button: a 40px pill on `--secondary`, 15px/600 — "Take a seat",
  *  "Edit details". 44px on a phone. */
 export const BTN_SOFT =
-  "inline-flex h-[40px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-foreground/[0.06] px-[18px] text-[15px] font-semibold text-foreground no-underline transition-colors hover:bg-foreground/[0.1] max-sm:h-[44px]";
+  "inline-flex h-[40px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-secondary px-[17px] text-[14px] font-semibold text-foreground no-underline transition-opacity hover:opacity-90 max-sm:h-[44px]";
+
+/** The three section pages' shell (UF1, design §1 rule 5): Feed, Products and
+ *  Help wanted share one layout, with no visible title row, their columns 8px
+ *  under the bar and 16px between, so moving between them swaps only the
+ *  content. The phone keeps the board shell's own spacing. */
+export const SECTION_PAGE =
+  "mx-auto box-border flex w-full max-w-[1190px] flex-col gap-5 px-8 pb-16 pt-7 max-sm:gap-2.5 max-sm:px-3 max-sm:pb-6 max-sm:pt-2.5";

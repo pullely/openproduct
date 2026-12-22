@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import type { MyAskReply, OverlayCrew, ProductPostReaction } from "@openproduct/contracts";
+import type { MyAskReply, OverlayCrew, PollStanding, ProductPostReaction } from "@openproduct/contracts";
 
 import {
   OVERLAY_PENDING,
@@ -203,4 +203,11 @@ export function useMyAskReply(askId: string): MyAskReply | null {
 export function useSignedIn(): boolean | null {
   const state = useOverlay();
   return state.status === "pending" ? null : state.status === "ready";
+}
+
+/** RD-1 — how a poll stands, for a visitor who has voted in it (or its crew).
+ *  Null for everybody else, who sees only how many have voted. */
+export function pollStanding(state: OverlayState, askId: string): PollStanding | null {
+  if (state.status !== "ready") return null;
+  return state.overlay.polls.find((entry) => entry.askId === askId) ?? null;
 }

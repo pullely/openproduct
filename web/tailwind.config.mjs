@@ -53,6 +53,9 @@ export default {
     // one fails to resolve instead of quietly introducing an eighth size.
     // Arbitrary values (`text-[19px]`) still bypass this by design, and leave
     // page by page as each is rebuilt.
+    //
+    // RD-1 (2026-12-22): body is 14px on 20px and a card's title is 16px, the
+    // approved preview's sizes. The names above still resolve.
     fontSize: {
       "mono-label": ["10.5px", { lineHeight: "1.3", letterSpacing: "0.12em" }],
       label: ["11px", { lineHeight: "1.35" }],
@@ -60,15 +63,15 @@ export default {
       dense: ["13px", { lineHeight: "1.45" }],
       sm: ["13px", { lineHeight: "1.45" }],
       mid: ["13px", { lineHeight: "1.45" }],
-      base: ["15px", { lineHeight: "1.5" }],
-      lg: ["15px", { lineHeight: "1.5" }],
+      base: ["14px", { lineHeight: "1.42857" }],
+      lg: ["14px", { lineHeight: "1.42857" }],
       xl: ["16px", { lineHeight: "1.4" }],
       // MX2 — a mobile browser zooms the page whenever it focuses an input
       // under 16px. `text-nozoom` is the fix, and it is named for what it
       // prevents so it survives a search-and-replace. The redesign's input
       // size is the same 16px.
       nozoom: ["16px", { lineHeight: "1.4" }],
-      "card-title": ["18px", { lineHeight: "1.3" }],
+      "card-title": ["16px", { lineHeight: "1.4" }],
       title: ["28px", { lineHeight: "1.15" }],
       "2xl": ["28px", { lineHeight: "1.15" }],
       numeral: ["28px", { lineHeight: "1" }],
@@ -211,6 +214,10 @@ export default {
           on: "oklch(var(--tag-on) / <alpha-value>)",
         },
                 sunken: "oklch(var(--sunken) / <alpha-value>)",
+        // RD-1 — the selected and the hovered fill of a control that sits on
+        // the page itself (the rail, a page's filters) rather than on a card.
+        "page-fill": "oklch(var(--page-fill) / <alpha-value>)",
+        "page-hover": "oklch(var(--page-hover) / <alpha-value>)",
         well: "oklch(var(--well) / <alpha-value>)",
         // FR0 — the ink behind a modal, as a token rather than an inline
         // `oklch(0.2 0.01 80 / 0.45)`. A scrim tuned for a near-white page is

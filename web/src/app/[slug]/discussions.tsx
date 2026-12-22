@@ -60,7 +60,7 @@ function ThreadCard({ thread }: { thread: PublicThread }) {
         </span>
         <Link
           href={`/threads/${thread.id}`}
-          className="tap-h text-[15px] font-semibold text-foreground no-underline hover:underline hover:underline-offset-[3px]"
+          className="tap-h text-[14px] font-semibold text-foreground no-underline hover:underline hover:underline-offset-[3px]"
         >
           {thread.title}
         </Link>

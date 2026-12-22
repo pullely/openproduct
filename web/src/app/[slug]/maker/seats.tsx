@@ -2,13 +2,9 @@
 
 import * as React from "react";
 
-import { consoleOrigin } from "@/lib/platform";
-
-import { useOpeningRequested } from "../../ui/use-overlay";
-import { BTN_SEAT, FOCUS } from "../../ui/design";
+import { FOCUS } from "../../ui/design";
 import { AppLink } from "../../ui/link";
 
-import { seatFormPath } from "./gate";
 import { NEW_SEAT, setSeatForm, useMaker } from "./use-maker";
 
 /** A seat as the cached page holds it: the words its form starts with. */
@@ -48,86 +44,17 @@ export function AddSeatLink({ slug, href }: { slug: string; href?: string }) {
 }
 
 /**
- * A seat's one control.
- *
- *   a visitor          "Take the seat": the join door on the Orunbase console
- *                      (the existing flow; applying needs sign-in, and that
- *                      page handles it). No door, no button.
- *   who already asked  "Requested", from the overlay (`useOpeningRequested`),
- *                      after load — the cached page says "Take the seat" to
- *                      everybody.
- *   the crew, Manage   "Edit seat": opens the seat's form in place.
- *
- * `quiet` is the side card's text link ("Take it" / "Edit"); it is on a page
- * that does not hold the form, so it goes to where the form is (`idea` says
- * which page that is) and opens it on the way.
+ * "Edit seat", under the seat's own card on the Crew tab, for the crew. The
+ * card itself is the visitor's: it opens the same pop-up for everybody.
  */
-export function SeatAction({
-  slug,
-  openingId,
-  title,
-  joinLinkRef,
-  quiet = false,
-  idea = false,
-}: {
-  slug: string;
-  openingId: string;
-  title: string;
-  joinLinkRef: string | null;
-  quiet?: boolean;
-  idea?: boolean;
-}) {
+export function EditSeat({ slug, openingId, title }: { slug: string; openingId: string; title: string }) {
   const { managing } = useMaker(slug);
-  const requested = useOpeningRequested(openingId);
-  const quietClass =
-    "tap shrink-0 justify-end text-[13px] font-semibold text-seat-ink no-underline hover:underline hover:underline-offset-[3px]";
-
-  if (managing) {
-    return quiet ? (
-      <AppLink
-        href={seatFormPath(slug, idea)}
-        data-edit-seat
-        onClick={() => setSeatForm(slug, openingId)}
-        className={quietClass}
-      >
-        Edit
-        <span className="sr-only">: {title}</span>
-      </AppLink>
-    ) : (
-      <button
-        type="button"
-        data-edit-seat
-        onClick={() => setSeatForm(slug, openingId)}
-        className={`${BTN_SEAT} cursor-pointer border-0 max-sm:w-full ${FOCUS}`}
-      >
-        Edit seat
-        <span className="sr-only">: {title}</span>
-      </button>
-    );
-  }
-  if (requested) {
-    return (
-      <span
-        data-seat-requested
-        className={
-          quiet
-            ? "shrink-0 text-[13px] font-semibold text-seat-ink"
-            : "inline-flex h-[40px] shrink-0 items-center justify-center rounded-full bg-seat-soft px-[18px] text-[15px] font-semibold text-seat-ink max-sm:h-[44px] max-sm:w-full"
-        }
-      >
-        Requested
-      </span>
-    );
-  }
-  if (!joinLinkRef) return null;
+  if (!managing) return null;
   return (
-    <a
-      href={`${consoleOrigin()}/join/${joinLinkRef}?from=openproduct`}
-      className={quiet ? quietClass : `${BTN_SEAT} max-sm:w-full ${FOCUS}`}
-    >
-      {quiet ? "Take it" : "Take the seat"}
+    <button type="button" data-edit-seat onClick={() => setSeatForm(slug, openingId)} className={`${LINK} justify-self-end px-2`}>
+      Edit seat
       <span className="sr-only">: {title}</span>
-    </a>
+    </button>
   );
 }
 

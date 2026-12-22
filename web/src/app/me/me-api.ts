@@ -12,7 +12,9 @@
 // Every read is `no-store`: this is a per-person surface.
 import {
   ASK_API,
+  HELP_API,
   type MyAskReply,
+  type PollStanding,
 } from "@openproduct/contracts";
 import type {
   DigestSubscription,
@@ -509,10 +511,22 @@ export function maintainThread(
 export function replyToAsk(
   token: string,
   askId: string,
-  body: { answer1: string; answer2?: string; rating?: string },
+  body: { answer1?: string; answer2?: string; rating?: string; choice?: number },
   fetchImpl?: MeFetch,
-): Promise<MeWriteResult<{ reply: MyAskReply; slug: string }>> {
+): Promise<MeWriteResult<{ reply: MyAskReply; slug: string; poll?: PollStanding }>> {
   return meWrite(token, ASK_API.reply(askId), { method: "POST", body }, fetchImpl);
+}
+
+/** RD-3 — comment on an ask, a poll or an open seat. Its conversation starts
+ *  with the first comment. */
+export function commentOnHelp(
+  token: string,
+  helpId: string,
+  body: string,
+  parentPostId: string | null = null,
+  fetchImpl?: MeFetch,
+): Promise<MeWriteResult<{ postId: string; threadId: string }>> {
+  return meWrite(token, HELP_API.comment(helpId), { method: "POST", body: parentPostId === null ? { body } : { body, parentPostId } }, fetchImpl);
 }
 
 /** Whether my accepted reply names me under Helped. Mine alone to say. */

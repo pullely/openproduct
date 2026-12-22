@@ -65,12 +65,12 @@ export function ThreadRow({
           {thread.authorHandle && !thread.mine ? (
             <AppLink
               href={`/@${thread.authorHandle}`}
-              className={`self-start truncate text-[15px] font-semibold text-foreground no-underline hover:underline ${FOCUS}`}
+              className={`self-start truncate text-[14px] font-semibold text-foreground no-underline hover:underline ${FOCUS}`}
             >
               {author}
             </AppLink>
           ) : (
-            <span className="truncate text-[15px] font-semibold text-foreground">{author}</span>
+            <span className="truncate text-[14px] font-semibold text-foreground">{author}</span>
           )}
           <span className="text-[13px] text-muted-foreground">
             {threadKindLabel(thread)} · {agoOf(thread.createdAt, now)}

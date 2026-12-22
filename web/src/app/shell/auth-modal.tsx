@@ -137,16 +137,16 @@ const CARD =
 /** The platform's door, and the card's first act: the ink pill, 40px (48px
  *  on a phone), full width. */
 const PLATFORM =
-  "flex min-h-[40px] w-full items-center justify-center gap-[10px] rounded-full bg-primary text-[15px] font-semibold text-primary-foreground no-underline transition-opacity hover:opacity-90 max-sm:min-h-[48px]";
+  "flex min-h-[40px] w-full items-center justify-center gap-[10px] rounded-full bg-primary text-[14px] font-semibold text-primary-foreground no-underline transition-opacity hover:opacity-90 max-sm:min-h-[48px]";
 
 /** The email door's act: the amber tint under its ink once it can be
  *  pressed, the 5% ink wash while it cannot (the board's two states). */
 const SUBMIT =
-  "flex min-h-[40px] w-full items-center justify-center rounded-full border-0 bg-amber-soft px-5 text-[15px] font-semibold text-endorse-ink ring-1 ring-inset ring-amber/[0.35] transition-colors disabled:bg-foreground/[0.05] disabled:text-muted-foreground disabled:ring-0 max-sm:min-h-[48px]";
+  "flex min-h-[40px] w-full items-center justify-center rounded-full border-0 bg-amber-soft px-5 text-[14px] font-semibold text-endorse-ink ring-1 ring-inset ring-amber/[0.35] transition-colors disabled:bg-foreground/[0.05] disabled:text-muted-foreground disabled:ring-0 max-sm:min-h-[48px]";
 
 /** The one act of the inbox screen: confirm the code. Ink, like every act. */
 const CONFIRM =
-  "flex min-h-[40px] w-full items-center justify-center rounded-full border-0 bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60 max-sm:min-h-[48px]";
+  "flex min-h-[40px] w-full items-center justify-center rounded-full border-0 bg-primary px-5 text-[14px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60 max-sm:min-h-[48px]";
 
 /** A text control inside the card: amber ink, 40px (44px on a phone). */
 const TEXT_ACT =
@@ -334,7 +334,7 @@ export function AuthPanel({
           <Title className={PAGE_TITLE}>{title}</Title>
           {/* The address the code went to, so a typo is caught here and not
               after ten minutes of waiting for mail. */}
-          <p className="m-0 break-all text-[15px] font-semibold text-foreground">{email}</p>
+          <p className="m-0 break-all text-[14px] font-semibold text-foreground">{email}</p>
           <form onSubmit={submit} className="grid gap-[10px]">
             <label className="block">
               <span className={LABEL}>Six-digit code</span>
@@ -353,7 +353,7 @@ export function AuthPanel({
               Confirm
             </button>
           </form>
-          <button type="button" onClick={startOver} className={`self-start text-[15px] ${TEXT_ACT} ${FOCUS}`}>
+          <button type="button" onClick={startOver} className={`self-start text-[14px] ${TEXT_ACT} ${FOCUS}`}>
             <BackIcon className="h-[14px] w-[14px]" />
             Use a different email
           </button>

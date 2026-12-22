@@ -42,7 +42,7 @@ export function ProductMark({ slug, size = 40 }: { slug: string; size?: number }
  *  maintainers list, 40 in a directory row, 72 on the page. */
 export function PersonMark({ name, size = 30 }: { name: string; size?: number }) {
   const text =
-    size >= 72 ? "text-[15px]" : size >= 40 ? "text-[12.5px] font-medium" : "text-[11.5px]";
+    size >= 72 ? "text-[14px]" : size >= 40 ? "text-[12.5px] font-medium" : "text-[11.5px]";
   return (
     <span
       aria-hidden="true"
@@ -268,7 +268,7 @@ export function NotYet({ what, pending: p }: { what: string; pending: Pending })
       className="rounded-[12px] border border-dashed border-border-strong bg-muted px-4 py-5"
       data-pending={p.cluster}
     >
-      <p className="m-0 max-w-[70ch] text-[14.5px] leading-relaxed text-muted-foreground">
+      <p className="m-0 max-w-[70ch] text-[14px] leading-relaxed text-muted-foreground">
         <span className="font-medium text-foreground">{what}</span> — {p.then}.
       </p>
     </div>

@@ -29,4 +29,4 @@ export function consoleWorkspaceViewUrl(consoleOrigin: string, workspaceRef: str
 }
 
 /** The anchor's label on the listing. */
-export const WORKSPACE_VIEW_LABEL = "Open on Orunbase";
+export const WORKSPACE_VIEW_LABEL = "Workspace on Orunbase";

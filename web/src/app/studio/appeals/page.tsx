@@ -132,7 +132,7 @@ function ActRow({ act, action }: { act: AppealableAct; action: string }) {
   return (
     <div className={STUDIO_RECORD}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-[15px] font-semibold text-foreground">
+        <span className="text-[14px] font-semibold text-foreground">
           {ACT_LABELS[act.act] ?? act.act}
         </span>
         <span className="font-mono text-[13px] text-muted-foreground">{act.subjectRef}</span>
@@ -203,7 +203,7 @@ function QueueRow({ appeal, action }: { appeal: QueuedAppealView; action: string
   return (
     <div className={STUDIO_RECORD}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-[15px] font-semibold text-foreground">
+        <span className="text-[14px] font-semibold text-foreground">
           {ACT_LABELS[appeal.act] ?? appeal.act}
         </span>
         <span className="font-mono text-[13px] text-muted-foreground">

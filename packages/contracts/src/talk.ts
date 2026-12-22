@@ -68,11 +68,11 @@ export const THREAD_KIND_TAG = {
 // Copy (boards `Product` Talk tab, `ProductIdea`, and their phone boards)
 // ---------------------------------------------------------------------------
 
-export const TALK_COMPOSER_LABEL = "Start a thread";
+export const TALK_COMPOSER_LABEL = "Start a conversation";
 export const TALK_KIND_GROUP_LABEL = "Kind of thread";
 export const TALK_VISIBILITY_GROUP_LABEL = "Who can see it";
 export const TALK_FILTER_GROUP_LABEL = "Show threads";
-export const TALK_POST_PUBLIC = "Post publicly";
+export const TALK_POST_PUBLIC = "Post";
 export const TALK_POST_PRIVATE = "Send to the crew";
 export const TALK_EMPTY = "No threads";
 export const TALK_BADGE_PUBLIC = "Public";

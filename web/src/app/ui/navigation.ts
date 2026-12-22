@@ -95,10 +95,12 @@ export function navigationStarted(href: string, current: string): void {
  * section's underline glides to the new one (globals.css names the parts).
  * The transition's update is the navigation itself, so it waits for the new
  * route to settle — or for a short timeout, so a slow route never freezes a
- * frame on screen. Where the browser has no view transitions, or the visitor
+ * frame on screen. The timeout is just past the moment the new page's grey
+ * shape is drawn (`shell/pending-shape.ts`, 100 ms), so a slow switch fades
+ * to that shape instead of holding the old page still. Where the browser has no view transitions, or the visitor
  * asked for reduced motion, the navigation simply happens.
  */
-const SWITCH_TIMEOUT_MS = 700;
+const SWITCH_TIMEOUT_MS = 180;
 let switchSettles: (() => void) | null = null;
 
 export function switchSection(go: () => void): boolean {

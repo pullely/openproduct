@@ -16,7 +16,10 @@ import {
   ASK_SLOTS_DEFAULT,
   ASK_SLOTS_MAX,
   ASK_TITLE_MAX,
+  POLL_CHOICES_MAX,
+  POLL_CHOICES_MIN,
   isAskTag,
+  readPollChoices,
   type AskAudience,
   type AskTag,
   type AskTemplate,
@@ -40,6 +43,8 @@ export interface AskValues {
   prompt1: string;
   prompt2: string;
   asksRating: boolean;
+  /** RD-1 — the choices, one to a line; null is an ask that is not a poll. */
+  pollChoices: string | null;
 }
 
 export const EMPTY_ASK: AskValues = {
@@ -55,6 +60,7 @@ export const EMPTY_ASK: AskValues = {
   prompt1: "",
   prompt2: "",
   asksRating: false,
+  pollChoices: null,
 };
 
 /** An ask's words as its form starts with them. */
@@ -73,6 +79,7 @@ export function askValuesOf(ask: CrewAsk | null): AskValues {
     prompt1: ask.prompt1,
     prompt2: ask.prompt2 ?? "",
     asksRating: ask.asksRating,
+    pollChoices: ask.poll ? ask.poll.choices.join("\n") : null,
   };
 }
 
@@ -94,6 +101,7 @@ export function applyAskTemplate(values: AskValues, template: AskTemplate): AskV
     prompt1: template.prompt1,
     prompt2: template.prompt2,
     asksRating: template.asksRating,
+    pollChoices: null,
   };
 }
 
@@ -121,7 +129,15 @@ export function canSaveAsk(values: AskValues): boolean {
   for (const [name, max] of Object.entries(ASK_FIELD_MAX)) {
     if (values[name as keyof typeof ASK_FIELD_MAX].length > max) return false;
   }
+  if (values.pollChoices !== null) return pollChoicesProblem(values.pollChoices) === null;
   return values.audience === "one" || askSlotsOf(values) !== null;
+}
+
+/** What is wrong with a poll's choices, in the contract's words, or null. */
+export function pollChoicesProblem(text: string): string | null {
+  const read = readPollChoices(text.split("\n"));
+  if (!read.ok) return read.message;
+  return read.choices === null ? `${POLL_CHOICES_MIN} to ${POLL_CHOICES_MAX} choices` : null;
 }
 
 /**
@@ -130,6 +146,7 @@ export function canSaveAsk(values: AskValues): boolean {
  * maker wrote them, so an empty one falls back to the template's.
  */
 export function askRequestOf(values: AskValues): Record<string, unknown> {
+  const poll = values.pollChoices !== null;
   const body: Record<string, unknown> = {
     title: values.title.trim(),
     tag: values.tag,
@@ -137,11 +154,13 @@ export function askRequestOf(values: AskValues): Record<string, unknown> {
     description: values.description.trim(),
     crewGets: values.crewGets.trim(),
     helperGets: values.helperGets.trim(),
-    audience: values.audience,
-    asksRating: values.audience === "anyone" && values.asksRating,
+    // Everybody may vote in a poll, and the vote is its rating.
+    audience: poll ? "anyone" : values.audience,
+    asksRating: !poll && values.audience === "anyone" && values.asksRating,
+    pollChoices: poll ? values.pollChoices!.split("\n").map((choice) => choice.trim()).filter(Boolean) : null,
   };
   if (values.template) body.template = values.template;
-  if (values.audience === "anyone") body.slots = askSlotsOf(values) ?? ASK_SLOTS_DEFAULT;
+  if (!poll && values.audience === "anyone") body.slots = askSlotsOf(values) ?? ASK_SLOTS_DEFAULT;
   if (values.prompt1.trim()) body.prompt1 = values.prompt1.trim();
   if (values.prompt2.trim()) body.prompt2 = values.prompt2.trim();
   return body;

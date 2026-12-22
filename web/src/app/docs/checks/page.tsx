@@ -217,7 +217,7 @@ export default async function ChecksPage() {
             </p>
           </div>
 
-          <p className="m-0 mt-3.5 max-w-[68ch] text-[14.5px] leading-[1.7] text-muted-foreground">
+          <p className="m-0 mt-3.5 max-w-[68ch] text-[14px] leading-[1.7] text-muted-foreground">
             When a person reviewing a flag decides the check was wrong, that is recorded as a
             dismissal and counted. Those counts are what tell us whether the number above still means
             anything once real listings are involved, and they appear in the transparency record
@@ -252,7 +252,7 @@ export default async function ChecksPage() {
             rendering a zero.
           </p>
           {sweep === null ? (
-            <p className={`${PANEL} m-0 mt-3.5 text-[14.5px] leading-[1.7] text-muted-foreground`}>
+            <p className={`${PANEL} m-0 mt-3.5 text-[14px] leading-[1.7] text-muted-foreground`}>
               {SWEEP_UNREACHABLE_COPY}
             </p>
           ) : (

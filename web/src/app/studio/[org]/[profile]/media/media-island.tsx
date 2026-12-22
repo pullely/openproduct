@@ -398,7 +398,7 @@ export function MediaIsland({
           over ? "ring-2 ring-ring" : "hover:bg-accent"
         }`}
       >
-        <span className="text-[15px] font-medium text-foreground">Drop images here, or choose files</span>
+        <span className="text-[14px] font-medium text-foreground">Drop images here, or choose files</span>
         <span className="text-[13px] leading-[1.5] text-muted-foreground">
           PNG, JPEG or WebP, up to {Math.round(MEDIA_MAX_BYTES / 1024 / 1024)} MB each. A logo is square, at least {LOGO_MIN_SIDE}×
           {LOGO_MIN_SIDE}; a hero or gallery image at least {MEDIA_MIN_WIDTH}×{MEDIA_MIN_HEIGHT}.

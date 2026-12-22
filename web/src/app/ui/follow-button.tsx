@@ -120,7 +120,7 @@ export function FollowButton({
       : size === "card"
         ? "h-[30px] px-3.5 text-[13px] font-medium"
         : hero
-          ? "h-[40px] justify-center px-5 text-[15px] font-semibold max-sm:h-[44px] max-sm:w-full"
+          ? "h-[40px] justify-center px-5 text-[14px] font-semibold max-sm:h-[44px] max-sm:w-full"
           : "h-[36px] px-4 text-[14px] font-medium";
   const resting =
     tone === "ink"

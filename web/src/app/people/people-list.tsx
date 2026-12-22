@@ -99,7 +99,7 @@ export function PeopleList({
             onChange={(e) => update({ q: e.target.value })}
             placeholder="Filter by name, handle, or product"
             aria-label="Filter people"
-            className="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-foreground outline-none placeholder:text-muted-foreground"
           />
         </div>
         <FilterPill
@@ -120,13 +120,13 @@ export function PeopleList({
           {PEOPLE_FILTER_LABELS.maintains}
         </FilterPill>
         {topics.length > 0 ? (
-          <label className="inline-flex h-[40px] shrink-0 items-center gap-2 rounded-full bg-secondary px-4 text-[15px] text-copy max-sm:min-h-[44px]">
+          <label className="inline-flex h-[40px] shrink-0 items-center gap-2 rounded-full bg-secondary px-4 text-[14px] text-copy max-sm:min-h-[44px]">
             <span>Topic</span>
             <select
               value={state.topic}
               onChange={(e) => update({ topic: e.target.value })}
               aria-label="Filter by topic"
-              className="bg-transparent text-[15px] text-foreground outline-none"
+              className="bg-transparent text-[14px] text-foreground outline-none"
             >
               <option value="">Any</option>
               {topics.map((topic) => (
@@ -172,7 +172,7 @@ function FilterPill({
       type="button"
       aria-pressed={on}
       onClick={onPick}
-      className={`inline-flex h-[40px] shrink-0 items-center rounded-full px-4 text-[15px] transition-colors max-sm:min-h-[44px] ${
+      className={`inline-flex h-[40px] shrink-0 items-center rounded-full px-4 text-[14px] transition-colors max-sm:min-h-[44px] ${
         on ? "bg-foreground font-medium text-background" : "bg-secondary text-copy hover:bg-border"
       }`}
     >
@@ -201,7 +201,7 @@ function PersonTile({ person }: { person: PublicContributorCard }) {
       >
         <span
           aria-hidden="true"
-          className="grid h-[56px] w-[56px] shrink-0 place-items-center rounded-full bg-sunken text-[15px] font-semibold text-copy"
+          className="grid h-[56px] w-[56px] shrink-0 place-items-center rounded-full bg-sunken text-[14px] font-semibold text-copy"
         >
           {initialsOf(title)}
         </span>
@@ -217,7 +217,7 @@ function PersonTile({ person }: { person: PublicContributorCard }) {
             ) : null}
           </span>
           {person.bio ? (
-            <span className="truncate text-[15px] text-copy">{person.bio}</span>
+            <span className="truncate text-[14px] text-copy">{person.bio}</span>
           ) : null}
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[13px] text-faint">
             <span>Maintains {person.maintains.length}</span>

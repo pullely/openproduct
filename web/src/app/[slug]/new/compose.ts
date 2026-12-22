@@ -357,6 +357,7 @@ export function previewPost(
     threadId: null,
     // A preview is of a post the crew writes, which names no ask.
     ask: null,
+    image: null,
   };
 }
 

@@ -83,7 +83,7 @@ export function ThreadTile({
             {thread.lastPostAt ? THREAD_TILE_LABEL.lastReply : THREAD_TILE_LABEL.started}
           </dt>
           <dd
-            className="m-0 mt-1.5 whitespace-nowrap text-[15px] leading-[22px] text-copy"
+            className="m-0 mt-1.5 whitespace-nowrap text-[14px] leading-[22px] text-copy"
             title={absoluteOf(moved)}
           >
             {agoOf(moved, now)}

@@ -168,7 +168,7 @@ export default async function MePage(props: {
             {publicHref ? (
               <AppLink
                 href={publicHref}
-                className="inline-flex min-h-[40px] items-center gap-1.5 text-[13px] font-semibold text-amber-ink no-underline hover:underline max-sm:min-h-[44px] max-sm:justify-center max-sm:rounded-full max-sm:bg-foreground/[0.06] max-sm:text-[15px] max-sm:text-foreground"
+                className="inline-flex min-h-[40px] items-center gap-1.5 text-[13px] font-semibold text-amber-ink no-underline hover:underline max-sm:min-h-[44px] max-sm:justify-center max-sm:rounded-full max-sm:bg-foreground/[0.06] max-sm:text-[14px] max-sm:text-foreground"
               >
                 <span className="max-sm:hidden">View public profile</span>
                 <span className="sm:hidden">Public profile</span>

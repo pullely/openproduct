@@ -217,7 +217,7 @@ export function StudioFrame({
             {status ? <div className="text-[13px] text-muted-foreground">{status}</div> : null}
           </div>
           {lede ? (
-            <p className="m-0 mt-2.5 max-w-[68ch] text-[15px] leading-[1.55] text-copy">{lede}</p>
+            <p className="m-0 mt-2.5 max-w-[68ch] text-[14px] leading-[1.55] text-copy">{lede}</p>
           ) : null}
 
           <StudioSectionNav crumbs={crumbs} />
@@ -316,7 +316,7 @@ export function StudioPanel({
 }) {
   return (
     <div className={`max-w-[70ch] ${PANEL}`}>
-      {title ? <div className="text-[15px] font-semibold text-foreground">{title}</div> : null}
+      {title ? <div className="text-[14px] font-semibold text-foreground">{title}</div> : null}
       <div className={`text-[13px] leading-[1.5] text-muted-foreground ${title ? "mt-1" : ""}`}>
         {children}
       </div>

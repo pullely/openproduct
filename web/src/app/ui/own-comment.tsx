@@ -114,7 +114,7 @@ export function OwnComment({ postId }: { postId: string }) {
           onKeyDown={(event) => {
             if (event.key === "Escape") setMode("idle");
           }}
-          className="w-full max-w-[70ch] rounded-[12px] border border-border bg-card px-3 py-2 text-[15px] leading-[1.6] text-foreground"
+          className="w-full max-w-[70ch] rounded-[12px] border border-border bg-card px-3 py-2 text-[14px] leading-[1.6] text-foreground"
         />
         <div className="flex flex-wrap items-center gap-3">
           <button

@@ -10,6 +10,7 @@ import {
   UPVOTE_LABEL,
 } from "@openproduct/contracts";
 
+import { G_CHECK, G_UP, Glyph } from "./glyph";
 import { isEndorsed, useOverlay } from "./use-overlay";
 import { useToggle } from "./use-toggle";
 
@@ -88,9 +89,9 @@ export function VoteBox({
     shape === "pill"
       ? "inline-flex h-[32px] items-center gap-[6px] rounded-full px-3 text-[13px] tabular-nums"
       : shape === "hero"
-        ? "inline-flex h-[36px] items-center gap-2 rounded-full px-4 text-[14px] font-medium active:scale-[0.97]"
+        ? "inline-flex h-[40px] items-center gap-2 rounded-full px-[17px] text-[14px] font-semibold active:scale-[0.97] max-sm:h-[44px]"
         : shape === "tile"
-          ? "grid h-[64px] w-[60px] content-center place-items-center gap-[3px] rounded-[16px] p-0 text-[14.5px] font-semibold tabular-nums active:scale-95"
+          ? "grid h-[64px] w-[60px] content-center place-items-center gap-[3px] rounded-[16px] p-0 text-[14px] font-semibold tabular-nums active:scale-95"
           : "grid h-[52px] w-[52px] content-center place-items-center gap-[2px] rounded-[10px] p-0 active:scale-95";
 
   return (
@@ -115,25 +116,29 @@ export function VoteBox({
         // to be. See `ui/save-control.tsx` for the argument; the two controls
         // sit beside each other and had the same gap.
         className={`border transition-[transform,background-color,border-color,color] duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${geometry} ${
-          voted
-            ? "border-endorse-line bg-endorse-soft text-endorse-ink"
-            : shape === "hero"
-              ? "border-border-strong bg-card text-foreground hover:border-faint"
+          shape === "hero"
+            ? "border-transparent bg-secondary text-foreground hover:bg-border"
+            : voted
+              ? "border-endorse-line bg-endorse-soft text-endorse-ink"
               : "border-border bg-card text-foreground hover:border-faint"
         }`}
       >
         {/* THE MARK IS THE ACT. It takes the box's own colour in both states,
             as the design draws it — `--fg` at rest, `--accent-ink` once this
             visitor has upvoted. */}
-        <svg
-          width={shape === "tile" ? 12 : 10}
-          height={shape === "tile" ? 12 : 10}
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-          className="shrink-0"
-        >
-          <path d="M8 4 13 11.5H3z" fill="currentColor" />
-        </svg>
+        {shape === "hero" ? (
+          <Glyph d={voted ? G_CHECK : G_UP} size={17} />
+        ) : (
+          <svg
+            width={shape === "tile" ? 12 : 10}
+            height={shape === "tile" ? 12 : 10}
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            className="shrink-0"
+          >
+            <path d="M8 4 13 11.5H3z" fill="currentColor" />
+          </svg>
+        )}
         {/* BOTH LABELS, ONE CELL, so the button is the width of the LONGER
             one in either state (openproduct-performance OPP9/OPP12).
 
@@ -163,26 +168,25 @@ export function VoteBox({
             </span>
           </span>
         ) : null}
-        <span
-          className={`tabular-nums ${
-            shape === "pill"
-              ? "text-[13px]"
-              : shape === "hero"
-                ? "text-[14px] font-medium"
-                : "text-[14px] font-semibold leading-[1.2]"
-          }`}
-          // VC3 — the dash gets its own sentence. This read `undefined` for
-          // exactly the case that needed explaining: a reader met `0` on one
-          // row and `—` on the next with nothing anywhere saying they mean
-          // different things. `UNCOUNTED_LEGEND` says it again under the list,
-          // because a tooltip only reaches somebody who hovers and waits.
-          title={count === null ? ENDORSEMENT_UNCOUNTED_TITLE : ENDORSEMENT_TOTAL_TITLE}
-        >
-          {/* OPP2 — the visitor's own act moves the public number the moment
-              they make it. `null` stays `—`: a count that was never measured
-              is not a count this visitor can add one to (OPC-C). */}
-          {count === null ? (delta > 0 ? delta : "—") : count + delta}
-        </span>
+        {/* The product page says the count on its own line (`ProductStats`). */}
+        {shape === "hero" ? null : (
+          <span
+            className={`tabular-nums ${
+              shape === "pill" ? "text-[13px]" : "text-[14px] font-semibold leading-[1.2]"
+            }`}
+            // VC3 — the dash gets its own sentence. This read `undefined` for
+            // exactly the case that needed explaining: a reader met `0` on one
+            // row and `—` on the next with nothing anywhere saying they mean
+            // different things. `UNCOUNTED_LEGEND` says it again under the list,
+            // because a tooltip only reaches somebody who hovers and waits.
+            title={count === null ? ENDORSEMENT_UNCOUNTED_TITLE : ENDORSEMENT_TOTAL_TITLE}
+          >
+            {/* OPP2 — the visitor's own act moves the public number the moment
+                they make it. `null` stays `—`: a count that was never measured
+                is not a count this visitor can add one to (OPC-C). */}
+            {count === null ? (delta > 0 ? delta : "—") : count + delta}
+          </span>
+        )}
       </button>
     </form>
   );

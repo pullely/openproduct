@@ -19,7 +19,7 @@ import { AppLink } from "./link";
 export function PostBody({ nodes }: { nodes: readonly RenderNode[] }) {
   return (
     // The design's comment body: 15px over 1.55, in `--copy`.
-    <div className="text-[15px] leading-[1.55] text-copy">
+    <div className="text-[14px] leading-[1.55] text-copy">
       {nodes.map((node, i) => (
         <Node key={i} node={node} />
       ))}

@@ -252,7 +252,7 @@ export function AccountChip() {
                 {initials}
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-[14.5px] font-semibold text-foreground">
+                <span className="block truncate text-[14px] font-semibold text-foreground">
                   {displayName ?? "Your account"}
                 </span>
                 <span className="block truncate font-mono text-[12px] text-muted-foreground">
@@ -376,7 +376,7 @@ function MenuLink({
   children: React.ReactNode;
 }) {
   const className =
-    "flex min-h-[40px] items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-[15px] text-copy transition-colors hover:bg-well max-sm:min-h-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring";
+    "flex min-h-[40px] items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-[14px] text-copy transition-colors hover:bg-well max-sm:min-h-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring";
   const body = (
     <>
       {icon}

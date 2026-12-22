@@ -94,7 +94,7 @@ export default function PalettePanel({
               }`}
             >
               <RowMark row={row} small={child} />
-              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{row.title}</span>
+              <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{row.title}</span>
               {row.kind ? (
                 <span className="shrink-0 text-[13px] text-muted-foreground">{row.kind}</span>
               ) : null}

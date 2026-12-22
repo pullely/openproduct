@@ -150,7 +150,7 @@ function CollectionRow({
   return (
     <div className={STUDIO_RECORD}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-[15px] font-semibold text-foreground">{collection.title}</span>
+        <span className="text-[14px] font-semibold text-foreground">{collection.title}</span>
         <span className="font-mono text-[13px] text-muted-foreground">
           /collections/{collection.slug}
         </span>

@@ -66,7 +66,7 @@ export default function ApiDocsPage() {
     <main className={PAGE_NARROW}>
       <h1 className={PAGE_TITLE}>API changelog and stability policy</h1>
       <p className={DOC_LEDE}>
-        The catalog is version <span className="font-mono text-[15px] text-foreground">{CATALOG_API_VERSION}</span>. Every change
+        The catalog is version <span className="font-mono text-[14px] text-foreground">{CATALOG_API_VERSION}</span>. Every change
         to what it returns is listed here with the milestone that made it, and a test holds this list to
         the fields the API actually serializes.
       </p>

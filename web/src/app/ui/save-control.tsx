@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { G_CHECK, G_SAVE, Glyph } from "./glyph";
 import { isSaved, useOverlay } from "./use-overlay";
 import { useToggle } from "./use-toggle";
 
@@ -61,33 +62,17 @@ export function SaveControl({ slug }: { slug: string }) {
         // inches away drew the estate's `--ring`: one hero row, three
         // controls, two different answers to "where am I". The default is
         // accessible on its own; being the odd one out is the defect.
-        // THE DESIGN'S ICON BUTTON: a 36px square, the bookmark glyph, and
-        // NO GOLD in either state (OPC-3) — the saved state fills the glyph
-        // and washes the square in `--secondary`, which is the grey the
-        // design reserves for a private thing. A fixed square is also what
-        // keeps the overlay's flip from moving the row (OPP9/OPP12): the box
-        // is the same 36px whether or not this visitor saved it.
+        // A 40px ring, 44px on a phone (RD-5). Saved is a check on the filled
+        // ground, and NO GOLD in either state (OPC-3). The same box in both,
+        // so the overlay's answer never moves the row (OPP9/OPP12).
         className={
-          "tap inline-flex h-[36px] w-[36px] items-center justify-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" +
+          "inline-flex h-[40px] w-[40px] items-center justify-center rounded-full border border-border text-foreground transition-colors max-sm:h-[44px] max-sm:w-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" +
           (saved
-            ? " border-border-strong bg-secondary text-foreground"
-            : " border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground")
+            ? " bg-secondary"
+            : " bg-transparent hover:bg-accent")
         }
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-          fill={saved ? "currentColor" : "none"}
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="shrink-0"
-        >
-          <path d="M4 2.5h8v11l-4-3-4 3z" />
-        </svg>
+        <Glyph d={saved ? G_CHECK : G_SAVE} size={17} />
         {/* The word is for the accessible name; the glyph is for the eye. */}
         <span className="sr-only">{saved ? "Saved" : "Save"}</span>
       </button>

@@ -14,6 +14,7 @@ import { RailToggle } from "./rail-toggle";
 import { SIGN_IN_PATH } from "./shell";
 import { ThemeButton } from "./theme-button";
 
+import { Wordmark } from "./wordmark";
 import { AppLink } from "../ui/link";
 
 /**
@@ -82,7 +83,7 @@ export function TopPanel() {
           left, the search in the CENTRE at up to 560px, the controls on the
           right. The outer columns are equal, so the search is centred in
           the bar whatever stands beside it. One row on a phone. */}
-      <div className="box-border flex h-[56px] w-full flex-nowrap items-center gap-x-3 px-4 max-sm:h-[68px] max-sm:gap-x-[10px] max-sm:px-[14px] sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,560px)_minmax(0,1fr)]">
+      <div className="box-border flex h-[60px] w-full flex-nowrap items-center gap-x-3 px-4 max-sm:h-[68px] max-sm:gap-x-[10px] max-sm:px-[14px] sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,560px)_minmax(0,1fr)]">
         <div className="flex min-w-0 items-center gap-1 sm:justify-self-start">
         {/* LR2 — the menu button: below 960px it opens the rail as a drawer.
             Not on the door, which has no rail. */}
@@ -99,14 +100,12 @@ export function TopPanel() {
           // hit area is what grows, to 40px here and 44px on a phone.
           className="flex min-h-[40px] shrink-0 items-center gap-[10px] rounded-[8px] text-foreground no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:min-w-[40px] max-lg:justify-center max-sm:min-h-[44px] max-sm:min-w-[44px]"
         >
-          <Logomark size={30} className="max-sm:h-[26px] max-sm:w-[26px]" />
+          <Logomark size={32} className="max-sm:h-[26px] max-sm:w-[26px]" />
           {/* THE WORD STEPS ASIDE BELOW `lg`. At 768px the word, three pills,
               a 268px search box and two discs do not fit in one row; the
               mark still goes home and the link still says the brand in its
               name. Hanken Grotesk at 18px/600, the board's wordmark. */}
-          <span className={`text-[21px] font-semibold leading-none tracking-[-0.035em] ${door ? "" : "max-lg:hidden"}`}>
-            openproduct
-          </span>
+          <Wordmark className={`text-[22px] ${door ? "" : "max-lg:hidden"}`} />
         </AppLink>
         </div>
 

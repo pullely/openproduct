@@ -153,11 +153,11 @@ export function oklchToHex(lightness: number, chroma: number, hue: number): stri
  * forgets the cards fails in CI rather than in somebody's timeline.
  */
 export const OG_TOKENS = {
-  background: [1, 0, 0],
-  foreground: [0.2542, 0.0111, 254.04],
-  copy: [0.2542, 0.0111, 254.04],
-  faint: [0.4951, 0.0215, 250.78],
-  border: [0.8812, 0.013, 244.27],
+  background: [0.9616, 0.0057, 84.57],
+  foreground: [0.2134, 0, 0],
+  copy: [0.2134, 0, 0],
+  faint: [0.4819, 0, 0],
+  border: [0.8857, 0.01, 87.48],
   card: [1, 0, 0],
 } as const;
 
@@ -537,5 +537,13 @@ export function cardMeta(origin: string | null, cardPath: string, alt: string) {
   // `summary_large_image` is the whole point of RE0: `summary` — which is what
   // the site advertised by omission — crops to a 1:1 thumbnail beside the
   // text, and the audit found it doing exactly that.
+  return { images, twitter: { card: "summary_large_image" as const, images } };
+}
+
+/** The same block for a page that has a picture of its own (RD-4): the
+ *  picture itself, at its own size, from the media host. */
+export function pictureMeta(origin: string | null, picture: { url: string; width: number; height: number; alt: string }) {
+  if (!origin) return null;
+  const images = [picture];
   return { images, twitter: { card: "summary_large_image" as const, images } };
 }

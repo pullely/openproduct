@@ -16,12 +16,12 @@
 // title and its narrow column, the act, the outlined button and the soft
 // button — are in `design-core.ts` (it says why); they are still imported
 // from here.
-export { BTN_OUTLINE, BTN_PRIMARY, BTN_SOFT, FOCUS, PAGE_NARROW, PAGE_TITLE } from "./design-core";
+export { BTN_OUTLINE, BTN_PRIMARY, BTN_SOFT, FOCUS, PAGE_NARROW, PAGE_TITLE, SECTION_PAGE } from "./design-core";
 
 /** The page column (CL-R2): 1200px, 44px gutters, 80px above the title and
  *  104px under the page; `16px` gutters and 48px above on a phone. */
 export const PAGE =
-  "mx-auto box-border w-full max-w-[1124px] px-8 pb-[80px] pt-7 max-lg:px-7 max-sm:px-4 max-sm:pb-[72px] max-sm:pt-5";
+  "mx-auto box-border w-full max-w-[1190px] px-8 pb-[80px] pt-7 max-lg:px-7 max-sm:px-4 max-sm:pb-[72px] max-sm:pt-5";
 
 /** The line under a page title (CL-R2): 17.5px/1.55 in `--muted`, 14px below,
  *  60ch wide; 16px on a phone. */
@@ -56,7 +56,7 @@ export const H2_SECTION = "m-0 text-[20px] font-semibold leading-[1.25] tracking
 export const PROSE = "max-w-[68ch] text-[16.5px] leading-[1.7] text-copy max-sm:text-[15.5px]";
 
 /** A panel heading: 15px/600, 4px above its rows. */
-export const H3 = "m-0 mb-1 text-[15px] font-semibold leading-[1.3] tracking-[-0.01em] text-foreground";
+export const H3 = "m-0 mb-1 text-[14px] font-semibold leading-[1.3] tracking-[-0.01em] text-foreground";
 
 /** The meta beside a heading: 13px in `--muted`. */
 export const HEAD_META = "text-[13px] text-muted-foreground";
@@ -85,7 +85,7 @@ export const CHIP_OFF = "text-muted-foreground hover:bg-accent";
 /** A tab in a tab strip: 44px tall, a 2px underline when current — in
  *  `--foreground`, not the accent (CL-R8: the accent is the upvote's). */
 export const TAB =
-  "-mb-px inline-flex h-[44px] items-center border-b-2 px-2.5 text-[15px] font-medium transition-colors";
+  "-mb-px inline-flex h-[44px] items-center border-b-2 px-2.5 text-[14px] font-medium transition-colors";
 
 /** A field (OPR1): 44px, 14px radius, white under the hairline, 16px type —
  *  the boards' text field, and 16px is also what stops a phone zooming on
@@ -125,7 +125,7 @@ export const TILE_LINK = "rounded-[16px] border border-border bg-card transition
 /** The empty state of a list (OPR1): one centred sentence on the flat card,
  *  where the dashed panel used to be. */
 export const EMPTY_NOTE =
-  "m-0 rounded-[16px] border border-border bg-card px-5 py-10 text-center text-[15px] leading-[1.6] text-muted-foreground";
+  "m-0 rounded-[16px] border border-border bg-card px-5 py-10 text-center text-[14px] leading-[1.6] text-muted-foreground";
 
 /** A block set INTO a card (OPR1): the sunken fill at the field's 14px
  *  radius — a quoted note, a code sample, a nested record. No border. */
@@ -158,14 +158,7 @@ export const BADGE_SEAT =
  *  the columns; `10px 12px` with 10px between on a phone. Only past 1920px
  *  does a page stop growing, so lines never run across an ultrawide screen. */
 export const BOARD_PAGE =
-  "mx-auto box-border flex w-full max-w-[1124px] flex-col gap-6 px-8 pb-16 pt-7 max-sm:gap-2.5 max-sm:px-3 max-sm:pb-6 max-sm:pt-2.5";
-
-/** The three section pages' shell (UF1, design §1 rule 5): Feed, Products and
- *  Help wanted share one layout, with no visible title row, their columns 8px
- *  under the bar and 16px between, so moving between them swaps only the
- *  content. The phone keeps the board shell's own spacing. */
-export const SECTION_PAGE =
-  "mx-auto box-border flex w-full max-w-[1124px] flex-col gap-5 px-8 pb-16 pt-7 max-sm:gap-2.5 max-sm:px-3 max-sm:pb-6 max-sm:pt-2.5";
+  "mx-auto box-border flex w-full max-w-[1190px] flex-col gap-6 px-8 pb-16 pt-7 max-sm:gap-2.5 max-sm:px-3 max-sm:pb-6 max-sm:pt-2.5";
 
 /** A left rail (UF1, design §1 rule 2): 240px, full width once the columns
  *  stack. Filters, sections and steps live here, never as pills over a list. */
@@ -198,7 +191,7 @@ export const SIDE_TITLE = "m-0 text-[15px] font-semibold leading-[1.3] text-fore
 export const BOARD_CARD_TITLE = "m-0 text-card-title font-semibold tracking-[-0.015em] text-foreground";
 
 /** A label/value row in a side card: 15px, the label muted, no rule. */
-export const SIDE_ROW = "flex items-baseline justify-between gap-2.5 text-[15px]";
+export const SIDE_ROW = "flex items-baseline justify-between gap-2.5 text-[14px]";
 
 /** The product header's cover band (LR1): 140px of the subtle fill, flat.
  *  Desktop only — a phone draws no band on a product. */
@@ -211,18 +204,18 @@ export const COVER_PERSON = "h-[120px] border-b border-border bg-muted max-sm:h-
 /** The header card's ink button: `BTN_PRIMARY` at the boards' 15px/600 with
  *  room for a glyph — "Try it". 44px on a phone. */
 export const BTN_INK =
-  "inline-flex h-[40px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-[18px] text-[15px] font-semibold text-primary-foreground no-underline transition-opacity hover:opacity-90 max-sm:h-[44px]";
+  "inline-flex h-[40px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-[18px] text-[14px] font-semibold text-primary-foreground no-underline transition-opacity hover:opacity-90 max-sm:h-[44px]";
 
 /** The teal button, a seat's own action (design §3): "Take the seat". */
 export const BTN_SEAT =
-  "inline-flex h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-seat px-[18px] text-[15px] font-semibold text-card no-underline transition-opacity hover:opacity-90 max-sm:h-[44px]";
+  "inline-flex h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-primary px-[17px] text-[14px] font-semibold text-primary-foreground no-underline transition-opacity hover:opacity-90 max-sm:h-[44px]";
 
 /** A pill in a header card's row of sections: 36px, 15px; 44px on a phone.
  *  The current one is ink. */
 export const SECTION_PILL =
-  "inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[15px] no-underline transition-colors max-sm:h-[44px] max-sm:px-4";
-export const SECTION_PILL_ON = "bg-primary font-semibold text-primary-foreground";
-export const SECTION_PILL_OFF = "font-medium text-copy hover:bg-foreground/[0.06]";
+  "inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[14px] no-underline transition-colors max-sm:h-[44px] max-sm:px-4";
+export const SECTION_PILL_ON = "bg-page-fill font-semibold text-foreground";
+export const SECTION_PILL_OFF = "font-medium text-foreground hover:bg-page-hover";
 
 /** An open seat's row in a crew card: the teal wash at a 14px radius. */
 export const SEAT_ROW = "flex items-center justify-between gap-2.5 rounded-[14px] bg-seat-wash px-3 py-2.5";
@@ -238,15 +231,15 @@ export const STACK_PILL = "inline-flex items-center gap-1.5 rounded-full bg-well
 /** `BTN_SOFT` at the secondary size: a row's action — 13px, 16px of
  *  padding. 44px on a phone. */
 export const BTN_SOFT_SMALL =
-  "inline-flex h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-foreground/[0.06] px-4 text-[13px] font-semibold text-copy no-underline transition-colors hover:bg-foreground/[0.1] max-sm:h-[44px]";
+  "inline-flex h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-secondary px-4 text-[13px] font-semibold text-foreground no-underline transition-opacity hover:opacity-90 max-sm:h-[44px]";
 
 /** A segmented switch (OPR1): the white pill a page's tabs sit in. */
 export const SEGMENTS = "flex gap-0.5 self-start rounded-full border border-border bg-card p-1 max-sm:p-[3px]";
 
 /** One segment: 40px, 15px/500; 44px and 13px on a phone. */
 export const SEGMENT =
-  "inline-flex h-[40px] items-center rounded-full px-[18px] text-[15px] no-underline transition-colors max-sm:h-[44px] max-sm:px-3.5 max-sm:text-[13px]";
+  "inline-flex h-[40px] items-center rounded-full px-[18px] text-[14px] no-underline transition-colors max-sm:h-[44px] max-sm:px-3.5 max-sm:text-[13px]";
 /** The current segment: ink under the primary's foreground, 600. */
-export const SEGMENT_ON = "bg-primary font-semibold text-primary-foreground";
+export const SEGMENT_ON = "bg-secondary font-semibold text-foreground";
 /** Another segment: body ink, 500. */
 export const SEGMENT_OFF = "font-medium text-copy hover:bg-accent";

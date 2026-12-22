@@ -75,7 +75,7 @@ export function SearchView({
               type="button"
               onClick={() => setSegment(item.key)}
               aria-pressed={on}
-              className={`flex min-h-[40px] items-center gap-2 rounded-full border-0 px-4 text-[15px] transition-colors max-sm:min-h-[44px] max-sm:min-w-0 max-sm:flex-auto max-sm:justify-center max-sm:gap-[5px] max-sm:px-2 max-sm:text-[13px] ${FOCUS} ${
+              className={`flex min-h-[40px] items-center gap-2 rounded-full border-0 px-4 text-[14px] transition-colors max-sm:min-h-[44px] max-sm:min-w-0 max-sm:flex-auto max-sm:justify-center max-sm:gap-[5px] max-sm:px-2 max-sm:text-[13px] ${FOCUS} ${
                 on
                   ? "bg-card font-semibold text-foreground"
                   : "bg-transparent font-medium text-copy hover:text-foreground"
@@ -112,7 +112,7 @@ export function SearchView({
       {shown.length === 0 ? (
         <p
           role="status"
-          className="m-0 rounded-[16px] bg-card p-8 text-center text-[15px] text-muted-foreground max-sm:px-[14px] max-sm:py-6"
+          className="m-0 rounded-[16px] bg-card p-8 text-center text-[14px] text-muted-foreground max-sm:px-[14px] max-sm:py-6"
         >
           {NO_MATCHES}
         </p>

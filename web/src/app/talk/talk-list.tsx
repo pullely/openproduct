@@ -138,7 +138,7 @@ export function TalkList({
       {children}
 
       {counts[shown] === 0 ? (
-        <p data-talk-empty className="m-0 rounded-[16px] bg-card p-6 text-center text-[15px] text-muted-foreground max-sm:p-4">
+        <p data-talk-empty className="m-0 rounded-[16px] bg-card p-6 text-center text-[14px] text-muted-foreground max-sm:p-4">
           {TALK_EMPTY}
         </p>
       ) : null}

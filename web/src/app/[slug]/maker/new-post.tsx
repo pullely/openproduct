@@ -45,7 +45,7 @@ export function NewPostRow({ slug }: { slug: string }) {
       data-new-post
       className="flex scroll-mt-[80px] flex-wrap items-center gap-x-3.5 gap-y-2.5 rounded-[16px] border border-border bg-card px-[18px] py-3.5 max-sm:flex-col max-sm:items-stretch max-sm:gap-0.5 max-sm:p-2"
     >
-      <h2 className="m-0 text-[15px] font-semibold text-foreground max-sm:px-2 max-sm:py-1.5">New post</h2>
+      <h2 className="m-0 text-[14px] font-semibold text-foreground max-sm:px-2 max-sm:py-1.5">New post</h2>
       <div className="flex flex-[1_1_420px] flex-wrap gap-1.5 max-sm:flex-none max-sm:flex-col max-sm:gap-0.5">
         {newPostKinds(slug).map((entry) => {
           const look = KIND_LOOK[entry.kind];
@@ -60,7 +60,7 @@ export function NewPostRow({ slug }: { slug: string }) {
             </>
           );
           const shape =
-            "inline-flex h-[40px] items-center gap-2 rounded-full bg-well pl-1.5 pr-3.5 text-[13px] font-semibold no-underline max-sm:h-[48px] max-sm:gap-3 max-sm:rounded-[14px] max-sm:bg-transparent max-sm:px-2 max-sm:text-[15px]";
+            "inline-flex h-[40px] items-center gap-2 rounded-full bg-well pl-1.5 pr-3.5 text-[13px] font-semibold no-underline max-sm:h-[48px] max-sm:gap-3 max-sm:rounded-[14px] max-sm:bg-transparent max-sm:px-2 max-sm:text-[14px]";
           return entry.href ? (
             <AppLink key={entry.kind} href={entry.href} className={`${shape} text-foreground hover:bg-sunken ${FOCUS}`}>
               {inner}

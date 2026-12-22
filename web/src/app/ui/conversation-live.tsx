@@ -292,7 +292,7 @@ function LivePostItem({ post, variant }: { post: LivePost; variant: LiveVariant 
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <PersonName name={name} handle={post.authorHandle} className="text-[14.5px] font-medium text-foreground" />
+            <PersonName name={name} handle={post.authorHandle} className="text-[14px] font-medium text-foreground" />
             <span className="text-[13px] text-muted-foreground">{when}</span>
           </div>
           <div className="mt-1.5">{body}</div>

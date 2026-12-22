@@ -2,9 +2,9 @@
 
 import * as React from "react";
 
-import { MAX_THREAD_TITLE, TALK_COMPOSER_LABEL } from "@openproduct/contracts";
+import { MAX_THREAD_TITLE } from "@openproduct/contracts";
 
-import { TALK_FIELD } from "./classes";
+import { TEXTAREA } from "../ui/design";
 import { TALK_FIELD_TITLE, talkNotice } from "./model";
 
 /**
@@ -22,7 +22,7 @@ import { TALK_FIELD_TITLE, talkNotice } from "./model";
  */
 export function TalkTitleField({ slug }: { slug: string }) {
   const key = `op.draft.thread.${slug}`;
-  const field = React.useRef<HTMLInputElement | null>(null);
+  const field = React.useRef<HTMLTextAreaElement | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -58,17 +58,22 @@ export function TalkTitleField({ slug }: { slug: string }) {
         </p>
       ) : null}
       <label className="flex">
-        <span className="sr-only">{TALK_COMPOSER_LABEL}</span>
-        <input
+        <span className="sr-only">Your message</span>
+        <textarea
           ref={field}
-          type="text"
+          rows={3}
           name={TALK_FIELD_TITLE}
           required
           maxLength={MAX_THREAD_TITLE}
           autoComplete="off"
-          placeholder={TALK_COMPOSER_LABEL}
-          onChange={(event) => remember(event.target.value)}
-          className={TALK_FIELD}
+          placeholder="Ask the crew something"
+          onChange={(event) => {
+            // A thread opens with one line, so a pasted line break is a space.
+            const line = event.target.value.replace(/\s*\n\s*/g, " ");
+            if (line !== event.target.value) event.target.value = line;
+            remember(line);
+          }}
+          className={`${TEXTAREA} resize-y`}
         />
       </label>
     </>

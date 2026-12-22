@@ -4,6 +4,11 @@
 
 @layer base {
   :root {
+    /* RD-1 (owner decision, 2026-12-22) — THE VALUES ARE THE APPROVED
+       PREVIEW'S. A warm light page (#F4F2EE) under white cards, one teal for
+       the act and for links (#0F7B6C), and a charcoal dark ramp (#161616
+       under #242424, #5FD4C4). The names below did not move, so a page the
+       redesign did not draw is repainted rather than broken. */
     /* FR0 — the ramp this file's values are drawn for; the dark scopes
        below override it. */
     color-scheme: light;
@@ -13,8 +18,9 @@
        `--font-bar` keep their names, because call sites still read them, and
        resolve to the same stack, so a title that says `font-serif` is drawn
        in the UI face. Monospace is the system's, for code and machine values. */
-    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
-      Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    --font-sans: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Helvetica Neue", "Fira Sans", Ubuntu, Oxygen, "Oxygen Sans", Cantarell,
+      "Droid Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
     --font-serif: var(--font-sans);
     --font-serif-italic: var(--font-sans);
     --font-bar: var(--font-sans);
@@ -33,7 +39,7 @@
        control and a 24px mark on one row now, and 50 left the tallest of them
        7px of air on each side — which reads as a control jammed into a strip
        rather than sitting in a band. */
-    --masthead-h: 56px;
+    --masthead-h: 60px;
 
     /* The rail's width, and the ONE place it is written down — because the
        band's left cell is now the same column as the rail beneath it. The
@@ -72,45 +78,45 @@
        THE NAMES DID NOT MOVE. Every token a component already reads keeps its
        name and takes the redesign's value, so a page that has not been rebuilt
        yet is repainted rather than broken. */
-    --background: 1 0 0; /* #FFFFFF */
-    --foreground: 0.2542 0.0111 254.04; /* #1F2328 */
+    --background: 0.9616 0.0057 84.57; /* #F4F2EE */
+    --foreground: 0.2134 0 0; /* #191919 */
     --card: 1 0 0; /* #FFFFFF */
-    --card-foreground: 0.2542 0.0111 254.04; /* #1F2328 */
+    --card-foreground: 0.2134 0 0; /* #191919 */
     --popover: 1 0 0; /* #FFFFFF */
-    --popover-foreground: 0.2542 0.0111 254.04; /* #1F2328 */
+    --popover-foreground: 0.2134 0 0; /* #191919 */
     /* Primary is ink on any page: #141413 under #FAF9F5 (17.5:1). */
-    --primary: 0.2542 0.0111 254.04; /* #1F2328 */
+    --primary: 0.5239 0.0917 180; /* #0F7B6C */
     --primary-foreground: 1 0 0; /* #FFFFFF */
-    --secondary: 0.9472 0.0069 247.9; /* #EAEEF2 */
-    --secondary-foreground: 0.2542 0.0111 254.04; /* #1F2328 */
-    --muted: 0.9782 0.0034 247.86; /* #F6F8FA */
-    --muted-foreground: 0.4951 0.0215 250.78; /* #59636E */
-    --accent: 0.9782 0.0034 247.86; /* #F6F8FA */
-    --accent-foreground: 0.2542 0.0111 254.04; /* #1F2328 */
+    --secondary: 0.9402 0.007 88.64; /* #EDEBE6 */
+    --secondary-foreground: 0.2134 0 0; /* #191919 */
+    --muted: 0.9698 0.0054 95.1; /* #F6F5F1 */
+    --muted-foreground: 0.4819 0 0; /* #5E5E5E */
+    --accent: 0.9698 0.0054 95.1; /* #F6F5F1 */
+    --accent-foreground: 0.2134 0 0; /* #191919 */
     /* Danger only. The redesign names two reds and this is the deeper one,
        because `text-destructive` IS painted as text: #8E3B27 is 6.81:1 on the
        page and carries white at 7.49:1. The brighter #B4533C is 4.50:1 on the
        page — a mark, not a word — and is `--run-failed` / `--verdict-fail`. */
     --destructive: 0.4614 0.1178 34.83; /* #8E3B27 */
     --destructive-foreground: 1 0 0;
-    --warning: 0.53 0.006 255; /* #696C6F */
+    --warning: 0.53 0.006 90;
     --warning-foreground: 1 0 0;
-    --success: 0.5204 0.1021 154.68; /* #2F7A4E — success, resolved */
+    --success: 0.4704 0.1007 162.78; /* #046C4A */
     --success-foreground: 1 0 0;
     /* The redesign has no blue. Informational is the versions' slate
        (#3A4A75), and a link is amber — the text-safe #8A6420 (4.87:1 on the
        page), never the #B8862F mark, which is 3.2:1 against white. */
-    --info: 0.416 0.006 255; /* #4A4C4F */
+    --info: 0.416 0.006 90;
     --info-foreground: 1 0 0;
-    --link: 0.2542 0.0111 254.04; /* #1F2328 */
+    --link: 0.5239 0.0917 180; /* #0F7B6C */
     /* The hairline is rgba(20,20,19,0.06). A border token is an opaque triple
        here (every utility composes its own alpha onto it), so it is written
        as that 6% of ink ALREADY LAID on the surface it rules: #E8E7E1 on the
        page (`--border`, `--line-soft`), #F1F1F1 inside a white card
        (`--line`). */
-    --border: 0.8812 0.013 244.27; /* #D1D9E0 */
-    --input: 0.8812 0.013 244.27; /* #D1D9E0 */
-    --ring: 0.2542 0.0111 254.04; /* #1F2328 */
+    --border: 0.8857 0.01 87.48; /* #DCD9D2 */
+    --input: 0.8857 0.01 87.48; /* #DCD9D2 */
+    --ring: 0.2134 0 0; /* #191919 */
     --radius: 16px; /* cards 16px; md 14px; sm 12px — pixels, not rem: the root is 14px */
 
     /* Console design ramp — the neutrals and tinted inks the Overview and the
@@ -118,55 +124,55 @@
        `secondary-foreground`), `faint` is the quiet mono metadata, `surface-2`
        is the inner-card hairline / segmented-track fill, and the `*-strong`
        inks are the pill and numeral colors on soft tinted fills. */
-    --copy: 0.2542 0.0111 254.04; /* #1F2328 */
+    --copy: 0.2134 0 0; /* #191919 */
     /* THE REDESIGN HAS ONE MUTED, so `--faint` is `--muted-foreground`'s own
        value: #6B6A66, 4.92:1 on the page and 5.41:1 on a card. The name stays
        because forty-seven call sites paint with it; a second, quieter grey is
        exactly what the palette does not have, and the last one this token
        carried (FR5 found it at 2.76:1) is why `dark-ramp.test.ts` measures
        the pair in both ramps. */
-    --faint: 0.4951 0.0215 250.78; /* #59636E */
-    --surface-2: 0.9472 0.0069 247.9; /* #EAEEF2 */
-    --border-strong: 0.7783 0.0163 248.04; /* #AFB8C1 */
-    --border-hover: 0.8165 0.0143 248; /* #BCC4CC */
-    --warning-strong: 0.5154 0.006 255; /* #65686B */
-    --warning-pill: 0.5154 0.006 255; /* #65686B */
-    --warning-soft-border: 0.8767 0.006 255; /* #D4D7DA */
-    --warning-wash-soft: 0.959 0.006 255; /* #EFF2F5 */
-    --info-strong: 0.416 0.006 255; /* #4A4C4F */
-    --info-border: 0.8677 0.006 255; /* #D1D4D7 */
+    --faint: 0.4819 0 0; /* #5E5E5E */
+    --surface-2: 0.9402 0.007 88.64; /* #EDEBE6 */
+    --border-strong: 0.7576 0.0148 88.71; /* #B4B0A6 */
+    --border-hover: 0.8147 0.0132 86.84; /* #C6C2B9 */
+    --warning-strong: 0.5154 0.006 90;
+    --warning-pill: 0.5154 0.006 90;
+    --warning-soft-border: 0.8767 0.006 90;
+    --warning-wash-soft: 0.959 0.006 90;
+    --info-strong: 0.416 0.006 90;
+    --info-border: 0.8677 0.006 90;
     --success-border: 0.8684 0.0386 159.79;
 
     /* Soft tint fills for status pills and row washes. */
     --success-soft: 0.958 0.0132 159.91;
-    --warning-soft: 0.9305 0.006 255; /* #E5E8EC */
-    --warning-accent: 0.6539 0.006 255; /* #8E9194 */
-    --warning-wash: 0.9705 0.006 255; /* #F3F5F9 */
+    --warning-soft: 0.9305 0.006 90;
+    --warning-accent: 0.6539 0.006 90;
+    --warning-wash: 0.9705 0.006 90;
     --destructive-soft: 0.9363 0.0188 38.15; /* #F6E6E1 */
     --destructive-wash: 0.9621 0.0116 37.42; /* #FAF0ED row tint */
-    --info-soft: 0.9343 0.006 255; /* #E7E9ED */
+    --info-soft: 0.9343 0.006 90;
 
     /* Work plane (orun-work-v5 WV0) — rung glyphs, meters, agent actors.
        See specs/epics/orun-work-v5/design.md §1. */
-    --work-track: 0.9369 0.006 255; /* #E7EAEE */
-    --work-track-warning: 0.915 0.006 255; /* #E0E3E7 */
-    --work-track-info: 0.8982 0.006 255; /* #DBDEE1 */
-    --work-idle: 0.6796 0.006 255; /* #96989C */
-    --work-idle-faint: 0.7283 0.006 255; /* #A5A7AB */
-    --work-outline: 0.8077 0.006 255; /* #BEC0C4 */
-    --agent: 0.4334 0.006 255; /* #4E5154 */
-    --agent-soft: 0.9334 0.006 255; /* #E6E9ED */
-    --agent-strong: 0.3815 0.006 255; /* #414346 */
+    --work-track: 0.9369 0.006 90;
+    --work-track-warning: 0.915 0.006 90;
+    --work-track-info: 0.8982 0.006 90;
+    --work-idle: 0.6796 0.006 90;
+    --work-idle-faint: 0.7283 0.006 90;
+    --work-outline: 0.8077 0.006 90;
+    --agent: 0.4334 0.006 90;
+    --agent-soft: 0.9334 0.006 90;
+    --agent-strong: 0.3815 0.006 90;
 
     /* Brand amber — the logo's ring. One colour seen through two grounds:
        #B8862F carries on paper, #E3B34C carries on ink.
        `--brand-amber` is the page ground, `--brand-amber-inverted` the opposite,
        for a mark riding an inverted chip (the rail's ink org square). This is
        identity, not status — `--warning*` stays the functional amber. */
-    --brand-amber: 0.6539 0.006 255; /* #8E9194 */
-    --brand-amber-inverted: 0.7913 0.006 255; /* #B8BBBF */
-    --warning-border: 0.8942 0.006 255; /* #D9DCE0 */
-    --warning-ink: 0.46 0.006 255; /* #56585B */
+    --brand-amber: 0.6539 0.006 90;
+    --brand-amber-inverted: 0.7913 0.006 90;
+    --warning-border: 0.8942 0.006 90;
+    --warning-ink: 0.46 0.006 90;
 
     /* Catalog v2 (Orunbase Console v2) — the exact inks the catalog index and the
        service page draw with. The design is a light surface, so each value is
@@ -176,20 +182,20 @@
        carry their own hue in the design, a half-step off `--success` /
        `--destructive`, and rounding them to the semantic tokens is exactly the
        drift this surface is meant not to have. */
-    --ink-2: 0.2542 0.0111 254.04; /* #1F2328 */
-    --avatar: 0.9124 0.006 255; /* #DFE2E6 */
-    --rule-dot: 0.8355 0.006 255; /* #C6C9CD */
+    --ink-2: 0.2134 0 0; /* #191919 */
+    --avatar: 0.9124 0.006 90;
+    --rule-dot: 0.8355 0.006 90;
     /* Kind glyph pairs — Component/service blue, API/worker violet,
        System·Domain·Group/job green, Resource neutral. */
-    --kind-service-bg: 0.9343 0.006 255; /* #E7E9ED */
+    --kind-service-bg: 0.9343 0.006 90;
     --kind-job-bg: 0.958 0.0132 159.91; /* #EAF4EE */
     /* Verdict inks (scorecard marks, status dots). */
-    --verdict-pass: 0.5204 0.1021 154.68; /* #2F7A4E */
+    --verdict-pass: 0.4704 0.1007 162.78; /* #046C4A */
     --verdict-fail: 0.5596 0.1317 34.61; /* #B4533C */
-    --status-healthy: 0.5204 0.1021 154.68; /* #2F7A4E — the healthy dot */
+    --status-healthy: 0.4704 0.1007 162.78; /* #046C4A */
     /* Metal tiers. Gold is `--warning` (#9A7B2D); Silver is
        `--muted-foreground` (#737373); only Bronze needs its own value. */
-    --tier-bronze: 0.6638 0.006 255; /* #919497 */
+    --tier-bronze: 0.6638 0.006 90;
 
     /* Overview v3 — the warm hairline family the Orun Overview design draws
        with. Distinct from `--border` (#E5E5E5, a neutral grey) because the
@@ -201,9 +207,9 @@
          --line       card and cell borders
          --line-soft  the divider BETWEEN rows inside one card
          --track      the unfilled part of a progress meter */
-    --line: 0.9354 0.008 253.86; /* #E6EAEF */
-    --line-soft: 0.8812 0.013 244.27; /* #D1D9E0 */
-    --track: 0.9276 0.006 255; /* #E4E7EB */
+    --line: 0.8857 0.01 87.48; /* #DCD9D2 */
+    --line-soft: 0.8857 0.01 87.48; /* #DCD9D2 */
+    --track: 0.9402 0.007 88.64; /* #EDEBE6 */
 
     /* The activity plane's failure pair. Deliberately NOT `--destructive`
        (#C94A44): a run that went red on the change feed is drawn a shade
@@ -226,11 +232,11 @@
        `--endorse-ink` is the deeper value any accent *word* uses, so the
        accent never buys itself a contrast exemption. */
     --panel: 1 0 0; /* #FFFFFF */
-    --panel-foreground: 0.2542 0.0111 254.04; /* #1F2328 */
-    --panel-muted: 0.4951 0.0215 250.78; /* #59636E */
-    --panel-line: 0.2542 0.0111 254.04; /* #1F2328 */
+    --panel-foreground: 0.2134 0 0; /* #191919 */
+    --panel-muted: 0.4819 0 0; /* #5E5E5E */
+    --panel-line: 0.2134 0 0; /* #191919 */
     --panel-raised: 1 0 0; /* #FFFFFF */
-    --panel-raised-line: 0.8812 0.013 244.27; /* #D1D9E0 */
+    --panel-raised-line: 0.8857 0.01 87.48; /* #DCD9D2 */
     /* THE ONE RESERVED ACCENT. In the redesign it is the amber — #B8862F, the
        same value as `--amber` below — and that is what :root carries.
        `[data-accent]` can still swap the family for one of three other hues
@@ -246,10 +252,10 @@
     /* The ink on an accent fill. Ink, not white: white on #B8862F is 3.24:1
        and #141413 on it is 5.70:1. */
     --on-accent: 1 0 0; /* #FFFFFF */
-    --endorse: 0.2542 0.0111 254.04; /* #1F2328 */
-    --endorse-ink: 0.2542 0.0111 254.04; /* #1F2328 */
-    --endorse-soft: 0.9472 0.0069 247.9; /* #EAEEF2 */
-    --endorse-line: 0.7783 0.0163 248.04; /* #AFB8C1 */
+    --endorse: 0.2134 0 0; /* #191919 */
+    --endorse-ink: 0.2134 0 0; /* #191919 */
+    --endorse-soft: 0.9402 0.007 88.64; /* #EDEBE6 */
+    --endorse-line: 0.7576 0.0148 88.71; /* #B4B0A6 */
 
     /* ── OPR1 — THE FOUR KINDS, AND THE TWO WELLS ─────────────────────
        New names, for the pages the redesign rebuilds (design.md §3). A colour
@@ -269,19 +275,19 @@
 
        `--sunken` and `--well` are the two inset surfaces: text fields, inner
        rows, the track of a segmented control. */
-    --amber: 0.6539 0.006 255; /* #8E9194 */
-    --amber-ink: 0.53 0.006 255; /* #696C6F */
-    --amber-soft: 0.9472 0.0069 247.9; /* #EAEEF2 */
-    --idea: 0.4334 0.006 255; /* #4E5154 */
-    --idea-deep: 0.2678 0.006 255; /* #242629 */
-    --idea-soft: 0.9334 0.006 255; /* #E6E9ED */
-    --idea-wash: 0.9605 0.006 255; /* #EFF2F6 */
-    --version: 0.416 0.006 255; /* #4A4C4F */
-    --version-soft: 0.9343 0.006 255; /* #E7E9ED */
-    --seat: 0.5021 0.006 255; /* #626467 */
-    --seat-ink: 0.4094 0.006 255; /* #484A4D */
-    --seat-soft: 0.9339 0.006 255; /* #E6E9ED */
-    --seat-wash: 0.9706 0.006 255; /* #F3F6F9 */
+    --amber: 0.6539 0.006 90;
+    --amber-ink: 0.53 0.006 90;
+    --amber-soft: 0.9402 0.007 88.64; /* #EDEBE6 */
+    --idea: 0.4334 0.006 90;
+    --idea-deep: 0.2678 0.006 90;
+    --idea-soft: 0.9402 0.007 88.64; /* #EDEBE6 */
+    --idea-wash: 0.9698 0.0054 95.1; /* #F6F5F1 */
+    --version: 0.416 0.006 90;
+    --version-soft: 0.9402 0.007 88.64; /* #EDEBE6 */
+    --seat: 0.5021 0.006 90;
+    --seat-ink: 0.4094 0.006 90;
+    --seat-soft: 0.9402 0.007 88.64; /* #EDEBE6 */
+    --seat-wash: 0.9698 0.0054 95.1; /* #F6F5F1 */
     /* openproduct-asks AK-1 — THE FIVE TAGS, AND THE ONE PLACE A HUE MEANS A
        KIND AGAIN (owner decision, 2026-12-10). The kind colours above stay
        retired; an ask's tag — product, build, test, grow, advise — is told
@@ -295,13 +301,15 @@
     --tag-grow: 0.52 0.13 145;
     --tag-advise: 0.52 0.19 25;
     --tag-on: 1 0 0;
-    --sunken: 0.9782 0.0034 247.86; /* #F6F8FA */
-    --well: 0.9782 0.0034 247.86; /* #F6F8FA */
+    --sunken: 0.9698 0.0054 95.1; /* #F6F5F1 */
+    --well: 0.9698 0.0054 95.1; /* #F6F5F1 */
     /* The page's ground (see `body` below): the amber of the glow at the top
        and the ink of the dot grid. Tokens, so the dark ramp can answer with a
        dimmer glow and light dots without a second rule. */
-    --page-glow: 1 0 0; /* #FFFFFF */
-    --page-dot: 0.2542 0.0111 254.04; /* #1F2328 */
+    --page-fill: 0.9038 0.0113 89.73; /* #E2DFD7 */
+    --page-hover: 0.9284 0.0099 87.47; /* #EAE7E0 */
+    --page-glow: 0.9616 0.0057 84.57; /* #F4F2EE */
+    --page-dot: 0.2134 0 0; /* #191919 */
 
     /* FR0 — THE THREE TOKENS THAT ARE NOT WHOLE COLOURS.
 
@@ -390,102 +398,102 @@
        one. */
 
     /* the page, and the stack that sits on it */
-    --dk-background: 0.1763 0.014 258.36; /* #0D1117 */
-    --dk-card: 0.1763 0.014 258.36; /* #0D1117 */
-    --dk-popover: 0.2198 0.0182 255.71; /* #151B23 */
-    --dk-secondary: 0.2916 0.0202 260.62; /* #262C36 */
-    --dk-muted: 0.2198 0.0182 255.71; /* #151B23 */
-    --dk-accent: 0.2735 0.0179 251.92; /* #212830 */
-    --dk-surface-2: 0.2916 0.0202 260.62; /* #262C36 */
-    --dk-primary: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-primary-foreground: 0.1763 0.014 258.36; /* #0D1117 */
+    --dk-background: 0.2002 0 0; /* #161616 */
+    --dk-card: 0.2603 0 0; /* #242424 */
+    --dk-popover: 0.2603 0 0; /* #242424 */
+    --dk-secondary: 0.3329 0 0; /* #363636 */
+    --dk-muted: 0.2972 0 0; /* #2D2D2D */
+    --dk-accent: 0.2972 0 0; /* #2D2D2D */
+    --dk-surface-2: 0.3329 0 0; /* #363636 */
+    --dk-primary: 0.7983 0.1085 183.28; /* #5FD4C4 */
+    --dk-primary-foreground: 0.173 0 0; /* #101010 */
 
     /* ink */
-    --dk-foreground: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-card-foreground: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-popover-foreground: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-accent-foreground: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-secondary-foreground: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-copy: 0.9703 0.0103 247.93; /* #F0F6FC */
+    --dk-foreground: 0.9612 0 0; /* #F2F2F2 */
+    --dk-card-foreground: 0.9612 0 0; /* #F2F2F2 */
+    --dk-popover-foreground: 0.9612 0 0; /* #F2F2F2 */
+    --dk-accent-foreground: 0.9612 0 0; /* #F2F2F2 */
+    --dk-secondary-foreground: 0.9612 0 0; /* #F2F2F2 */
+    --dk-copy: 0.9612 0 0; /* #F2F2F2 */
     /* The quiet pair. Muted is #ACABA5 — 8.15:1 on the page, 7.42 on a card,
        6.57 on the sunken well — and faint sits one step under it (#A6A59F,
        7.59 / 6.92). The light ramp has one muted; the dark keeps the half
        step because a secondary row greys out faster on a dark ground. */
-    --dk-muted-foreground: 0.6769 0.0155 254.64; /* #9198A1 */
-    --dk-faint: 0.6769 0.0155 254.64; /* #9198A1 */
-    --dk-ink-2: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-ring: 0.9703 0.0103 247.93; /* #F0F6FC */
+    --dk-muted-foreground: 0.7668 0 0; /* #B3B3B3 */
+    --dk-faint: 0.7668 0 0; /* #B3B3B3 */
+    --dk-ink-2: 0.9612 0 0; /* #F2F2F2 */
+    --dk-ring: 0.9612 0 0; /* #F2F2F2 */
 
     /* lines */
-    --dk-border: 0.3837 0.0179 254.74; /* #3D444D */
-    --dk-input: 0.3837 0.0179 254.74; /* #3D444D */
-    --dk-border-hover: 0.4465 0.0207 256.36; /* #4D5560 */
-    --dk-border-strong: 0.5287 0.0179 257.24; /* #656C76 */
-    --dk-line: 0.3112 0.0221 259.38; /* #2A313C */
-    --dk-line-soft: 0.3837 0.0179 254.74; /* #3D444D */
-    --dk-track: 0.3 0.006 255; /* #2C2E31 */
-    --dk-rule-dot: 0.42 0.006 255; /* #4B4D50 */
-    --dk-avatar: 0.32 0.006 255; /* #313336 */
-    --dk-work-track: 0.29 0.006 255; /* #292B2E */
-    --dk-work-outline: 0.45 0.006 255; /* #535559 */
-    --dk-work-idle: 0.58 0.006 255; /* #787A7E */
-    --dk-work-idle-faint: 0.52 0.006 255; /* #67696C */
+    --dk-border: 0.3715 0 0; /* #404040 */
+    --dk-input: 0.3715 0 0; /* #404040 */
+    --dk-border-hover: 0.4313 0 0; /* #505050 */
+    --dk-border-strong: 0.5382 0 0; /* #6E6E6E */
+    --dk-line: 0.3715 0 0; /* #404040 */
+    --dk-line-soft: 0.3715 0 0; /* #404040 */
+    --dk-track: 0.3329 0 0; /* #363636 */
+    --dk-rule-dot: 0.42 0 0;
+    --dk-avatar: 0.32 0 0;
+    --dk-work-track: 0.29 0 0;
+    --dk-work-outline: 0.45 0 0;
+    --dk-work-idle: 0.58 0 0;
+    --dk-work-idle-faint: 0.52 0 0;
 
     /* washes — a tinted row, which on a dark page means lighter, not darker */
-    --dk-warning-wash: 0.235 0.006 255; /* #1C1E21 */
-    --dk-warning-wash-soft: 0.255 0.006 255; /* #212326 */
-    --dk-warning-soft: 0.29 0.006 255; /* #292B2E */
+    --dk-warning-wash: 0.235 0 0;
+    --dk-warning-wash-soft: 0.255 0 0;
+    --dk-warning-soft: 0.29 0 0;
     --dk-destructive-wash: 0.235 0.03 34.8;
     --dk-destructive-soft: 0.27 0.045 34.8;
-    --dk-info-soft: 0.29 0.006 255; /* #292B2E */
+    --dk-info-soft: 0.29 0 0;
     --dk-success-soft: 0.27 0.045 154.68;
-    --dk-agent-soft: 0.29 0.006 255; /* #292B2E */
-    --dk-kind-service-bg: 0.29 0.006 255; /* #292B2E */
+    --dk-agent-soft: 0.29 0 0;
+    --dk-kind-service-bg: 0.29 0 0;
     --dk-kind-job-bg: 0.27 0.045 154.68;
-    --dk-work-track-warning: 0.31 0.006 255; /* #2E3033 */
-    --dk-work-track-info: 0.31 0.006 255; /* #2E3033 */
+    --dk-work-track-warning: 0.31 0 0;
+    --dk-work-track-info: 0.31 0 0;
 
     /* tinted borders */
-    --dk-warning-soft-border: 0.4 0.006 255; /* #46484B */
-    --dk-info-border: 0.4 0.006 255; /* #46484B */
+    --dk-warning-soft-border: 0.4 0 0;
+    --dk-info-border: 0.4 0 0;
     --dk-success-border: 0.42 0.07 154.68;
-    --dk-warning-border: 0.4 0.006 255; /* #46484B */
+    --dk-warning-border: 0.4 0 0;
 
     /* chromatic ink and status */
     --dk-destructive: 0.74 0.13 34.83;
-    --dk-warning: 0.83 0.006 255; /* #C5C7CB */
-    --dk-success: 0.74 0.12 154.68;
-    --dk-info: 0.76 0.006 255; /* #AEB1B5 */
-    --dk-link: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-warning-strong: 0.83 0.006 255; /* #C5C7CB */
-    --dk-warning-pill: 0.83 0.006 255; /* #C5C7CB */
-    --dk-warning-ink: 0.85 0.006 255; /* #CBCED2 */
-    --dk-warning-accent: 0.78 0.006 255; /* #B5B8BB */
-    --dk-info-strong: 0.8 0.006 255; /* #BBBEC2 */
-    --dk-agent: 0.74 0.006 255; /* #A8ABAF */
-    --dk-agent-strong: 0.82 0.006 255; /* #C1C4C8 */
-    --dk-brand-amber: 0.78 0.006 255; /* #B5B8BB */
-    --dk-brand-amber-inverted: 0.8 0.006 255; /* #BBBEC2 */
-    --dk-verdict-pass: 0.74 0.12 154.68;
+    --dk-warning: 0.83 0 0;
+    --dk-success: 0.7805 0.1226 156.45; /* #6FCF97 */
+    --dk-info: 0.76 0 0;
+    --dk-link: 0.7983 0.1085 183.28; /* #5FD4C4 */
+    --dk-warning-strong: 0.83 0 0;
+    --dk-warning-pill: 0.83 0 0;
+    --dk-warning-ink: 0.85 0 0;
+    --dk-warning-accent: 0.78 0 0;
+    --dk-info-strong: 0.8 0 0;
+    --dk-agent: 0.74 0 0;
+    --dk-agent-strong: 0.82 0 0;
+    --dk-brand-amber: 0.78 0 0;
+    --dk-brand-amber-inverted: 0.8 0 0;
+    --dk-verdict-pass: 0.7805 0.1226 156.45; /* #6FCF97 */
     --dk-verdict-fail: 0.72 0.14 34.61;
-    --dk-status-healthy: 0.74 0.12 154.68;
+    --dk-status-healthy: 0.7805 0.1226 156.45; /* #6FCF97 */
     --dk-run-failed: 0.72 0.14 34.61;
     --dk-run-failed-ink: 0.78 0.12 34.83;
-    --dk-tier-bronze: 0.75 0.006 255; /* #ABAEB2 */
+    --dk-tier-bronze: 0.75 0 0;
 
     /* the ink ON a solid chip, which inverts with the chip */
     --dk-destructive-foreground: 0.18 0.01 34.83;
-    --dk-warning-foreground: 0.18 0.006 255; /* #101214 */
+    --dk-warning-foreground: 0.18 0 0;
     --dk-success-foreground: 0.18 0.01 154.68;
-    --dk-info-foreground: 0.18 0.006 255; /* #101214 */
+    --dk-info-foreground: 0.18 0 0;
 
     /* the frosted bar — the card's value under the page's light ink */
-    --dk-panel: 0.1763 0.014 258.36; /* #0D1117 */
-    --dk-panel-foreground: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-panel-muted: 0.6769 0.0155 254.64; /* #9198A1 */
-    --dk-panel-line: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-panel-raised: 0.2198 0.0182 255.71; /* #151B23 */
-    --dk-panel-raised-line: 0.3837 0.0179 254.74; /* #3D444D */
+    --dk-panel: 0.2603 0 0; /* #242424 */
+    --dk-panel-foreground: 0.9612 0 0; /* #F2F2F2 */
+    --dk-panel-muted: 0.7668 0 0; /* #B3B3B3 */
+    --dk-panel-line: 0.9612 0 0; /* #F2F2F2 */
+    --dk-panel-raised: 0.2603 0 0; /* #242424 */
+    --dk-panel-raised-line: 0.3715 0 0; /* #404040 */
 
     /* the tile, and the ink behind a dialog */
     --dk-tile-fill: 0.41 0.069;
@@ -494,36 +502,38 @@
 
     /* amber's dark accent — the other three hues carry theirs in their own
        `[data-accent]` block below, exactly as the light ones do. */
-    --dk-on-accent: 0.1763 0.014 258.36; /* #0D1117 */
-    --dk-endorse: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-endorse-ink: 0.9703 0.0103 247.93; /* #F0F6FC */
-    --dk-endorse-soft: 0.2916 0.0202 260.62; /* #262C36 */
-    --dk-endorse-line: 0.5287 0.0179 257.24; /* #656C76 */
+    --dk-on-accent: 0.173 0 0; /* #101010 */
+    --dk-endorse: 0.9612 0 0; /* #F2F2F2 */
+    --dk-endorse-ink: 0.9612 0 0; /* #F2F2F2 */
+    --dk-endorse-soft: 0.3329 0 0; /* #363636 */
+    --dk-endorse-line: 0.5382 0 0; /* #6E6E6E */
 
     /* the four kinds, lifted; the two wells; the page's ground */
-    --dk-amber: 0.78 0.006 255; /* #B5B8BB */
-    --dk-amber-ink: 0.83 0.006 255; /* #C5C7CB */
-    --dk-amber-soft: 0.2916 0.0202 260.62; /* #262C36 */
-    --dk-idea: 0.74 0.006 255; /* #A8ABAF */
-    --dk-idea-deep: 0.88 0.006 255; /* #D5D8DB */
-    --dk-idea-soft: 0.29 0.006 255; /* #292B2E */
-    --dk-idea-wash: 0.24 0.006 255; /* #1D1F22 */
-    --dk-version: 0.74 0.006 255; /* #A8ABAF */
-    --dk-version-soft: 0.29 0.006 255; /* #292B2E */
-    --dk-seat: 0.74 0.006 255; /* #A8ABAF */
-    --dk-seat-ink: 0.83 0.006 255; /* #C5C7CB */
-    --dk-seat-soft: 0.29 0.006 255; /* #292B2E */
-    --dk-seat-wash: 0.24 0.006 255; /* #1D1F22 */
+    --dk-amber: 0.78 0 0;
+    --dk-amber-ink: 0.83 0 0;
+    --dk-amber-soft: 0.3329 0 0; /* #363636 */
+    --dk-idea: 0.74 0 0;
+    --dk-idea-deep: 0.88 0 0;
+    --dk-idea-soft: 0.3329 0 0; /* #363636 */
+    --dk-idea-wash: 0.2972 0 0; /* #2D2D2D */
+    --dk-version: 0.74 0 0;
+    --dk-version-soft: 0.3329 0 0; /* #363636 */
+    --dk-seat: 0.74 0 0;
+    --dk-seat-ink: 0.83 0 0;
+    --dk-seat-soft: 0.3329 0 0; /* #363636 */
+    --dk-seat-wash: 0.2972 0 0; /* #2D2D2D */
     --dk-tag-product: 0.76 0.13 305;
     --dk-tag-build: 0.76 0.11 255;
     --dk-tag-test: 0.76 0.08 195;
     --dk-tag-grow: 0.76 0.12 145;
     --dk-tag-advise: 0.76 0.12 25;
     --dk-tag-on: 0.2 0.02 255;
-    --dk-sunken: 0.2198 0.0182 255.71; /* #151B23 */
-    --dk-well: 0.2198 0.0182 255.71; /* #151B23 */
-    --dk-page-glow: 0.1763 0.014 258.36; /* #0D1117 */
-    --dk-page-dot: 0.9703 0.0103 247.93; /* #F0F6FC */
+    --dk-sunken: 0.2972 0 0; /* #2D2D2D */
+    --dk-well: 0.2972 0 0; /* #2D2D2D */
+    --dk-page-fill: 0.3092 0 0; /* #303030 */
+    --dk-page-hover: 0.2562 0 0; /* #232323 */
+    --dk-page-glow: 0.2002 0 0; /* #161616 */
+    --dk-page-dot: 0.9612 0 0; /* #F2F2F2 */
   }
 
 
@@ -712,6 +722,8 @@
     --tag-on: var(--dk-tag-on);
     --sunken: var(--dk-sunken);
     --well: var(--dk-well);
+    --page-fill: var(--dk-page-fill);
+    --page-hover: var(--dk-page-hover);
     --page-glow: var(--dk-page-glow);
     --page-dot: var(--dk-page-dot);
   }
@@ -829,7 +841,9 @@
       --tag-on: var(--dk-tag-on);
       --sunken: var(--dk-sunken);
       --well: var(--dk-well);
-      --page-glow: var(--dk-page-glow);
+      --page-fill: var(--dk-page-fill);
+    --page-hover: var(--dk-page-hover);
+    --page-glow: var(--dk-page-glow);
       --page-dot: var(--dk-page-dot);
     }
   }
@@ -949,7 +963,8 @@
     font-size: 14px;
     -webkit-font-smoothing: antialiased;
   }
-  /* The redesign's base: Hanken Grotesk at 15px. `html` KEEPS 14px, and OPR1
+  /* The redesign's base: the system face at
+     14px/20px (RD-1). `html` KEEPS 14px, and OPR1
      looked at moving it: every rem-based reservation above (`--tabbar-reserve`
      is 4.5rem and says so) and every rem spacing utility on a page that has
      not been rebuilt yet resolves against the root, so a 15px root would
@@ -957,7 +972,8 @@
      no layout. The type the page inherits is 15px either way, because it is
      set here on `body` in pixels. */
   body {
-    font-size: 15px;
+    font-size: 14px;
+    line-height: 1.42857;
   }
   /* THE PAGE'S GROUND (openproduct-left-rail LR1, design §1 rule 8): flat.
      The amber glow and the dot grid are gone; the page is `--background`
@@ -1056,7 +1072,7 @@
      From 960px it is pinned beside the content and scrolls on its own, and
      the attribute no longer matters.
 
-     The bar is 68px on a phone and 56px from `sm` (`shell/top-panel.tsx`),
+     The bar is 68px on a phone and 60px from `sm` (`shell/top-panel.tsx`),
      so the drawer and the pinned rail both start under it. */
   [data-site-rail-nav] {
     display: none;
@@ -1088,11 +1104,11 @@
   }
   @media (min-width: 640px) {
     :root[data-site-rail] [data-site-rail-nav] {
-      top: 56px;
+      top: 60px;
       padding-bottom: 0;
     }
     :root[data-site-rail] [data-site-rail-scrim] {
-      inset: 56px 0 0 0;
+      inset: 60px 0 0 0;
     }
   }
   @media (min-width: 960px) {
@@ -1101,13 +1117,14 @@
       display: block;
       position: sticky;
       z-index: auto;
-      top: 56px;
+      top: 60px;
       bottom: auto;
       left: auto;
-      width: 264px;
+      width: 200px;
+      background: oklch(var(--background));
       flex: none;
       scrollbar-width: thin;
-      height: calc(100dvh - 56px);
+      height: calc(100dvh - 60px);
       border-right: 1px solid oklch(var(--border));
       padding-bottom: 0;
     }

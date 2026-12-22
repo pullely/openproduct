@@ -102,7 +102,7 @@ export default async function CollectionsPage() {
                     {collection.title}
                   </div>
                   {collection.blurb ? (
-                    <p className="m-0 mt-1.5 text-[15px] leading-[1.5] text-copy">
+                    <p className="m-0 mt-1.5 text-[14px] leading-[1.5] text-copy">
                       {collection.blurb}
                     </p>
                   ) : null}

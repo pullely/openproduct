@@ -37,7 +37,7 @@ export type ProductTab = (typeof PRODUCT_TABS)[number];
 export const PRODUCT_TAB_LABELS: Record<ProductTab, string> = {
   about: "About",
   updates: "Updates",
-  asks: "Asks",
+  asks: "Help wanted",
   crew: "Crew",
   talk: "Talk",
 };
@@ -77,7 +77,7 @@ export interface ProductTabLink {
   readonly label: string;
   readonly href: string;
   readonly current: boolean;
-  /** A number beside the label (the open asks), or null for none. Never a
+  /** A number beside the label (updates, what is asked for), or null for none. Never a
    *  zero: a tab with nothing to count says only its name. */
   readonly count: number | null;
 }

@@ -83,7 +83,7 @@ export function PostsManager({ slug }: { slug: string }) {
 
   return (
     <section data-posts-manager aria-labelledby="studio-posts-heading" className="flex flex-col gap-2.5">
-      <h3 id="studio-posts-heading" className="m-0 text-[15px] font-semibold text-foreground">
+      <h3 id="studio-posts-heading" className="m-0 text-[14px] font-semibold text-foreground">
         Posts · {posts.length}
       </h3>
       {message ? (
@@ -102,7 +102,7 @@ export function PostsManager({ slug }: { slug: string }) {
               <li key={post.id} data-studio-post={post.id} className="flex flex-col gap-2 rounded-[14px] bg-well p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-[15px] font-semibold text-foreground">{headline}</span>
+                    <span className="truncate text-[14px] font-semibold text-foreground">{headline}</span>
                     <span className="text-[13px] text-muted-foreground">
                       {PRODUCT_POST_KIND_LABELS[post.kind]} ·{" "}
                       {draft ? "Draft" : post.publishedAt ? `Posted ${post.publishedAt.slice(0, 10)}` : "Posted"}

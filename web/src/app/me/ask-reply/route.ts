@@ -40,7 +40,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const answer1 = typeof body.answer1 === "string" ? body.answer1.trim() : "";
   const answer2 = typeof body.answer2 === "string" ? body.answer2.trim() : "";
-  if (answer1.length === 0 || answer1.length > ASK_ANSWER_MAX) {
+  // RD-1 — a poll is answered with a choice's place in the list, and core
+  // checks it against the poll's own choices.
+  const choice = typeof body.choice === "number" && Number.isInteger(body.choice) && body.choice >= 0 ? body.choice : null;
+  if (choice === null && (answer1.length === 0 || answer1.length > ASK_ANSWER_MAX)) {
     return refused(422, "Some fields need another look", { answer1: [`1–${ASK_ANSWER_MAX} characters`] });
   }
   if (answer2.length > ASK_ANSWER_MAX) {
@@ -52,12 +55,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!session) return new NextResponse(null, { status: 401, headers: NO_STORE });
 
   const result = await replyToAsk(session.accessToken, askId, {
-    answer1,
+    ...(choice === null ? { answer1 } : { choice }),
     ...(answer2 ? { answer2 } : {}),
     ...(rating ? { rating } : {}),
   });
   if (result.kind === "unauthorized") return new NextResponse(null, { status: 401, headers: NO_STORE });
   if (result.kind === "refused") return refused(result.status, result.message, result.fields);
   if (result.kind !== "ok") return refused(502, "That did not go through. Try again in a moment");
-  return NextResponse.json({ data: { reply: result.data.reply } }, { status: 201, headers: NO_STORE });
+  return NextResponse.json({ data: { reply: result.data.reply, poll: result.data.poll ?? null } }, { status: 201, headers: NO_STORE });
 }

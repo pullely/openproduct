@@ -91,7 +91,7 @@ export function MeSections({
             key={section.key}
             href={meSectionHref(section.key)}
             {...(on ? { "aria-current": "page" as const } : {})}
-            className={`flex min-h-[40px] items-center gap-3 rounded-[14px] px-2.5 text-[15px] no-underline transition-colors max-md:min-h-[44px] max-md:shrink-0 max-md:gap-2 max-md:whitespace-nowrap max-md:rounded-full max-md:px-3.5 ${
+            className={`flex min-h-[40px] items-center gap-3 rounded-[14px] px-2.5 text-[14px] no-underline transition-colors max-md:min-h-[44px] max-md:shrink-0 max-md:gap-2 max-md:whitespace-nowrap max-md:rounded-full max-md:px-3.5 ${
               on
                 ? "font-semibold text-foreground max-md:bg-primary max-md:text-primary-foreground"
                 : "text-copy hover:bg-accent max-md:bg-card max-md:font-medium"
@@ -139,4 +139,4 @@ export const ME_LIST = "m-0 grid list-none gap-3.5 p-0 max-sm:gap-2.5";
 
 /** What a section says when it holds nothing: one line in `--muted`, no box
  *  (boards `Me`, `PhoneMe`). */
-export const ME_EMPTY = "m-0 text-[15px] text-muted-foreground max-sm:px-1.5 max-sm:py-1";
+export const ME_EMPTY = "m-0 text-[14px] text-muted-foreground max-sm:px-1.5 max-sm:py-1";

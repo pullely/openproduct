@@ -7,16 +7,16 @@
 // slate edge on the card and a slate chip.
 
 /** The sunken pill a group of segments sits in. */
-export const TALK_SEGMENTS = "flex gap-0.5 rounded-full bg-foreground/[0.06] p-[3px]";
+export const TALK_SEGMENTS = "flex rounded-full bg-secondary p-[3px]";
 
-/** One segment: 34px, 13px; 44px on a phone. */
+/** One segment: 36px, 14px; 44px on a phone. */
 export const TALK_SEGMENT =
-  "inline-flex h-[34px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] transition-colors max-sm:h-[44px] max-sm:px-[11px]";
+  "inline-flex h-[36px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[14px] transition-colors max-sm:h-[44px] max-sm:px-[11px]";
 export const TALK_SEGMENT_ON = "bg-card font-semibold text-foreground";
 export const TALK_SEGMENT_OFF = "font-medium text-muted-foreground hover:text-foreground";
 
 /** A radio drawn as a segment: the input is the control, the span is its face. */
-export const TALK_SEGMENT_FACE = `${TALK_SEGMENT} font-medium text-muted-foreground peer-checked:bg-card peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring`;
+export const TALK_SEGMENT_FACE = `${TALK_SEGMENT} font-medium text-foreground peer-checked:bg-card peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring`;
 
 /** The pill field: 44px, 16px so a phone does not zoom. */
 export const TALK_FIELD =
@@ -25,8 +25,8 @@ export const TALK_FIELD =
 /** A thread's card. The edge is always there so a private card is the same
  *  size as a public one; only its colour says which. */
 export const TALK_CARD =
-  "flex flex-col gap-3 rounded-[16px] border-[1.5px] bg-card p-[18px] max-sm:p-[14px]";
-export const TALK_CARD_PUBLIC = "border-transparent";
+  "flex flex-col gap-3 rounded-[16px] border bg-card px-[22px] py-5 max-sm:px-4 max-sm:py-[18px]";
+export const TALK_CARD_PUBLIC = "border-border";
 export const TALK_CARD_PRIVATE = "border-version/[0.28]";
 
 /** The badge at a card's right: mono, 26px. */

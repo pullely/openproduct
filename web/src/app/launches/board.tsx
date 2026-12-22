@@ -130,7 +130,7 @@ function BoardRow({ entry, position }: { entry: BoardEntry; position: number }) 
         </h2>
 
         {entry.tagline ? (
-          <p className="m-0 mt-[2px] max-w-[70ch] text-[15px] leading-[1.45] text-copy">
+          <p className="m-0 mt-[2px] max-w-[70ch] text-[14px] leading-[1.45] text-copy">
             {entry.tagline}
           </p>
         ) : null}

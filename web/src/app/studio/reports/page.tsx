@@ -143,7 +143,7 @@ function FlagRow({ flag, action }: { flag: PublicFlag; action: string }) {
   return (
     <div className={STUDIO_RECORD}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-[15px] font-semibold text-foreground">{copy.title}</span>
+        <span className="text-[14px] font-semibold text-foreground">{copy.title}</span>
         <span className="font-mono text-[13px] text-muted-foreground">
           {flag.subjectKind} · {flag.subjectRef}
         </span>
@@ -203,7 +203,7 @@ function ReportRow({ report, action }: { report: QueuedReport; action: string })
   return (
     <div className={STUDIO_RECORD}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-[15px] font-semibold text-foreground">
+        <span className="text-[14px] font-semibold text-foreground">
           {REPORT_REASON_LABELS[report.reason]}
         </span>
         <span className="font-mono text-[13px] text-muted-foreground">

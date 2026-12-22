@@ -113,7 +113,7 @@ export function FinishListing({
         >
           ×
         </button>
-        <h2 className="m-0 text-[15px] font-semibold leading-[1.35] text-foreground">{title}</h2>
+        <h2 className="m-0 text-[14px] font-semibold leading-[1.35] text-foreground">{title}</h2>
         <p className="m-0 text-[13px] leading-[1.5] text-muted-foreground">
           {savedCategory && !plan.hidden ? "Saved. It shows on the products list within a minute. " : null}
           {lead}

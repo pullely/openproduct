@@ -267,7 +267,7 @@ export default function DocsPage() {
             {/* CP-R5 — the full list is reference, one click away: the sentence
                 above says what it is, and /docs/formulas reads each in full. */}
             <details className="group mt-4" data-docs-formulas>
-              <summary className="tap inline-flex cursor-pointer list-none items-center gap-1.5 text-[15px] font-medium text-foreground hover:text-copy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+              <summary className="tap inline-flex cursor-pointer list-none items-center gap-1.5 text-[14px] font-medium text-foreground hover:text-copy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                 <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">
                   ›
                 </span>
@@ -291,7 +291,7 @@ export default function DocsPage() {
                         {formula.id}
                       </AppLink>
                     </dt>
-                    <dd className="m-0 max-w-[62ch] text-[14.5px] leading-[1.7] text-muted-foreground">
+                    <dd className="m-0 max-w-[62ch] text-[14px] leading-[1.7] text-muted-foreground">
                       {formula.sentence}
                     </dd>
                   </div>

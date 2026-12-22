@@ -111,3 +111,19 @@ export function progressSegments(counts: MilestoneCounts | null | undefined): bo
 /** The most segments a bar draws. A product with more milestones than this
  *  gets one proportional bar instead of sixty slivers. */
 export const PROGRESS_SEGMENT_LIMIT = 12;
+
+/**
+ * The three stages the public pages speak of (RD-5): an idea, being built, in
+ * production. A crew can still say "On stage" for a product it is showing
+ * around before release; to a reader that is a product being built.
+ */
+export const PUBLIC_STAGES = ["idea", "building", "production"] as const;
+export type PublicStage = (typeof PUBLIC_STAGES)[number];
+export const PUBLIC_STAGE_LABEL: Readonly<Record<PublicStage, string>> = {
+  idea: "Idea",
+  building: "Being built",
+  production: "In production",
+};
+export function publicStage(stage: ProductStage): PublicStage {
+  return stage === "stage" ? "building" : stage;
+}

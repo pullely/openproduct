@@ -101,7 +101,7 @@ export function Comments({
           // A locked thread STAYS READABLE — locking ends a conversation, it
           // does not retract it. The composer goes, because a box that posts
           // nowhere is worse than an absent one.
-          <p className="m-0 mt-4 max-w-[70ch] rounded-[14px] bg-well px-3.5 py-3 text-[15px] text-muted-foreground">
+          <p className="m-0 mt-4 max-w-[70ch] rounded-[14px] bg-well px-3.5 py-3 text-[14px] text-muted-foreground">
             Closed to new comments.
           </p>
         ) : (
@@ -159,7 +159,7 @@ function Comment({ post, home }: { post: PublicPost; home: string }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2 leading-[1.3]">
           {/* XP-5 — a name is a link or plain text, never a dead link. */}
-          <PersonName name={name} handle={post.authorHandle} className="tap-h text-[15px] font-semibold text-foreground" />
+          <PersonName name={name} handle={post.authorHandle} className="tap-h text-[14px] font-semibold text-foreground" />
           {post.authorIsMaintainer ? <MaintainerBadge /> : null}
           {/* PP0 — the tag a titled discussion used to carry, on the comment. */}
           {post.tag ? (
@@ -174,7 +174,7 @@ function Comment({ post, home }: { post: PublicPost; home: string }) {
         </div>
         {/* A removed comment keeps its place and says so — the conversation
             around it still follows (TS-3). */}
-        <div className={`mt-1.5 max-w-[70ch] text-[15px] leading-[1.6] text-copy ${post.state === "removed" ? "italic text-muted-foreground" : ""}`}>
+        <div className={`mt-1.5 max-w-[70ch] text-[14px] leading-[1.6] text-copy ${post.state === "removed" ? "italic text-muted-foreground" : ""}`}>
           <PostBody nodes={post.body} />
         </div>
         {/* DQ1 — the design's `▲`. NOT on a removed comment: there are no
