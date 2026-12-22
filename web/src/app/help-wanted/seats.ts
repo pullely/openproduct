@@ -345,3 +345,8 @@ export function seatsShownLine(shown: number, total: number): string {
 export const SEATS_EMPTY = "No product has an open seat or an ask right now.";
 
 export const SEATS_MORE_LABEL = "Show more";
+
+/** The help list at one product stage; `all` is the whole list. */
+export function atSeatStage<T extends { readonly product: { readonly stage: ProductStage | null } }>(items: readonly T[], stage: SeatStageFilter): T[] {
+  return stage === "all" ? [...items] : items.filter((item) => item.product.stage === stage);
+}
