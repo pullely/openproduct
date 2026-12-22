@@ -79,7 +79,7 @@ export function NeedsYou({ slug }: { slug: string }) {
         const name = seatRequesterName(request);
         return (
           <div key={request.id} className={ROW}>
-            <span className="min-w-0 flex-[1_1_240px] text-[15px] text-foreground max-sm:text-[13px] max-sm:leading-[1.35]">
+            <span className="min-w-0 flex-[1_1_240px] text-[14px] text-foreground max-sm:text-[13px] max-sm:leading-[1.35]">
               {request.requester.handle ? (
                 <AppLink href={`/@${request.requester.handle}`} className="tap-h font-semibold text-foreground no-underline hover:underline">
                   {name}
@@ -104,7 +104,7 @@ export function NeedsYou({ slug }: { slug: string }) {
         const name = thread.authorName ?? thread.authorHandle ?? "Somebody";
         return (
           <div key={thread.id} className={ROW} data-needs-you-thread>
-            <span className="min-w-0 flex-[1_1_240px] text-[15px] text-foreground max-sm:text-[13px] max-sm:leading-[1.35]">
+            <span className="min-w-0 flex-[1_1_240px] text-[14px] text-foreground max-sm:text-[13px] max-sm:leading-[1.35]">
               {/* Desktop board: "{name} started a private thread". Phone
                   board: "Private thread from {name}". */}
               <span className="max-sm:hidden">
@@ -129,7 +129,7 @@ export function NeedsYou({ slug }: { slug: string }) {
       })}
       {draftsOf(needsYou).map((draft) => (
         <div key={draft.id} className={ROW}>
-          <span className="min-w-0 flex-[1_1_240px] break-words text-[15px] text-foreground max-sm:text-[13px] max-sm:leading-[1.35]">
+          <span className="min-w-0 flex-[1_1_240px] break-words text-[14px] text-foreground max-sm:text-[13px] max-sm:leading-[1.35]">
             {draftLine(draft)}
           </span>
           <AppLink href={continuePostPath(slug, draft.id)} className={`${BTN_SOFT_SMALL} ${FOCUS}`}>

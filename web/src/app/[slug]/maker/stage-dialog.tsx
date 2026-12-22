@@ -242,7 +242,7 @@ export function StageDialog({
                     </svg>
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="text-[15px] font-semibold text-foreground">{option.label}</span>
+                    <span className="text-[14px] font-semibold text-foreground">{option.label}</span>
                     <span className="text-[13px] text-muted-foreground">{option.sub}</span>
                   </span>
                 </button>
@@ -283,7 +283,7 @@ export function StageDialog({
           <button
             type="button"
             onClick={onClose}
-            className={`inline-flex h-[40px] cursor-pointer items-center rounded-full border-0 bg-transparent px-[18px] text-[15px] font-semibold text-muted-foreground hover:text-foreground max-sm:h-[44px] ${FOCUS}`}
+            className={`inline-flex h-[40px] cursor-pointer items-center rounded-full border-0 bg-transparent px-[18px] text-[14px] font-semibold text-muted-foreground hover:text-foreground max-sm:h-[44px] ${FOCUS}`}
           >
             Cancel
           </button>

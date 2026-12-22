@@ -318,3 +318,15 @@ export function screenshotAlt(name: string, observedAt: string): string {
   const day = observedAt.slice(0, 10);
   return `An automated screenshot of ${name}, captured on ${day}. Not a picture chosen by its makers.`;
 }
+
+/**
+ * RD-5 — the picture a product's card shows: the hero its makers chose, or
+ * the page's screenshot when they chose none. The same order the product's
+ * own page draws them in.
+ */
+export function coverOf(media: readonly MediaFact[]): MediaThumbnail | null {
+  const cover = heroOf(media) ?? screenshotOf(media);
+  if (!cover) return null;
+  const { ref, alt, width, height } = cover.value;
+  return { ref, alt, width, height };
+}

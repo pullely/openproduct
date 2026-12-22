@@ -165,7 +165,7 @@ function Row({
         {/* Not a link: it went where the title goes, and the title now
             covers the row (FR2). */}
         {row.tagline ? (
-          <p className="m-0 mt-1 text-[15px] leading-[1.5] text-copy">{row.tagline}</p>
+          <p className="m-0 mt-1 text-[14px] leading-[1.5] text-copy">{row.tagline}</p>
         ) : null}
         {/* `relative z-10` — the history line carries its own links, and they
             must sit above the title's stretch. */}

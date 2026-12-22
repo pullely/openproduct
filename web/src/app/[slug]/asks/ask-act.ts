@@ -12,10 +12,13 @@ import {
   ASK_REPLY_STATUSES,
   type AskReplyStatus,
   type MyAskReply,
+  type PollStanding,
 } from "@openproduct/contracts";
 
+import { readPollStanding } from "../../ui/overlay";
+
 export type AskActResult =
-  | { ok: true; reply: MyAskReply }
+  | { ok: true; reply: MyAskReply; poll: PollStanding | null }
   | { ok: false; signedOut: boolean; message: string; fields: Record<string, string[]> };
 
 const FAILED = "That did not go through. Try again in a moment";
@@ -37,11 +40,11 @@ export function readMyAskReply(askId: string | null, raw: unknown): MyAskReply |
 async function answerOf(askId: string | null, res: Response): Promise<AskActResult> {
   if (res.status === 401) return failure("Sign in to send this", {}, true);
   const body = (await res.json().catch(() => null)) as
-    | { data?: { reply?: unknown }; error?: { message?: string; fields?: Record<string, string[]> } }
+    | { data?: { reply?: unknown; poll?: unknown }; error?: { message?: string; fields?: Record<string, string[]> } }
     | null;
   if (res.ok) {
     const reply = readMyAskReply(askId, body?.data?.reply);
-    return reply ? { ok: true, reply } : failure(FAILED);
+    return reply ? { ok: true, reply, poll: readPollStanding(body?.data?.poll) } : failure(FAILED);
   }
   return failure(body?.error?.message ?? FAILED, body?.error?.fields ?? {});
 }
@@ -63,7 +66,7 @@ async function post(path: string, askId: string | null, body: unknown, fetchImpl
 
 /** Send a reply to the crew. */
 export function sendAskReply(
-  input: { askId: string; answer1: string; answer2: string; rating: string | null },
+  input: { askId: string; answer1: string; answer2: string; rating: string | null; choice?: number | null },
   fetchImpl: typeof fetch = fetch,
 ): Promise<AskActResult> {
   return post(
@@ -71,7 +74,7 @@ export function sendAskReply(
     input.askId,
     {
       ask: input.askId,
-      answer1: input.answer1,
+      ...(typeof input.choice === "number" ? { choice: input.choice } : { answer1: input.answer1 }),
       ...(input.answer2.trim() ? { answer2: input.answer2 } : {}),
       ...(input.rating ? { rating: input.rating } : {}),
     },

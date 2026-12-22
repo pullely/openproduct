@@ -36,6 +36,7 @@ import {
   type MeOverlay,
   type MyAskReply,
   type OverlayCrew,
+  type PollStanding,
   type ProductPostReaction,
 } from "@openproduct/contracts";
 
@@ -161,6 +162,7 @@ export function parseOverlay(body: unknown): MeOverlay | null {
     // AK-1 — my own reply to each ask the page drew. Read member by member,
     // so an older body without it is still an overlay (no reply reads as mine).
     askReplies: readAskReplies(o.askReplies),
+    polls: readPolls(o.polls),
   };
 }
 
@@ -168,6 +170,21 @@ export function parseOverlay(body: unknown): MeOverlay | null {
 // rather than imported (as a crew role is, below): this file is in every
 // page's bundle, and the contract's asks module would ride along with three
 // constants. `tests/web/src/asks.test.ts` holds them equal to the contract's.
+/** RD-1 — how the polls this visitor may see stand. Absent from an API that
+ *  has no polls yet, which reads as none. */
+function readPolls(raw: unknown): PollStanding[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(readPollStanding).filter((standing): standing is PollStanding => standing !== null);
+}
+
+export function readPollStanding(raw: unknown): PollStanding | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { askId, choice, counts } = raw as Record<string, unknown>;
+  if (typeof askId !== "string" || !Array.isArray(counts)) return null;
+  if (!counts.every((count) => typeof count === "number" && Number.isFinite(count) && count >= 0)) return null;
+  return { askId, choice: typeof choice === "number" ? choice : null, counts: counts as number[] };
+}
+
 const ASK_ID_RE = /^ask_[0-9a-f]{32}$/;
 const ASK_REPLY_ID_RE = /^arp_[0-9a-f]{32}$/;
 const ASK_REPLY_STATUSES: readonly unknown[] = ["new", "accepted", "thanked", "passed"];
@@ -577,7 +594,7 @@ export function setOpeningRequested(openingId: string): () => void {
  * ask; a no-op unless the overlay is `ready` — a visitor whose replies were
  * never received has nothing here to correct, and the next read tells them.
  */
-export function setMyAskReply(reply: MyAskReply): void {
+export function setMyAskReply(reply: MyAskReply, poll: PollStanding | null = null): void {
   const before = store.state;
   if (before.status !== "ready") return;
   publish({
@@ -585,6 +602,7 @@ export function setMyAskReply(reply: MyAskReply): void {
     overlay: {
       ...before.overlay,
       askReplies: [...before.overlay.askReplies.filter((mine) => mine.askId !== reply.askId), reply],
+      polls: poll ? [...before.overlay.polls.filter((entry) => entry.askId !== poll.askId), poll] : before.overlay.polls,
     },
   });
 }

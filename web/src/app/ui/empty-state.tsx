@@ -49,7 +49,7 @@ export function EmptyState({
 }) {
   return (
     <div className={className}>
-      <p className="m-0 text-[15px] leading-[1.55] text-copy">{says}</p>
+      <p className="m-0 text-[14px] leading-[1.55] text-copy">{says}</p>
       {action ? <p className="m-0 mt-3 text-[14px]">{action}</p> : null}
       <details className="group mt-3">
         <summary className="cursor-pointer list-none text-[13px] text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">

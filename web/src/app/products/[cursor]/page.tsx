@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { breadcrumbJsonLd, catalogueMomentCopy, cataloguePagePath, frontPageEligible } from "@openproduct/contracts";
 
-import { PRODUCT_GRID, ProductCard } from "../../feed/product-card";
+import { PRODUCT_LIST, ProductCard } from "../../feed/product-card";
 import { PRODUCTS_MORE_LABEL, PRODUCTS_ORDER_SEGMENT, PRODUCTS_STAGE_SEGMENT, productsShownLine } from "../../feed/products";
 import { fetchDirectoryPage, publicApexOrigin } from "../../public-api";
 import { BOARD_PAGE, BTN_SOFT, EMPTY_NOTE, FOCUS, PAGE_TITLE } from "../../ui/design";
@@ -98,7 +98,7 @@ export default async function CataloguePage({ params }: { params: Promise<{ curs
           Products, continued
         </h2>
         {shown.length > 0 ? (
-          <ul className={PRODUCT_GRID} data-product-cards>
+          <ul className={PRODUCT_LIST} data-product-cards>
             {shown.map((card) => (
               <ProductCard key={card.slug} card={card} returnTo={cataloguePagePath(cursor)} />
             ))}

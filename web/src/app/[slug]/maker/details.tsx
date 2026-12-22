@@ -20,7 +20,7 @@ export type Look = "shipping" | "idea";
 /** The pitch as each page draws it: 18px copy under a shipping product's
  *  name; the serif italic quote on an idea's note. */
 const PITCH_CLASS: Record<Look, string> = {
-  shipping: "m-0 max-w-[640px] text-card-title font-normal leading-[1.5] text-copy [text-wrap:pretty] max-sm:text-[15px]",
+  shipping: "m-0 text-[16px] font-normal leading-[1.5] text-foreground [text-wrap:pretty] [overflow-wrap:anywhere]",
   idea: "m-0 font-serif text-title italic leading-[1.3] text-idea-deep [text-wrap:pretty] max-sm:text-card-title max-sm:leading-[1.35]",
 };
 

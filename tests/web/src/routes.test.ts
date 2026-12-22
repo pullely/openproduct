@@ -24,6 +24,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  DEMAND_FLOOR,
+  chooseAskReplyCount,
   LISTING_STEPS,
   listingStepPath,
   DIRECTORY_CONSENT_NOTE,
@@ -42,6 +44,8 @@ import {
   publishedRules,
 } from "@openproduct/contracts";
 
+import { productTabLinks } from "@openproduct-web/app/[slug]/tabs";
+import { helpSpotsLine } from "@openproduct-web/app/help/help-view";
 import { PENDING, pendingLabel, pendingProps } from "@openproduct-web/app/ui/pending";
 import { publicThreadCount } from "@openproduct-web/app/talk/model";
 import { FOOTER_LINKS, SEARCH_PLACEHOLDER } from "@openproduct-web/app/shell/shell";
@@ -106,12 +110,14 @@ const ROUTE_SOURCES = [
   "feed/product-card.tsx",
   "feed/product-list.tsx",
   "feed/follow-product.tsx",
+  // Help wanted: its page, its list, and the one card an ask, a poll and a
+  // seat share.
   "help-wanted/page.tsx",
-  "help-wanted/seat-card.tsx",
-  "help-wanted/seat-list.tsx",
-  // AK-2 — an ask's card beside the seats.
-  "help-wanted/ask-card.tsx",
+  "help-wanted/seats-view.tsx",
+  "help-wanted/help-list.tsx",
+  "help/help-card.tsx",
   "[slug]/product-page.tsx",
+  "[slug]/product-side.tsx",
   "people/(index)/page.tsx",
   "people/[handle]/page.tsx",
 ] as const;
@@ -163,24 +169,25 @@ describe("no route renders a zero where it means 'not measured'", () => {
   });
 
   it("the product page's unobserved stats render the dash, never a count", () => {
-    const page = read("[slug]/product-page.tsx");
-    // SN2 lit Activity and EN2 lit Endorsed by. Both now render a
-    // MetricValue — which takes the METRIC rather than a number, so a caller
-    // cannot forget the absent branch: the dash comes from there being
-    // nothing to pass, not from somebody remembering to check.
-    //
-    // That structural property is what makes it safe to have retired the
-    // PENDING placeholders: the surface can no longer print a zero for a
-    // figure it does not hold, because it has no number to print.
-    expect(page).toContain("<MetricValue metric={merges}");
-    // VC6 dropped `now` from MetricValue: its tooltip is the ABSOLUTE
-    // instant, which needs no clock. What this pins is unchanged — that the
-    // component takes the METRIC rather than a number, so a caller cannot
-    // forget the absent branch.
-    expect(page).toContain("<MetricValue metric={endorsementsRecent} />");
-    expect(page).toContain("PENDING.activity");
-    // And nothing on the page passes a bare count to a StatCard.
-    expect(code("[slug]/product-page.tsx")).not.toMatch(/value=\{(endorsements|merges)\.value\}/);
+    // The figures read from the repository are rows of the Details card, and
+    // each is drawn only when there IS one: an unobserved figure has no row,
+    // so it cannot be printed as a zero (OPC-C).
+    const side = read("[slug]/product-side.tsx");
+    expect(side).toContain('const changes = metricsByKey(profile.metrics).get("merges.7d");');
+    expect(side).toMatch(/\{changes \? \(\s*<Row label="Changes in 7 days">\s*<MetricValue metric=\{changes\} \/>/);
+    expect(side).toMatch(/\{issues \? \(\s*<Row label="Open issues"/);
+    // A signal nobody read, or one past its horizon, is not a row either.
+    expect(side).toContain("filter((signal) => !signal.withdrawn && signal.value !== null)");
+    // `MetricValue` takes the METRIC rather than a number, so a caller cannot
+    // forget the absent branch, and nothing here passes a bare count.
+    for (const file of ["[slug]/product-page.tsx", "[slug]/product-side.tsx"]) {
+      expect(code(file)).not.toMatch(/value=\{(endorsements|merges|changes|issues)\.value\}/);
+    }
+    // The two public counts in the header are drawn above zero only: a
+    // product with neither says it is new rather than showing a pair of zeros.
+    const stats = read("ui/product-stats.tsx");
+    expect(stats).toContain("{up > 0 ? <Stat");
+    expect(stats).toContain("{follow > 0 ? <Stat");
   });
 
   it("SN2's renderer takes a metric, not a number — the absent branch is structural", () => {
@@ -222,8 +229,8 @@ describe("no route renders a zero where it means 'not measured'", () => {
     // a reader who did not know it was there, and four fifths of its headings
     // from a search result that could have quoted one.
     const page = read("[slug]/product-page.tsx");
-    // OPR1 — the reading column's sections; the people and the components are
-    // the side column's Crew and Built with cards, each with its heading too.
+    // The components, the details and the similar products are the side
+    // column's cards, each with its heading too.
     //
     // openproduct-redesign OPR-3 — THE BOARD'S TABS ARE BACK, AS ADDRESSES.
     // What a tab strip could not give was an outline and a link; a tab that
@@ -231,7 +238,7 @@ describe("no route renders a zero where it means 'not measured'", () => {
     // with its own headings (`[slug]/tabs.ts`, pinned in
     // `section-nav.test.ts`), so nothing is hidden from a reader or a
     // crawler, and no state decides what the page shows.
-    expect(page).toMatch(/<AppLink\s+href=\{link\.href\}\s+aria-current=\{link\.current \? "page" : undefined\}/);
+    expect(page).toMatch(/<AppLink\s+href=\{link\.href\}\s+scroll=\{false\}\s+aria-current=\{link\.current \? "page" : undefined\}/);
     expect(page).not.toMatch(/role="tab(list|panel)?"/);
     expect(page).not.toContain("useState");
     for (const id of ["about", "launches", "discussion"]) {
@@ -246,17 +253,20 @@ describe("no route renders a zero where it means 'not measured'", () => {
       ]).toEqual([id, true]);
       expect([id, page.includes(`id="${id}-heading"`)]).toEqual([id, true]);
     }
-    // And the hero's one action points at a SECTION rather than at a tab —
-    // a plain fragment, which works with no JavaScript and survives a page
-    // the reader has already scrolled.
-    // OPR-3 — the board's "Take a seat" goes to the open seats, on the Crew
-    // tab's own address.
-    expect(page).toContain('const seatsHref = `${productTabPath(slug, "crew")}#${SEATS_ANCHOR}`;');
-    // AK-1 — it is "Help out" now, to the asks when any is open, else there.
-    expect(page).toContain("<AppLink href={helpHref} data-help-out className={BTN_SOFT}>");
-    for (const heading of ["crew-heading", "stack-heading", "open-heading"]) {
+    for (const heading of ["crew-heading", "seats-heading", "asks-heading", "milestones-heading"]) {
       expect([heading, page.includes(`id="${heading}"`)]).toEqual([heading, true]);
     }
+    // A side card's heading and its label are built from one id.
+    const card = read("feed/side-cards.tsx");
+    expect(card).toContain("aria-labelledby={`${id}-heading`}");
+    expect(card).toContain("<h2 id={`${id}-heading`}");
+    for (const id of ["details", "components", "alternatives"]) {
+      expect([id, read("[slug]/product-side.tsx").includes(`<SideCard id="${id}"`)]).toEqual([id, true]);
+    }
+    // The open seats keep the anchor other pages link to, on the Crew tab's
+    // own address (`tabs.ts`, `ANCHOR_TABS`).
+    expect(page).toContain('const SEATS_ANCHOR = "people-wanted";');
+    expect(page).toContain("<section id={SEATS_ANCHOR}");
     expect(page).not.toContain("?tab=");
   });
 });
@@ -998,7 +1008,7 @@ describe("EN1 — the public act, and the private one, side by side", () => {
     // fetch inside the island. (Re-pinned from the directory row to the feed
     // row: the row's count is the day's `counted`, carried in the feed
     // document core already ranked.)
-    expect(read("[slug]/product-page.tsx")).toContain('metrics.get("endorsements.total")');
+    expect(read("[slug]/product-page.tsx")).toContain('metricsByKey(profile.metrics).get("endorsements.total")');
     expect(read("feed/feed-row.tsx")).toContain("count={entry.rank === null ? null : entry.counted}");
     expect(code("ui/vote-box.tsx")).not.toMatch(/fetch\(/);
   });
@@ -1018,7 +1028,8 @@ describe("EN1 — the public act, and the private one, side by side", () => {
     // see both options at the moment they choose.
     const page = read("[slug]/product-page.tsx");
     expect(page).toContain("<VoteBox");
-    expect(page).toContain("<SaveControl slug={profile.slug} />");
+    expect(page).toContain("<SaveControl slug={slug} />");
+    expect(page.indexOf("<SaveControl")).toBeGreaterThan(page.indexOf("<VoteBox"));
   });
 
   it("UV0 — one word on every surface, and the OBJECT keeps its name", () => {
@@ -1031,7 +1042,7 @@ describe("EN1 — the public act, and the private one, side by side", () => {
     expect(UPVOTED_LABEL).toBe("Upvoted");
     // The identifiers are untouched, and this is the assertion that keeps them
     // that way.
-    expect(read("[slug]/product-page.tsx")).toContain('metrics.get("endorsements.total")');
+    expect(read("[slug]/product-page.tsx")).toContain('metricsByKey(profile.metrics).get("endorsements.total")');
     expect(control()).toMatch(/\/me\/(un)?endorse/);
     // NO SURFACE STILL SAYS THE OLD WORD TO A READER — and this matches what
     // a reader can SEE, which takes some care to state.
@@ -1187,8 +1198,10 @@ describe("PV2 — one implementation per published sentence (was DS4)", () => {
     // `alternativesFor` is where the overlap rule and its ordering live, and
     // it is in the contract with the sentence that explains it. OL-2a: no
     // ordering is decided in the web layer.
-    expect(read("[slug]/product-page.tsx")).toContain("alternativesFor(catalog, slug)");
-    expect(code("[slug]/product-page.tsx")).not.toMatch(/\.sort\(/);
+    expect(read("[slug]/product-side.tsx")).toContain("alternativesFor(catalog, slug, SIMILAR_SHOWN)");
+    for (const file of ["[slug]/product-page.tsx", "[slug]/product-side.tsx"]) {
+      expect([file, /\.sort\(/.test(code(file))]).toEqual([file, false]);
+    }
   });
 
   it("the panel links to the sentence that produced it (OPC-4)", () => {
@@ -1205,25 +1218,27 @@ describe("PV2 — one implementation per published sentence (was DS4)", () => {
     expect(FORMULAS["similar.same-category-then-active"].sentence).toMatch(/alternatives\.overlap/);
   });
 
-  it("distinguishes 'could not read' from 'nothing overlaps' (the OD5 finding)", () => {
-    // An empty room and a locked door look nothing alike to a reader, and
-    // this panel should not have to guess. Three states, three sentences.
-    const page = read("[slug]/product-page.tsx");
-    expect(page).toContain("alternatives === null");
-    expect(page).toContain("alternatives.length === 0");
-    expect(page).toContain("None yet.");
-    expect(page).toMatch(/Couldn&rsquo;t load these just now/);
+  it("claims nothing when the catalogue could not be read, and nothing when nothing overlaps (the OD5 finding)", () => {
+    // An empty room and a locked door look nothing alike to a reader, so the
+    // panel never answers one with the other's sentence. It is a list or it is
+    // absent: a failed read passes `null` and gets no card, and so does a
+    // product nothing overlaps with. Neither is told "none".
+    const side = read("[slug]/product-side.tsx");
+    expect(side).toContain("catalog: readonly PublicProfileCard[] | null");
+    expect(side).toContain("const similar = catalog ? alternativesFor(catalog, slug, SIMILAR_SHOWN) : [];");
+    expect(side).toContain("if (similar.length === 0) return null;");
+    expect(code("[slug]/product-side.tsx")).not.toMatch(/None yet/);
   });
 
-  it("renders the reason VISIBLY, not only for a screen reader", () => {
-    // The done-when: alternatives never render as an unexplained list. DS4
-    // could put one rule in an `sr-only` line because one rule covered every
-    // row; here the reason differs per row, and a reason only some readers
-    // get is the unexplained list this milestone refuses.
-    const page = read("[slug]/product-page.tsx");
-    expect(page).toMatch(/\{reason\}/);
-    // And the sr-only line is still there — it explains the ORDER, which is a
-    // different question from what any one row shares.
+  it("says beside every row, VISIBLY, what the two have in common", () => {
+    // The done-when: alternatives never render as an unexplained list. The
+    // line under a name is its category, or the contract's reason when it has
+    // none, and a line only some readers get would be the unexplained list
+    // this milestone refuses.
+    const side = read("[slug]/product-side.tsx");
+    expect(side).toContain('line={(card.category ? labelOf("category", card.category) : null) ?? reason}');
+    const row = read("feed/side-cards.tsx");
+    expect(row).toMatch(/<span className="truncate text-\[12px\] text-muted-foreground">\{line\}<\/span>/);
   });
 
   it("no longer renders a pending placeholder where the panel now is", () => {
@@ -1453,7 +1468,7 @@ describe("EN2 — the public count, on every surface", () => {
     // gone: its figure is the day's `counted`, read off the feed document
     // core already ranked — the page reads a metric, the row reads an entry,
     // and neither of them counts.)
-    expect(read("[slug]/product-page.tsx")).toContain('metrics.get("endorsements.total")');
+    expect(read("[slug]/product-page.tsx")).toContain('metricsByKey(profile.metrics).get("endorsements.total")');
     expect(read("feed/feed-row.tsx")).toContain("count={entry.rank === null ? null : entry.counted}");
     // Nothing on either surface computes a total of its own.
     for (const file of ["[slug]/product-page.tsx", "feed/feed-row.tsx"]) {
@@ -1505,29 +1520,24 @@ describe("EN2 — the public count, on every surface", () => {
   });
 
   it("carries the moment it was computed, like every other number (I9)", () => {
-    const page = read("[slug]/product-page.tsx");
-    // The design's strip prints the unit alone, so the moment rides as the
-    // note's title rather than as a line of its own — but it rides.
-    expect(page).toContain("observedNote(endorsementsRecent, now,");
-    expect(page).toContain("observed ${agoOf(metric.observedAt, now)}");
-    expect(page).toContain("<span title={when}>{unit}</span>");
-    // EN2 refused a "this week" card, and its reason was specific: it "would
-    // be a fifth, and BESIDE A TOTAL it reads as a trend nobody computed".
-    //
-    // UV0 moved the total into the vote box in the hero, which is where the
-    // design puts it. So the week sits beside no total to read a trend
-    // against. Re-pinned for the design's facts card: the four stat cards
-    // became `<Fact>` rows, and the three that are METRICS each carry their
-    // moment through `observedNote` — that is what this pins now.
-    const observed = page.match(/label=\{observedNote\(/g) ?? [];
-    expect(observed).toHaveLength(3);
-    // OB5 — the three moved up to the stat strip under the name, with the
-    // contract's labels; the metric and its moment are the same.
-    expect(page).toContain("observedNote(merges, now, BUILD_STAT_LABEL.changes)");
-    expect(page).toContain("observedNote(lastTouched, now, BUILD_STAT_LABEL.lastMerge)");
-    expect(page).toContain("data-stat-strip");
-    expect(page).not.toContain("<MetricValue metric={endorsements} />");
-    // And the total's own moment rides beside its discount note (I9).
+    // Every figure READ from somewhere is a row of the Details card, and each
+    // carries its moment: a metric through `MetricValue`, which takes the
+    // metric and titles it with the instant, and a repository signal through
+    // `noted`, which says what was read and when.
+    const side = read("[slug]/product-side.tsx");
+    expect(read("ui/metric.tsx")).toContain("title={`Observed ${absoluteOf(metric.observedAt)}");
+    expect(side).toContain("<MetricValue metric={changes} />");
+    expect(side).toContain("`${observedSentence(id)} Read ${absoluteOf(signal.observedAt)}.`");
+    for (const [label, id] of [
+      ["Licence", "licence"],
+      ["Last code change", "lastCommit"],
+      ["Open issues", "openIssues"],
+    ]) {
+      expect([label, side.includes(`<Row label="${label}" title={noted("${id}")}>`)]).toEqual([label, true]);
+    }
+    // No week's figure beside a total: together they read as a trend nobody
+    // computed.
+    expect(code("[slug]/product-page.tsx") + code("[slug]/product-side.tsx")).not.toContain("endorsements.7d");
   });
 
   it("puts no PERSONAL fact on the act, which is what I6 asks (UV0)", () => {
@@ -1568,20 +1578,15 @@ describe("CG3 — the roster renders consent, not the publication list", () => {
     expect(ROSTER_PROVENANCE_NOTE).toMatch(/only that person can make it public/);
   });
 
-  it("says why an empty roster is empty", () => {
+  it("claims nothing about a roster nobody is on", () => {
     // "No one has been published yet" was true before consent existed and is
     // now misleading: somebody may well have been NAMED. The empty state has
     // to distinguish "nobody was asked" from "nobody has answered".
-    // openproduct-calm-pages CP2 (CP-R3): an empty roster takes no panel; it
-    // is named once on the page's *Not yet* line, as "listed makers" — which
-    // still says nobody has been LISTED, not that nobody was asked.
-    // openproduct-redesign OPR-3: the *Not yet* line went with the interim
-    // layout. An empty roster still takes no panel and still claims nothing:
-    // the people list returns nothing, and the Crew tab then holds only the
-    // seats.
+    // So an empty roster takes no panel and claims nothing: the crew's card is
+    // drawn only when somebody is on it.
     const source = page();
-    expect(source).toMatch(/if \(maintainers\.length === 0\) return null;\s*return \(\s*<ul id="makers"/);
-    expect(source).toContain("{profile.maintainers.length > 0 ? (");
+    expect(source).toMatch(/\{profile\.maintainers\.length > 0 \? \(\s*<section id="crew"/);
+    expect(source).toContain('<ul id="makers"');
     expect(source).not.toContain("No one has been published on this listing yet.");
   });
 
@@ -2296,18 +2301,26 @@ describe("CB1 — the discussion surface", () => {
 describe("CB2 — the demand signal, floored (OPC-F)", () => {
   it("renders the contract's sentence and never a raw count", () => {
     // The page never sees a number below the floor, because the API never
-    // sends one. What it must not do is start computing its own.
-    const page = read("[slug]/product-page.tsx");
-    expect(page).toContain("demandLine(role.demand)");
-    expect(page).not.toMatch(/role\.demand\.pending/);
+    // sends one. A help item's replies arrive as a union whose exact number
+    // exists only once it is counted, and the card's words read that and
+    // nothing else.
+    expect(chooseAskReplyCount(DEMAND_FLOOR - 1)).toEqual({ kind: "open" });
+    const ask = { kind: "ask", audience: "anyone", slots: 10 } as const;
+    expect(helpSpotsLine({ ...ask, replies: chooseAskReplyCount(DEMAND_FLOOR - 1) })).toBe("10 spots");
+    expect(helpSpotsLine({ ...ask, replies: chooseAskReplyCount(DEMAND_FLOOR) })).toBe(`${10 - DEMAND_FLOOR} spots left`);
+    // A seat's card says nothing about its queue.
+    expect(helpSpotsLine({ ...ask, kind: "seat", replies: chooseAskReplyCount(DEMAND_FLOOR) })).toBeNull();
+    for (const file of ["[slug]/product-page.tsx", "help/help-card.tsx", "help/help-dialog.tsx"]) {
+      expect([file, /demand\.pending|replies\.replies/.test(code(file))]).toEqual([file, false]);
+    }
   });
 
-  it("derives the sidebar from what the cards already say", () => {
-    // A true total would be a SECOND number about the same small set, and two
-    // numbers about a small set can be subtracted from each other.
-    const page = code("[slug]/product-page.tsx");
-    expect(page).toContain("function offersSummary");
-    expect(page).not.toMatch(/reduce\([^)]*\+[^)]*pending/);
+  it("adds no second number about the same small set", () => {
+    // Two numbers about a small set can be subtracted from each other, so the
+    // page counts what is open and never what is waiting.
+    const page = code("[slug]/product-page.tsx") + code("[slug]/product-side.tsx");
+    expect(page).toContain("asks: help?.length ?? 0");
+    expect(page).not.toMatch(/reduce\([^)]*\+[^)]*(pending|replies)/);
   });
 
   it("never renders the mock's own unshippable string", () => {
@@ -2318,19 +2331,18 @@ describe("CB2 — the demand signal, floored (OPC-F)", () => {
 });
 
 describe("CB3 — the header's action follows the door", () => {
-  it("offers each of the board's actions only when its door exists", () => {
-    // openproduct-redesign OPR1 — the header card's actions are the board's
-    // three, and the rule CB3 kept is the same one: a button that leads to a
-    // door that is not there wastes the action. Take a seat needs an open
-    // seat; Try it needs the listing's own address for the running product.
+  it("offers an action only when its door exists", () => {
+    // A button that leads to a door that is not there wastes the action. The
+    // header's one link out needs an address for the running product: `tryUrl`,
+    // or in production the production link (`liveAction`, null when neither).
     const page = code("[slug]/product-page.tsx");
-    // OPR-3 — the address for the running product is `tryUrl`; SC-2 — in
-    // production, the production link (`liveAction`, null when neither).
-    // AK-1 — the door is an open ask or an open seat (`helpHref`); neither,
-    // no button.
-    expect(page).toContain("const helpHref = asks.length > 0 ? asksHref : openRoles.length > 0 ? seatsHref : null;");
-    expect(page).toMatch(/\{helpHref \? \(\s*<AppLink href=\{helpHref\} data-help-out className=\{BTN_SOFT\}>/);
+    expect(page).toContain("const live = liveAction(profile);");
     expect(page).toMatch(/\{live \? \(\s*<a href=\{live\.href\}/);
+    // What a product asks for is a tab with a count, and the count is there
+    // only when something is open (`tabs.ts`).
+    expect(page).toContain("{link.count !== null ? (");
+    expect(productTabLinks("acme", "about", { asks: 0 }).find((link) => link.tab === "asks")?.count).toBeNull();
+    expect(productTabLinks("acme", "about", { asks: 3 }).find((link) => link.tab === "asks")?.count).toBe(3);
     // The old single button, and its two-way branch, are gone with it.
     expect(page).not.toContain("primaryAction(");
     expect(page).not.toContain("primary.kind");
@@ -2553,7 +2565,7 @@ describe("LC3 — the launch board, ranked separately from the directory", () =>
     // nobody reads — that part is unchanged since LC3.
     //
     // WHERE IT POINTS: `/`, since OL2. The pill was "Launches", then
-    // "Builds"; since openproduct-redesign OPR1 it is "Feed". The archive
+    // "Builds", then "Feed", and now it is "Home". The archive
     // did not go away and is not orphaned: a build's own launch line links
     // to its day's board, which is a better way in than a pill was.
     expect(shell).toMatch(/id: "feed"[\s\S]{0,60}href: "\/"/);
@@ -2561,7 +2573,7 @@ describe("LC3 — the launch board, ranked separately from the directory", () =>
     // OB4 — the day board left the front page; each day keeps its archive
     // address, reached from a build's own launch line.
     expect(existsSync(resolve(APP_DIR, "launches/[day]/page.tsx"))).toBe(true);
-    expect(readFileSync(resolve(APP_DIR, "[slug]/product-page.tsx"), "utf-8")).toContain("href={`/launches/${profile.launch.day}`}");
+    expect(readFileSync(resolve(APP_DIR, "[slug]/product-page.tsx"), "utf-8")).toContain("href={`/launches/${entry.day}`}");
   });
 });
 

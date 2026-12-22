@@ -1131,6 +1131,32 @@ export function requirePerson(actor: ActorContext, requestId: string): Response 
  * product. So this one read carries the whole of the bound, and the spam
  * defence is a consequence of the signature rather than a separate system.
  */
+/**
+ * RD-3 — would a comment with this body be refused before it reached a
+ * thread? The two checks `handleCreatePost` makes of the person and the
+ * words, for a caller that would otherwise make a thread first.
+ */
+export async function commentRefusal(
+  actor: ActorContext,
+  requestId: string,
+  raw: string,
+  deps: DiscussionHandlerDeps,
+): Promise<Response | undefined> {
+  const eligible = await requireProfile(actor, requestId, deps);
+  if (eligible) return eligible;
+  let body: unknown;
+  try {
+    body = (JSON.parse(raw) as { body?: unknown } | null)?.body;
+  } catch {
+    return validationError(requestId, { body: ["Body must be JSON"] });
+  }
+  const text = typeof body === "string" ? body.trim() : "";
+  if (text.length === 0 || text.length > MAX_POST_BODY) {
+    return validationError(requestId, { body: [`Must be 1 to ${MAX_POST_BODY} characters`] });
+  }
+  return undefined;
+}
+
 async function requireProfile(
   actor: ActorContext,
   requestId: string,

@@ -225,7 +225,7 @@ const FORM_ID = "compose-form";
 /** The field every block shares: no frame of its own on a desktop (the block
  *  is the frame), a 44px sunken field on a phone. */
 const FIELD_BASE =
-  "box-border w-full min-w-0 border-0 bg-transparent p-0 py-0.5 text-[15px] leading-[1.5] text-foreground outline-none placeholder:text-muted-foreground max-md:min-h-[44px] max-md:rounded-[14px] max-md:bg-well max-md:px-3.5 max-md:py-2.5 max-md:text-[16px] max-md:focus-visible:ring-2 max-md:focus-visible:ring-ring";
+  "box-border w-full min-w-0 border-0 bg-transparent p-0 py-0.5 text-[14px] leading-[1.5] text-foreground outline-none placeholder:text-muted-foreground max-md:min-h-[44px] max-md:rounded-[14px] max-md:bg-well max-md:px-3.5 max-md:py-2.5 max-md:text-[16px] max-md:focus-visible:ring-2 max-md:focus-visible:ring-ring";
 
 /** A kind's headline block is written at the size the card will print it. */
 function headlineClass(kind: AuthoredProductPostKind): string {
@@ -383,7 +383,7 @@ export function Composer(props: ComposerProps) {
               not a 16px-tall second link to the same place. */}
           <AppLink
             href={`/${slug}`}
-            className={`truncate text-[15px] text-muted-foreground no-underline hover:underline max-md:hidden ${FOCUS}`}
+            className={`truncate text-[14px] text-muted-foreground no-underline hover:underline max-md:hidden ${FOCUS}`}
           >
             {product.name}
           </AppLink>
@@ -391,7 +391,7 @@ export function Composer(props: ComposerProps) {
           <span aria-hidden="true" className="text-muted-foreground max-md:hidden">
             /
           </span>
-          <h1 className="m-0 text-[15px] font-semibold text-foreground max-md:text-card-title max-md:tracking-[-0.02em]">
+          <h1 className="m-0 text-[14px] font-semibold text-foreground max-md:text-card-title max-md:tracking-[-0.02em]">
             {title}
           </h1>
         </div>
@@ -424,7 +424,7 @@ export function Composer(props: ComposerProps) {
           className={`${
             readiness.ready
               ? `${BTN_INK} cursor-pointer`
-              : "inline-flex h-[40px] shrink-0 cursor-default items-center justify-center whitespace-nowrap rounded-full bg-foreground/[0.08] px-[18px] text-[15px] font-semibold text-muted-foreground max-sm:h-[44px]"
+              : "inline-flex h-[40px] shrink-0 cursor-default items-center justify-center whitespace-nowrap rounded-full bg-foreground/[0.08] px-[18px] text-[14px] font-semibold text-muted-foreground max-sm:h-[44px]"
           } border-0 px-5 ${FOCUS}`}
         >
           {published ? "Save" : "Post"}
@@ -766,7 +766,7 @@ export function Composer(props: ComposerProps) {
             className="flex items-center justify-between gap-2.5 rounded-[16px] bg-card py-2 pl-4 pr-2 md:hidden"
             data-compose-foot
           >
-            <span className={`text-[15px] font-semibold ${tone === "plain" ? "text-foreground" : readyClass}`}>
+            <span className={`text-[14px] font-semibold ${tone === "plain" ? "text-foreground" : readyClass}`}>
               {readinessText(readiness, "long")}
             </span>
             {published ? null : (
@@ -797,7 +797,11 @@ export function Composer(props: ComposerProps) {
                   // Under the page's `h1` ("New post"): no level is skipped.
                   headingLevel={2}
                   // The reader's own two rows, inert like the rest of the preview.
-                  footer={<PostFooter post={previewPost(kind, draft.values, draft.placed, product, props.now)} returnTo={here} share={false} />}
+                  footer={
+                    <div inert>
+                      <PostFooter post={previewPost(kind, draft.values, draft.placed, product, props.now)} returnTo={here} />
+                    </div>
+                  }
                 />
               </div>
             </section>
@@ -822,7 +826,7 @@ export function Composer(props: ComposerProps) {
                       disabled={added || !live}
                       onClick={() => change({ placed: withBlock(kind, draft.placed, spec.id) })}
                       data-compose-add={spec.id}
-                      className={`flex items-center gap-2.5 rounded-[12px] border-0 bg-transparent px-2 py-[7px] text-left text-[15px] ${
+                      className={`flex items-center gap-2.5 rounded-[12px] border-0 bg-transparent px-2 py-[7px] text-left text-[14px] ${
                         added ? "cursor-default text-muted-foreground" : "cursor-pointer text-foreground hover:bg-accent"
                       } ${FOCUS}`}
                     >
@@ -834,7 +838,7 @@ export function Composer(props: ComposerProps) {
                         <Stroke d={TYPE_GLYPH[spec.type]} size={15} />
                       </span>
                       <span className="flex-1">{spec.label}</span>
-                      <span aria-hidden="true" className={`text-[15px] font-semibold ${added ? "text-success" : "text-muted-foreground"}`}>
+                      <span aria-hidden="true" className={`text-[14px] font-semibold ${added ? "text-success" : "text-muted-foreground"}`}>
                         {added ? "✓" : "+"}
                       </span>
                       {added ? <span className="sr-only">added</span> : null}
@@ -908,7 +912,7 @@ function RemovePost({
   return (
     <details className={`group rounded-[16px] bg-card p-3 ${className}`} data-compose-remove-post="published">
       <summary
-        className={`flex min-h-[40px] cursor-pointer list-none items-center justify-center rounded-full bg-foreground/[0.06] px-[18px] text-[15px] font-semibold text-foreground max-md:min-h-[44px] [&::-webkit-details-marker]:hidden ${FOCUS}`}
+        className={`flex min-h-[40px] cursor-pointer list-none items-center justify-center rounded-full bg-foreground/[0.06] px-[18px] text-[14px] font-semibold text-foreground max-md:min-h-[44px] [&::-webkit-details-marker]:hidden ${FOCUS}`}
       >
         Remove post
       </summary>
@@ -917,7 +921,7 @@ function RemovePost({
         <p className="m-0 text-[13px] text-destructive">Remove this post for everyone?</p>
         <button
           type="submit"
-          className={`inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-full border-0 bg-destructive px-[18px] text-[15px] font-semibold text-destructive-foreground max-md:min-h-[44px] ${FOCUS}`}
+          className={`inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-full border-0 bg-destructive px-[18px] text-[14px] font-semibold text-destructive-foreground max-md:min-h-[44px] ${FOCUS}`}
         >
           Remove post
         </button>

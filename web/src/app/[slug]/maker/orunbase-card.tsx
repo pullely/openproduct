@@ -68,7 +68,7 @@ export function OrunbaseCard({ slug }: { slug: string }) {
           href={card.manageUrl}
           rel="noopener"
           data-orunbase-manage
-          className={`tap-h self-start text-[15px] text-link underline-offset-[3px] hover:underline ${FOCUS}`}
+          className={`tap-h self-start text-[14px] text-link underline-offset-[3px] hover:underline ${FOCUS}`}
         >
           {MANAGE_ON_ORUNBASE}
         </a>

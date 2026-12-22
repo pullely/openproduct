@@ -272,7 +272,7 @@ describe("OPR1 — the sign-in failure notice", () => {
     .replace(/^\s*\/\/.*$/gm, "");
 
   it("says what failed in red, on a flat card, with one action and a dismiss", () => {
-    expect(NOTICE).toContain('<p className="m-0 text-[15px] font-semibold text-destructive">{copy.title}</p>');
+    expect(NOTICE).toContain('<p className="m-0 text-[14px] font-semibold text-destructive">{copy.title}</p>');
     expect(NOTICE).toContain("rounded-[16px] bg-card");
     expect(NOTICE).not.toMatch(/border border-border|shadow-/);
     expect(NOTICE.match(/<a\b/g)).toHaveLength(1);

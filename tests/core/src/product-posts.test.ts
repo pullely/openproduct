@@ -184,6 +184,7 @@ function harness(overrides: Partial<ProfileRecord> = {}) {
       reactions: counts,
       commentCount: 2,
       ask: post.askId ? { id: post.askId, status: "open" } : null,
+      image: post.image,
     };
   };
   const publicPosts = () =>
@@ -321,6 +322,7 @@ function harness(overrides: Partial<ProfileRecord> = {}) {
         askId: input.askId ?? null,
         launchId: null,
         threadId: null,
+        image: null,
         createdAt: NOW,
         updatedAt: NOW,
       };
@@ -335,6 +337,12 @@ function harness(overrides: Partial<ProfileRecord> = {}) {
     },
     async listProductPostDrafts() {
       return store.posts.filter((p) => p.state === "draft");
+    },
+    async setProductPostImage(_p: string, id: string, image: ProductPostRecord["image"]) {
+      const row = store.posts.find((p) => p.id === id && p.state !== "removed");
+      if (!row) return null;
+      row.image = image;
+      return row;
     },
     async updateProductPostBlocks(_p: string, id: string, blocks: ProductPostRecord["blocks"]) {
       const row = store.posts.find((p) => p.id === id && p.state !== "removed");
@@ -1969,5 +1977,38 @@ describe("search says a product's stage and what a person makes", () => {
     const body = await search(h.deps);
     expect(body.data.results.map((r) => r.stage)).toEqual([null, null]);
     expect(body.data.makers[0]!.products).toEqual([]);
+  });
+});
+
+describe("a post's picture (openproduct redesign RD-4)", () => {
+  const IMAGE = { ref: `${"a".repeat(64)}.png`, alt: "The new board", width: 1200, height: 630 };
+
+  it("goes on a draft, is published with it, and comes off", async () => {
+    const h = harness();
+    const id = await draft(h);
+    const put = await call(h, "POST", `${BASE}/product-posts/${id}/image`, ADA, IMAGE);
+    expect([put.status, (put.data.post as CrewProductPost).image]).toEqual([200, IMAGE]);
+    expect(h.store.audits.at(-1)?.type).toBe("openproduct.product_post.image_added");
+    expect(((await publish(h, id)).data.post as CrewProductPost).image).toEqual(IMAGE);
+    const off = await call(h, "DELETE", `${BASE}/product-posts/${id}/image`, ADA);
+    expect((off.data.post as CrewProductPost).image).toBeNull();
+  });
+
+  it.each([
+    ["no words for somebody who cannot see it", { ...IMAGE, alt: " " }, "alt"],
+    ["a reference the gateway did not make", { ...IMAGE, ref: "https://example.com/x.png" }, "ref"],
+    ["a picture too small to draw", { ...IMAGE, width: 40 }, "dimensions"],
+  ])("refuses %s", async (_name, body, field) => {
+    const h = harness();
+    const res = await call(h, "POST", `${BASE}/product-posts/${await draft(h)}/image`, ADA, body);
+    expect([res.status, Object.keys(res.fields)]).toEqual([422, [field]]);
+    expect(h.store.posts[0]!.image).toBeNull();
+  });
+
+  it("is the crew's to put there", async () => {
+    const h = harness();
+    const id = await draft(h);
+    expect((await call(h, "POST", `${BASE}/product-posts/${id}/image`, BOB, IMAGE)).status).not.toBe(200);
+    expect(h.store.posts[0]!.image).toBeNull();
   });
 });

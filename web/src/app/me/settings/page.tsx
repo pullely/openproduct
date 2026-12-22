@@ -197,7 +197,7 @@ export default async function SettingsPage(props: {
             <a
               key={section.id}
               href={`#${section.id}`}
-              className="flex min-h-[40px] items-center gap-3 rounded-[14px] px-2.5 text-[15px] text-copy no-underline transition-colors hover:bg-accent"
+              className="flex min-h-[40px] items-center gap-3 rounded-[14px] px-2.5 text-[14px] text-copy no-underline transition-colors hover:bg-accent"
             >
               <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] ${section.tile}`}>
                 <Glyph d={section.glyph} />

@@ -188,7 +188,7 @@ export default async function InboxPage(props: {
       </div>
 
       {groups.length === 0 ? (
-        <p className="m-0 px-1.5 text-[15px] text-muted-foreground md:col-start-2 max-sm:rounded-[16px] max-sm:bg-card max-sm:px-3.5 max-sm:py-6 max-sm:text-center">
+        <p className="m-0 px-1.5 text-[14px] text-muted-foreground md:col-start-2 max-sm:rounded-[16px] max-sm:bg-card max-sm:px-3.5 max-sm:py-6 max-sm:text-center">
           Nothing here yet.
         </p>
       ) : (
@@ -233,7 +233,7 @@ function Row({ item, now }: { item: InboxItem; now: number }) {
             target: the link is stretched over the row. */}
         <AppLink
           href={inboxHref(item)}
-          className="text-[15px] text-copy no-underline [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[14px] after:content-[''] hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:leading-[1.4]"
+          className="text-[14px] text-copy no-underline [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[14px] after:content-[''] hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:leading-[1.4]"
         >
           {inboxSentence(item)}
         </AppLink>

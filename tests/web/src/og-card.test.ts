@@ -512,9 +512,13 @@ describe("every card route is a public document and nothing else", () => {
   it("ships one per kind, and the census is the list rather than a memory", () => {
     expect(ROUTES).toEqual([
       "og/day/[day]/route.tsx",
+      // An ask, a poll or an open seat.
+      "og/help/[id]/route.tsx",
       // QE1 — the list routes' card, one route for nine keyed sentences.
       "og/list/[key]/route.tsx",
       "og/maker/[handle]/route.tsx",
+      // A post that carries no picture of its own.
+      "og/post/[id]/route.tsx",
       "og/product/[slug]/route.tsx",
       "og/site/route.tsx",
       "og/topic/[topic]/route.tsx",
@@ -533,7 +537,8 @@ describe("every card route is a public document and nothing else", () => {
     // The property this epic is least allowed to lose. A card personalised to
     // the sharer would make every share of one listing a separate object, and
     // would cost the edge cache that the performance dimension is built on.
-    const code = withoutComments(read(file));
+    // `post-share-subject` is what a share is ABOUT, not who is asking.
+    const code = withoutComments(read(file)).replace('from "../../../posts/post-share-subject"', "");
     expect(code).not.toMatch(/cookies\(|headers\(|session|Authorization|subject/i);
   });
 
@@ -551,6 +556,8 @@ describe("every advertised card has a route behind it", () => {
   const PAGES = [
     "page.tsx",
     "[slug]/product-page.tsx",
+    "[slug]/posts/[id]/page.tsx",
+    "[slug]/help/[id]/page.tsx",
     "topics/[topic]/page.tsx",
     "launches/[day]/page.tsx",
     "people/[handle]/maker-view.tsx",

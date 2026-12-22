@@ -253,6 +253,7 @@ import {
   handleProductPostsOfProduct,
   handlePublicProductPost,
   handlePublishProductPost,
+  handleProductPostImage,
   handleRemoveProductPost,
   handleReorderMilestones,
   handleSetMilestoneShipped,
@@ -278,6 +279,7 @@ import {
   handleWriteAsk,
   type AskHandlerDeps,
 } from "./handlers/asks.js";
+import { handleHelpComment, handleHelpList, handleHomeFeed, type HelpHandlerDeps } from "./handlers/help.js";
 import { errorResponse, methodNotAllowed, notFound, withTimings } from "./http.js";
 import { handleOpenproductWorkspacePurge } from "./handlers/workspace-purge.js";
 import {
@@ -324,6 +326,9 @@ const PROFILE_PRODUCT_POSTS_RE =
   /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/product-posts$/;
 const PROFILE_PRODUCT_POST_RE =
   /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/product-posts\/([^/]+)$/;
+/** RD-4 — a post's one picture. */
+const PROFILE_PRODUCT_POST_IMAGE_RE =
+  /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/product-posts\/([^/]+)\/image$/;
 const PROFILE_PRODUCT_POST_PUBLISH_RE =
   /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/product-posts\/([^/]+)\/publish$/;
 const PROFILE_MILESTONES_RE =
@@ -420,6 +425,8 @@ const ME_POST_RE = /^\/internal\/openproduct\/me\/posts\/([^/]+)$/;
  *  for a reply the crew accepted. Under `/me`: the only authority either
  *  uses is "this subject". */
 const ME_ASK_REPLY_RE = /^\/internal\/openproduct\/me\/asks\/([^/]+)\/reply$/;
+/** RD-3 — a comment on an ask or a seat. */
+const ME_HELP_COMMENT_RE = /^\/internal\/openproduct\/me\/help\/([^/]+)\/comments$/;
 const ME_ASK_REPLY_NAMED_RE = /^\/internal\/openproduct\/me\/ask-replies\/([^/]+)\/named$/;
 
 /** S6 — the seam event receivers; reached only through the gateway, which
@@ -630,6 +637,10 @@ const PUBLIC_COLLECTION_RE = /^\/internal\/public\/openproduct\/collections\/([^
 // OPR-3 — product posts. Public and anonymous like every other read on this
 // branch: the feed is the same document for everybody, which is what lets it
 // be the front page. `product-posts`, never `posts`.
+// RD-2, RD-3 — the home feed in its own order, and everything the products
+// here want help with.
+const PUBLIC_HOME_FEED_PATH = "/internal/public/openproduct/home-feed";
+const PUBLIC_HELP_PATH = "/internal/public/openproduct/help";
 const PUBLIC_PRODUCT_POSTS_PATH = "/internal/public/openproduct/product-posts";
 const PUBLIC_PRODUCT_POST_RE = /^\/internal\/public\/openproduct\/product-posts\/([^/]+)$/;
 const PUBLIC_PROFILE_PRODUCT_POSTS_RE =
@@ -1251,6 +1262,12 @@ async function publicRoutes(
   // OPR-3 — the feed of product posts, one product's posts, and one post.
   // Before the profile matcher; `projects/{slug}/product-posts` is two
   // segments deep, so it can never be read as a slug either way.
+  if (url.pathname === PUBLIC_HOME_FEED_PATH) {
+    return handleHomeFeed(env, url, requestId, deps as unknown as HelpHandlerDeps);
+  }
+  if (url.pathname === PUBLIC_HELP_PATH) {
+    return handleHelpList(env, requestId, deps as unknown as HelpHandlerDeps);
+  }
   if (url.pathname === PUBLIC_PRODUCT_POSTS_PATH) {
     return handleProductPostsFeed(env, url, requestId, deps as unknown as ProductPostHandlerDeps);
   }
@@ -1566,6 +1583,12 @@ async function meRoutes(
     if (request.method !== "POST") return methodNotAllowed(requestId);
     return handleReplyToAsk(env, request, requestId, actor, askId, deps as unknown as AskHandlerDeps);
   }
+  const helpComment = ME_HELP_COMMENT_RE.exec(path);
+  if (helpComment) {
+    if (request.method !== "POST") return methodNotAllowed(requestId);
+    const helpDeps = deps as unknown as HelpHandlerDeps & DiscussionHandlerDeps;
+    return handleHelpComment(env, request, requestId, actor, helpComment[1]!, helpDeps);
+  }
   const askReplyNamed = ME_ASK_REPLY_NAMED_RE.exec(path);
   if (askReplyNamed) {
     const replyId = parseAskReplyPublicId(askReplyNamed[1]!);
@@ -1867,6 +1890,15 @@ async function maintainerRoutes(
     if (!orgId || !profileId || !postId) return notFound(requestId, path);
     if (request.method !== "POST") return methodNotAllowed(requestId);
     return handlePublishProductPost(env, request, requestId, actor, orgId, profileId, postId, postDeps);
+  }
+  const postImage = PROFILE_PRODUCT_POST_IMAGE_RE.exec(path);
+  if (postImage) {
+    const orgId = parseOrgPublicId(postImage[1]!);
+    const profileId = parseProfilePublicId(postImage[2]!);
+    const postId = parseProductPostPublicId(postImage[3]!);
+    if (!orgId || !profileId || !postId) return notFound(requestId, path);
+    if (request.method !== "POST" && request.method !== "DELETE") return methodNotAllowed(requestId);
+    return handleProductPostImage(env, request, requestId, actor, orgId, profileId, postId, postDeps);
   }
   const postMember = PROFILE_PRODUCT_POST_RE.exec(path);
   if (postMember) {

@@ -223,7 +223,7 @@ function Row({ item }: { item: CollectionItem }) {
           <div className="flex flex-wrap items-center gap-2">
             <AppLink
               href={href}
-              className="text-[15px] font-medium leading-tight text-foreground after:absolute after:inset-0 after:content-[''] hover:text-copy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="text-[14px] font-medium leading-tight text-foreground after:absolute after:inset-0 after:content-[''] hover:text-copy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {item.card.slug}
             </AppLink>
@@ -270,7 +270,7 @@ function Row({ item }: { item: CollectionItem }) {
           theirs rather than ours. Indented to the text column: 18px of
           padding, the 44px tile, the 14px gap. */}
       {item.note ? (
-        <blockquote className="m-0 mb-3.5 ml-[76px] mr-[18px] border-l-2 border-line pl-3.5 text-[15px] leading-[1.55] text-copy max-sm:ml-4">
+        <blockquote className="m-0 mb-3.5 ml-[76px] mr-[18px] border-l-2 border-line pl-3.5 text-[14px] leading-[1.55] text-copy max-sm:ml-4">
           {item.note}
         </blockquote>
       ) : null}

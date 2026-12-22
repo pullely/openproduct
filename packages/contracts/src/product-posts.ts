@@ -262,6 +262,8 @@ export interface PublicProductPost {
   threadId: string | null;
   /** AK-2 — the ask the post is about; null for every post that names none. */
   ask: PublicProductPostAsk | null;
+  /** RD-4 — the picture its crew put on it, with what it shows; or null. */
+  image: MediaThumbnail | null;
 }
 
 export const PUBLIC_PRODUCT_POST_KEYS = [
@@ -272,6 +274,7 @@ export const PUBLIC_PRODUCT_POST_KEYS = [
   "blocks",
   "commentCount",
   "id",
+  "image",
   "kind",
   "product",
   "publishedAt",
@@ -352,6 +355,8 @@ export interface CrewProductPost {
   /** AK-2 — the ask a Help wanted post is about, when it names one. */
   askId: string | null;
   threadId: string | null;
+  /** RD-4 — the post's picture, or null. */
+  image: MediaThumbnail | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -361,6 +366,7 @@ export const CREW_PRODUCT_POST_KEYS = [
   "blocks",
   "createdAt",
   "id",
+  "image",
   "kind",
   "milestoneId",
   "publishedAt",
@@ -518,6 +524,9 @@ export const PRODUCT_POST_API = {
   crewPost: (org: string, profile: string, postId: string): string =>
     `/v1/organizations/${org}/openproduct/profiles/${profile}/product-posts/${postId}`,
   /** POST — publish a draft. */
+  /** RD-4 — the post's one picture: POST the bytes (`?alt=`), DELETE to take it off. */
+  crewPostImage: (org: string, profile: string, postId: string): string =>
+    `/v1/organizations/${org}/openproduct/profiles/${profile}/product-posts/${postId}/image`,
   crewPublish: (org: string, profile: string, postId: string): string =>
     `/v1/organizations/${org}/openproduct/profiles/${profile}/product-posts/${postId}/publish`,
   /** GET lists; POST creates; PUT `{order}` reorders. */

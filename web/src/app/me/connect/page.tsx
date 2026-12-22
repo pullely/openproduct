@@ -124,7 +124,7 @@ export default async function ConnectPage(props: { searchParams: Promise<Query> 
 
         <header className="flex flex-col gap-2">
           <h1 className={PAGE_TITLE}>Connect {client.clientName} to openproduct</h1>
-          <p className="m-0 text-[15px] text-muted-foreground">
+          <p className="m-0 text-[14px] text-muted-foreground">
             It will act as you over MCP, with what you allow below, until you revoke it in Settings → Agents & MCP.
           </p>
         </header>
@@ -139,7 +139,7 @@ export default async function ConnectPage(props: { searchParams: Promise<Query> 
           <h2 id="h-who" className={BOARD_CARD_TITLE}>
             Who is asking
           </h2>
-          <p className="m-0 text-[15px]">
+          <p className="m-0 text-[14px]">
             <span className="font-semibold">{client.clientName}</span>{" "}
             <span className="text-muted-foreground">· unverified: the app named itself</span>
           </p>

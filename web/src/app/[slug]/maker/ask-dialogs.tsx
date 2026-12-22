@@ -10,6 +10,7 @@ import {
   ASK_TAG_LABELS,
   ASK_TEMPLATES,
   crewAskReplyLine,
+  pollPercentages,
   type AskDecision,
   type CrewAsk,
   type CrewAskRepliesAnswer,
@@ -24,7 +25,7 @@ import { GiftIcon, LockIcon, PenIcon, SendIcon } from "../../ui/icons";
 import { Modal } from "../../ui/modal";
 
 import { crewRead, crewWrite, fieldError } from "./act";
-import { ASK_FIELD_MAX, applyAskTemplate, askRequestOf, askValuesOf, canSaveAsk, type AskValues } from "./ask-form";
+import { ASK_FIELD_MAX, applyAskTemplate, askRequestOf, askValuesOf, canSaveAsk, pollChoicesProblem, type AskValues } from "./ask-form";
 import { useMaker } from "./use-maker";
 
 const BTN = `inline-flex h-[40px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border-0 px-[18px] text-[14px] font-semibold transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-60 max-sm:h-[44px] ${FOCUS}`;
@@ -126,6 +127,8 @@ export function AskFormDialog({
     );
   };
 
+  const votes = ask?.poll?.votes ?? 0;
+
   // The crew's, on Manage only, like the rest of this folder.
   if (!managing) return null;
   return (
@@ -226,46 +229,89 @@ export function AskFormDialog({
         {line("helperGets", "They get", "Credit on this page")}
       </div>
 
-      <div role="group" aria-labelledby={`${titleId}-who`} className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div>
-          <span id={`${titleId}-who`} className={LABEL}>
-            Who can answer
-          </span>
-          <span className="flex flex-wrap gap-1.5">
-            <button type="button" aria-pressed={values.audience === "anyone"} onClick={() => set("audience", "anyone")} className={`${CHIP} ${values.audience === "anyone" ? CHIP_ON : CHIP_OFF}`}>
-              Anyone
-            </button>
-            <button type="button" aria-pressed={values.audience === "one"} onClick={() => set("audience", "one")} className={`${CHIP} ${values.audience === "one" ? CHIP_ON : CHIP_OFF}`}>
-              One person, you pick
-            </button>
-          </span>
-        </div>
-        {values.audience === "anyone" ? (
-          <>
-            <div className="w-[110px]">
-              <label htmlFor={`${titleId}-slots`} className={LABEL}>
-                Up to
-              </label>
-              <input
-                id={`${titleId}-slots`}
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={ASK_SLOTS_MAX}
-                value={values.slots}
-                onChange={(event) => set("slots", event.target.value)}
-                aria-describedby={fieldError(errors, "slots") ? `${titleId}-slots-e` : undefined}
-                className={FIELD}
-              />
-            </div>
-            <label className="inline-flex h-[44px] cursor-pointer items-center gap-2 text-[14px] text-copy">
-              <input type="checkbox" checked={values.asksRating} onChange={(event) => set("asksRating", event.target.checked)} className="h-[18px] w-[18px]" />
-              Also ask “Would you use it?”
+      <div>
+        <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-[14px] text-foreground">
+          <input
+            type="checkbox"
+            data-ask-poll
+            checked={values.pollChoices !== null}
+            disabled={votes > 0}
+            onChange={(event) => set("pollChoices", event.target.checked ? "" : null)}
+            className="h-[18px] w-[18px]"
+          />
+          Make it a poll: people vote by picking one
+        </label>
+        {values.pollChoices !== null ? (
+          <div className="mt-2">
+            <label htmlFor={`${titleId}-poll`} className={LABEL}>
+              Choices, one to a line
             </label>
-          </>
+            <textarea
+              id={`${titleId}-poll`}
+              rows={4}
+              value={values.pollChoices}
+              readOnly={votes > 0}
+              placeholder={"Monthly\nYearly\nPay once"}
+              aria-describedby={`${titleId}-poll-e`}
+              onChange={(event) => set("pollChoices", event.target.value)}
+              className={TEXTAREA}
+            />
+            {votes > 0 ? (
+              <p id={`${titleId}-poll-e`} className="m-0 mt-1.5 text-[13px] text-muted-foreground">
+                Somebody has voted, so the choices stay as they are.
+              </p>
+            ) : (
+              <Problem
+                id={`${titleId}-poll-e`}
+                message={fieldError(errors, "pollChoices") ?? (values.pollChoices.trim() === "" ? null : pollChoicesProblem(values.pollChoices))}
+              />
+            )}
+          </div>
         ) : null}
-        <Problem id={`${titleId}-slots-e`} message={fieldError(errors, "slots")} />
       </div>
+
+      {values.pollChoices === null ? (
+        <div role="group" aria-labelledby={`${titleId}-who`} className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <div>
+            <span id={`${titleId}-who`} className={LABEL}>
+              Who can answer
+            </span>
+            <span className="flex flex-wrap gap-1.5">
+              <button type="button" aria-pressed={values.audience === "anyone"} onClick={() => set("audience", "anyone")} className={`${CHIP} ${values.audience === "anyone" ? CHIP_ON : CHIP_OFF}`}>
+                Anyone
+              </button>
+              <button type="button" aria-pressed={values.audience === "one"} onClick={() => set("audience", "one")} className={`${CHIP} ${values.audience === "one" ? CHIP_ON : CHIP_OFF}`}>
+                One person, you pick
+              </button>
+            </span>
+          </div>
+          {values.audience === "anyone" ? (
+            <>
+              <div className="w-[110px]">
+                <label htmlFor={`${titleId}-slots`} className={LABEL}>
+                  Up to
+                </label>
+                <input
+                  id={`${titleId}-slots`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={ASK_SLOTS_MAX}
+                  value={values.slots}
+                  onChange={(event) => set("slots", event.target.value)}
+                  aria-describedby={fieldError(errors, "slots") ? `${titleId}-slots-e` : undefined}
+                  className={FIELD}
+                />
+              </div>
+              <label className="inline-flex h-[44px] cursor-pointer items-center gap-2 text-[14px] text-copy">
+                <input type="checkbox" checked={values.asksRating} onChange={(event) => set("asksRating", event.target.checked)} className="h-[18px] w-[18px]" />
+                Also ask “Would you use it?”
+              </label>
+            </>
+          ) : null}
+          <Problem id={`${titleId}-slots-e`} message={fieldError(errors, "slots")} />
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-3 border-t border-line pt-4 max-sm:grid-cols-1">
         {line("prompt1", "First question", "What did you try?")}
@@ -387,63 +433,86 @@ export function AskRepliesDialog({
       {replies === null ? (
         failed ? null : <p className="m-0 text-[13px] text-muted-foreground">Reading…</p>
       ) : replies.length === 0 ? (
-        <p className="m-0 text-[15px] text-muted-foreground">Nobody has replied yet.</p>
+        <p className="m-0 text-[14px] text-muted-foreground">Nobody has replied yet.</p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {replies.map((reply) => {
-            const name = reply.name?.trim() || reply.handle || "Somebody";
-            const state = crewAskReplyLine(reply);
-            return (
-              <li key={reply.id} data-ask-reply={reply.id} data-status={reply.status} className="flex flex-col gap-3 rounded-[14px] bg-well p-3.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <PersonName name={name} handle={reply.handle} className="tap-h text-[15px] font-semibold text-foreground" />
-                  <span className="text-[13px] text-muted-foreground">
-                    {reply.rating ? `Would use it: ${ASK_RATING_LABELS[reply.rating]} · ` : ""}
-                    {when(reply.at)}
-                  </span>
-                </div>
-                <div className="grid gap-2.5">
-                  <div>
-                    <div className="text-[12px] font-semibold text-muted-foreground">{ask.prompt1}</div>
-                    <p className="m-0 whitespace-pre-wrap break-words text-[15px] leading-[1.5] text-copy">{reply.answer1}</p>
+        <>
+          {ask.poll ? <VoteTally choices={ask.poll.choices} replies={replies} /> : null}
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {replies.map((reply) => {
+              const name = reply.name?.trim() || reply.handle || "Somebody";
+              const state = crewAskReplyLine(reply);
+              return (
+                <li key={reply.id} data-ask-reply={reply.id} data-status={reply.status} className="flex flex-col gap-3 rounded-[14px] bg-well p-3.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <PersonName name={name} handle={reply.handle} className="tap-h text-[14px] font-semibold text-foreground" />
+                    <span className="text-[13px] text-muted-foreground">
+                      {reply.rating ? `Would use it: ${ASK_RATING_LABELS[reply.rating]} · ` : ""}
+                      {when(reply.at)}
+                    </span>
                   </div>
-                  {reply.answer2 ? (
+                  <div className="grid gap-2.5">
                     <div>
-                      <div className="text-[12px] font-semibold text-muted-foreground">{ask.prompt2 ?? "Also"}</div>
-                      <p className="m-0 whitespace-pre-wrap break-words text-[15px] leading-[1.5] text-copy">{reply.answer2}</p>
+                      <div className="text-[12px] font-semibold text-muted-foreground">{ask.prompt1}</div>
+                      <p className="m-0 whitespace-pre-wrap break-words text-[14px] leading-[1.5] text-copy">{reply.answer1}</p>
                     </div>
-                  ) : null}
-                </div>
-                {state ? (
-                  <p className="m-0 inline-flex items-center gap-1.5 text-[13px] font-semibold text-copy">
-                    {reply.status === "accepted" ? <GiftIcon className="h-[14px] w-[14px] shrink-0" /> : <SendIcon className="h-[14px] w-[14px] shrink-0" />}
-                    {state}
-                  </p>
-                ) : writes ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {DECISIONS.map(({ decision, label, hint }, index) => (
-                      <button
-                        key={decision}
-                        type="button"
-                        data-decide={decision}
-                        title={hint}
-                        disabled={busy !== null}
-                        onClick={() => decide(reply, decision)}
-                        className={index === 0 ? BTN_INK : BTN_QUIET}
-                      >
-                        {label}
-                        <span className="sr-only">: {name}</span>
-                      </button>
-                    ))}
+                    {reply.answer2 ? (
+                      <div>
+                        <div className="text-[12px] font-semibold text-muted-foreground">{ask.prompt2 ?? "Also"}</div>
+                        <p className="m-0 whitespace-pre-wrap break-words text-[14px] leading-[1.5] text-copy">{reply.answer2}</p>
+                      </div>
+                    ) : null}
                   </div>
-                ) : (
-                  <p className="m-0 text-[13px] text-muted-foreground">Waiting for a Lead or a Maintainer to decide.</p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  {state ? (
+                    <p className="m-0 inline-flex items-center gap-1.5 text-[13px] font-semibold text-copy">
+                      {reply.status === "accepted" ? <GiftIcon className="h-[14px] w-[14px] shrink-0" /> : <SendIcon className="h-[14px] w-[14px] shrink-0" />}
+                      {state}
+                    </p>
+                  ) : writes ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {DECISIONS.map(({ decision, label, hint }, index) => (
+                        <button
+                          key={decision}
+                          type="button"
+                          data-decide={decision}
+                          title={hint}
+                          disabled={busy !== null}
+                          onClick={() => decide(reply, decision)}
+                          className={index === 0 ? BTN_INK : BTN_QUIET}
+                        >
+                          {label}
+                          <span className="sr-only">: {name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="m-0 text-[13px] text-muted-foreground">Waiting for a Lead or a Maintainer to decide.</p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </Modal>
+  );
+}
+
+/** RD-1 — how a poll stands, for the crew: a vote is stored as the choice's
+ *  own words (`readAskReplyInput`), so the replies are the count. */
+function VoteTally({ choices, replies }: { choices: readonly string[]; replies: readonly CrewAskReply[] }) {
+  const counts = choices.map((choice) => replies.filter((reply) => reply.answer1 === choice).length);
+  const shares = pollPercentages(counts);
+  return (
+    <ul data-vote-tally aria-label="How the votes stand" className="m-0 grid list-none gap-2 p-0">
+      {choices.map((choice, index) => (
+        <li key={choice} className="relative flex min-h-[44px] items-center justify-between gap-3 overflow-hidden rounded-[12px] border border-border px-3.5 py-2 text-[14px]">
+          <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-secondary" style={{ width: `${shares[index]}%` }} />
+          <span className="relative min-w-0 [overflow-wrap:anywhere]">{choice}</span>
+          <span className="relative whitespace-nowrap tabular-nums">
+            {counts[index]} · {shares[index]}%
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

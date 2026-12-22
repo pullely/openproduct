@@ -1,8 +1,8 @@
 {
   "$comment": "Decision WC2-8 (openproduct-worldclass-v2, recorded in sourceplane/orun-cloud specs/epics/openproduct-worldclass-v2/README.md): the performance budget is the number measured on 9 September 2026, held in CI, on the wire. Its numbers moved here at the repository cut (openproduct-standalone OPN1), so wire-budget.test.ts reads nothing outside this repository. They move only by a recorded decision: append an amendment here and change WIRE in tests/web-perf/src/wire.mjs in the same commit.",
   "decision": "WC2-8",
-  "bytesKB": 306,
-  "requests": 31,
+  "bytesKB": 230,
+  "requests": 33,
   "thirdPartyHosts": 0,
   "amendments": [
     {
@@ -24,6 +24,14 @@
       "fromKB": 305,
       "toKB": 306,
       "why": "The four stages (openproduct-stages-crew SC-2). Every page reads a product's stage through the header search and the feed's cards wear it, so the stage vocabulary grew from two words to four with their colours. With the colours and the stage badge moved into modules of their own (only the pages that draw them fetch them), the home measured 312,537 bytes (was 312,077): 217 bytes over 305 KB, where it had 243 to spare. 306 is the next kilobyte. The listing measured 308,406 bytes and Products by upvotes 294,411, both under before and after. Requests did not move."
+    },
+    {
+      "date": "2026-12-22",
+      "fromKB": 306,
+      "toKB": 230,
+      "why": "The redesign (openproduct redesign RD-1 to RD-6) makes every page lighter, so the budget comes DOWN with it. The pages are set in the reader's own system face and fetch no font file; that is more than the redesign's new code adds (polls, the help and share pop-ups, comments on a card). Measured, brotli: the home 209,540 bytes (24 requests), a listing 228,639 (33), Products by upvotes 203,467 (26). The listing's code is in more and smaller files, 33 where the limit was 31, so the request limit moves by those two. What a page reads ahead while it sits idle is measured apart and has a limit of its own (AHEAD in wire.mjs: 130 KB, 30 requests), and a reader who saves data is sent none of it.",
+      "fromRequests": 31,
+      "toRequests": 33
     }
   ],
   "notes": [

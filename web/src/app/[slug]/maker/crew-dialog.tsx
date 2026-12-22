@@ -311,7 +311,7 @@ export function CrewDialog({ slug, onClose, onSaved }: { slug: string; onClose: 
 
             <div className="min-h-0 flex-1 overflow-y-auto border-t border-foreground/[0.06]" aria-busy={loading}>
               {people.length === 0 && !loading ? (
-                <p className="m-0 px-[22px] py-6 text-[15px] text-muted-foreground max-sm:px-4">{CREW_NONE_MATCH}</p>
+                <p className="m-0 px-[22px] py-6 text-[14px] text-muted-foreground max-sm:px-4">{CREW_NONE_MATCH}</p>
               ) : (
                 <ul data-crew-list className="m-0 list-none p-0">
                   {people.map((person) => (
@@ -353,7 +353,7 @@ export function CrewDialog({ slug, onClose, onSaved }: { slug: string; onClose: 
           <button
             type="button"
             onClick={onClose}
-            className={`inline-flex h-[40px] cursor-pointer items-center rounded-full border-0 bg-transparent px-[18px] text-[15px] font-semibold text-muted-foreground hover:text-foreground max-sm:h-[44px] ${FOCUS}`}
+            className={`inline-flex h-[40px] cursor-pointer items-center rounded-full border-0 bg-transparent px-[18px] text-[14px] font-semibold text-muted-foreground hover:text-foreground max-sm:h-[44px] ${FOCUS}`}
           >
             Cancel
           </button>
@@ -400,7 +400,7 @@ function CrewRow({
     >
       <CrewDisc person={person} />
       <span className="grid min-w-0 flex-1 leading-[1.35]">
-        <span className="truncate text-[15px] font-semibold text-foreground">{name}</span>
+        <span className="truncate text-[14px] font-semibold text-foreground">{name}</span>
         {error ? (
           <span id={errorId} role="alert" className="text-[13px] text-destructive">
             {error}
@@ -472,7 +472,7 @@ function RoleChooser({ person, role, onPick }: { person: CrewPerson; role: CrewR
               role === option ? "bg-primary text-primary-foreground" : "bg-well text-foreground"
             }`}
           >
-            <span className="text-[15px] font-semibold">{CREW_ROLE_LABELS[option]}</span>
+            <span className="text-[14px] font-semibold">{CREW_ROLE_LABELS[option]}</span>
             <span className={`text-[13px] ${role === option ? "opacity-80" : "text-muted-foreground"}`}>{CREW_ROLE_CAN[option]}</span>
           </button>
         ))}

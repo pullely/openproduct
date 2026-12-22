@@ -23,15 +23,18 @@ const read = (file: string) => readFileSync(resolve(APP_DIR, file), "utf-8");
 const SURFACES: Array<[string, string]> = [
   // CL5 — the launch rows and the search results are tiles, at 72 (52 on a phone).
   ["feed/row-shell.tsx", "<ProductTile slug={entry.slug} thumbnail={entry.thumbnail} size={72} phoneSize={52} />"],
-  // CL2 — the build tile, at the ladder's 72px step.
-  // OPR1 — the product card (boards `Products`) and the seat ticket (boards
-  // `Seats`): the ladder's 44px and 32px steps.
-  ["feed/product-card.tsx", "<ProductTile slug={card.slug} thumbnail={card.thumbnail} size={44} />"],
-  ["help-wanted/seat-card.tsx", "<ProductTile slug={seat.product.slug} thumbnail={seat.product.thumbnail} size={32} />"],
-  // OPR1 — the header card's tile: the ladder's 76 rung grown to the board's
-  // 92px by the page's own class, and the phone board's 52px.
-  ["[slug]/product-page.tsx", "<ProductTile slug={slug} thumbnail={thumbnail} size={76} phoneSize={52} className={cover ? HERO_TILE : HERO_TILE_PLAIN} />"],
-  ["[slug]/product-page.tsx", "<ProductTile slug={card.slug} thumbnail={card.thumbnail} size={44} />"],
+  // RD-5 — the product card and the product's own header, at the ladder's
+  // 52px and 68px steps.
+  ["feed/product-card.tsx", "<ProductTile slug={card.slug} thumbnail={card.thumbnail} size={52} />"],
+  ["[slug]/product-page.tsx", "<ProductTile slug={slug} thumbnail={logo} size={68} />"],
+  // RD-3 — an ask, a poll or a seat, on its card and in the pop-up it opens.
+  ["help/help-card.tsx", "<ProductTile slug={item.product.slug} thumbnail={item.product.logo} size={48} "],
+  ["help/help-dialog.tsx", "<ProductTile slug={item.product.slug} thumbnail={item.product.logo} size={48} />"],
+  // RD-2 — a product named in a side card: Worth following, Most upvoted, and
+  // a product page's Similar products.
+  ["feed/side-cards.tsx", "<ProductTile slug={product.slug} thumbnail={product.thumbnail} size={40} />"],
+  // RD-5 — a product with no picture shows its logo in the picture's box.
+  ["ui/cover.tsx", "<ProductTile slug={slug} thumbnail={logo} size={84} />"],
   ["launches/board.tsx", "<ProductTile slug={entry.slug} thumbnail={entry.thumbnail} size={72} phoneSize={52} />"],
   ["collections/[slug]/page.tsx", "<ProductTile slug={item.card.slug} thumbnail={item.card.thumbnail} size={44} />"],
   // OPR1 — a search result is a row in a card (board `Search`), at the 44px step.
@@ -88,9 +91,13 @@ describe("ProductTile shares LogoTile's ladder", () => {
 
   it("takes every size on the ladder and draws the ladder's own box", () => {
     expect(tile).toContain("size?: TileSize;");
-    expect(logo).toContain("export type TileSize = 32 | 36 | 40 | 44 | 52 | 72 | 76;");
+    expect(logo).toContain("export type TileSize = 32 | 36 | 40 | 44 | 48 | 52 | 68 | 72 | 76 | 84 | 104;");
     expect(tile).toContain("tileBox(size)");
     expect(logo).toContain("${tileBox(size)} ${tileType(size)}");
+    // Every step has a box of its own size, so none falls through to another's.
+    for (const size of [32, 36, 40, 44, 48, 52, 68, 72, 76, 84, 104]) {
+      expect([size, logo.includes(`"h-[${size}px] w-[${size}px] rounded-[`)]).toEqual([size, true]);
+    }
   });
 
   it("stays a decorative server component with a fixed box", () => {

@@ -647,5 +647,32 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: product_posts.ask_id, the ask a Help wanted post is about, SET NULL with it; the post is published when the ask is opened and its card links to the ask (AK-2)",
     },
+    {
+      id: "2345_openproduct_link_early_ask_posts",
+      context: "openproduct",
+      path: "2345_openproduct_link_early_ask_posts/up.sql",
+      checksum:
+        "0f2997f245ce7c868a3c22d58dc035d3e4609a75b3efcda0d70952044f050226",
+      description:
+        "openproduct: the fifteen Help wanted posts published before 2340 name their asks, by id, so their cards link to the ask instead of a seat that is not there (AK-2 follow-up)",
+    },
+    {
+      id: "2350_openproduct_polls_and_help_threads",
+      context: "openproduct",
+      path: "2350_openproduct_polls_and_help_threads/up.sql",
+      checksum:
+        "cba038e9b19e446e5ec0b670a3c5b2c127abebcd0e2c6c9baea68b86dce98b90",
+      description:
+        "openproduct: asks.poll_choices and ask_replies.choice, so a poll is an ask with choices and a vote is a reply that names one; thread_id on asks and role_openings for the public conversation about each (RD-1, RD-3)",
+    },
+    {
+      id: "2355_openproduct_post_image",
+      context: "openproduct",
+      path: "2355_openproduct_post_image/up.sql",
+      checksum:
+        "c5a1bc958bad2459a04fde9ee309feec936f77ca16e076fdff00ee2a3a7a5816",
+      description:
+        "openproduct: product_posts.image_ref, image_alt, image_width, image_height, one picture on a post with what it shows, all four or none (RD-4)",
+    },
   ],
 };

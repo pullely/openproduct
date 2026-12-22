@@ -4,7 +4,7 @@ import { siteJsonLd } from "@openproduct/contracts";
 
 import { FEED_FAILED_LINE, HOME_DESCRIPTION } from "./feed/feed-copy";
 import { FeedView } from "./feed/feed-view";
-import { fetchFeedPage } from "./posts/posts-api";
+import { fetchHelp, fetchHomeFeed } from "./help/help-api";
 import { fetchDirectoryPage, publicApexOrigin } from "./public-api";
 import { FailurePanel } from "./ui/failure";
 import { JsonLd } from "./ui/json-ld";
@@ -72,7 +72,7 @@ export const metadata: Metadata = {
 };
 
 export default async function OpenproductFrontPage() {
-  const [page, directory] = await Promise.all([fetchFeedPage(), fetchDirectoryPage()]);
+  const [page, directory, help] = await Promise.all([fetchHomeFeed(), fetchDirectoryPage(), fetchHelp()]);
   // THE SITE'S OWN RECORD (SEO pass, 2026-12-20): the organisation and the
   // website, with the site's one search address. On the front page only, which
   // is where search engines read a site's name and search box from, rather
@@ -88,7 +88,7 @@ export default async function OpenproductFrontPage() {
   return (
     <>
       {record}
-      <FeedView page={page} directory={directory?.projects ?? null} returnTo="/" />
+      <FeedView page={page} directory={directory?.projects ?? null} help={help ?? []} returnTo="/" />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { tipLinkLabel, type PublicProfile } from "@openproduct/contracts";
 
-import { BTN_INK, FOCUS } from "../ui/design";
+import { FOCUS } from "../ui/design";
+import { G_GRID, Glyph as LineGlyph } from "../ui/glyph";
 
 import { SectionEditLink } from "./maker/section-edit";
 
@@ -37,7 +38,7 @@ interface PlainLink {
 }
 
 /** A link's skin: the address alone, in the muted ink, underlined on hover. */
-const LINK = `tap-h inline-flex min-h-[28px] min-w-0 max-w-full items-center gap-1.5 rounded-[6px] text-[14px] text-muted-foreground no-underline transition-colors hover:text-foreground hover:underline hover:underline-offset-[3px] ${FOCUS}`;
+const LINK = `tap-h inline-flex min-h-[36px] min-w-0 max-w-full items-center gap-[7px] rounded-[6px] text-[14px] text-muted-foreground no-underline transition-colors hover:text-foreground hover:underline hover:underline-offset-[3px] ${FOCUS}`;
 
 /**
  * A product's links, INSIDE its header card (openproduct-left-rail LR6): one
@@ -69,7 +70,7 @@ const LINK = `tap-h inline-flex min-h-[28px] min-w-0 max-w-full items-center gap
 export function WhereItRunsStrip({
   profile,
 }: {
-  profile: Pick<PublicProfile, "whereItRuns" | "repoUrl" | "links" | "slug" | "tipLinks">;
+  profile: Pick<PublicProfile, "whereItRuns" | "repoUrl" | "links" | "slug" | "tipLinks" | "workspaceRef">;
 }) {
   const found: PlainLink[] = whereItRunsRows(whereItRunsOfProfile(profile))
     .filter((row) => row.url !== null)
@@ -123,7 +124,7 @@ export function WhereItRunsStrip({
       href: tip.url,
     });
   }
-  if (found.length === 0) return null;
+  if (found.length === 0 && !profile.workspaceRef) return null;
 
   // ONE ADDRESS, ONCE. With only the address drawn, a product whose stage
   // and production are the same place would show the same line twice; the
@@ -139,7 +140,7 @@ export function WhereItRunsStrip({
     <section
       aria-label={WHERE_IT_RUNS_LABEL}
       data-where-it-runs
-      className="flex flex-wrap gap-x-5 gap-y-1 px-[22px] pb-4 max-sm:flex-col max-sm:gap-y-0 max-sm:px-[14px] max-sm:pb-3"
+      className="col-span-full flex flex-wrap gap-x-5 gap-y-0.5 border-t border-border px-6 py-2 max-[1100px]:px-[18px] max-[1100px]:py-1.5"
     >
       {links.map((link) => (
         <a
@@ -160,12 +161,13 @@ export function WhereItRunsStrip({
           card, whose form holds Links and Tip links. Nothing for a visitor
           (the overlay decides, after load), so the cached page is unchanged. */}
       <SectionEditLink slug={profile.slug} card="about" what="the links and tip links" />
+      {profile.workspaceRef ? <WorkspaceDoor slug={profile.slug} /> : null}
     </section>
   );
 }
 
 /**
- * LI-1 — a link's glyph, 14px in the link's own ink. Brand marks are
+ * LI-1 — a link's glyph, 16px in the link's own ink. Brand marks are
  * Simple Icons paths (CC0); `site` is a globe for where the product runs,
  * `link` the chain for everything else. Decoration only: the name beside it
  * is what a screen reader hears.
@@ -174,8 +176,8 @@ function Glyph({ glyph }: { glyph: LinkGlyph | "heart" }) {
   const solid = glyph === "github" || glyph === "producthunt" || glyph === "patreon" || glyph === "heart";
   return (
     <svg
-      width="14"
-      height="14"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill={solid ? "currentColor" : "none"}
       stroke={solid ? "none" : "currentColor"}
@@ -205,8 +207,7 @@ function Glyph({ glyph }: { glyph: LinkGlyph | "heart" }) {
 }
 
 /**
- * The workspace's door, as the header's ink button (LR-9): the same pill
- * "Open it" wears, saying "Open on Orunbase".
+ * The workspace's door, the last link of the row (LR-9, RD-5).
  *
  * A PLAIN ANCHOR to `/{slug}/workspace` on this origin, drawn on
  * `workspaceRef` alone, so the page is the same bytes signed in and out
@@ -214,14 +215,11 @@ function Glyph({ glyph }: { glyph: LinkGlyph | "heart" }) {
  * OPR5, seam S12). That address answers with a redirect to the console, so
  * it is an `<a>` the browser follows, never a client-router link.
  */
-export function WorkspaceDoor({ profile }: { profile: Pick<PublicProfile, "workspaceRef" | "slug"> }) {
-  if (!profile.workspaceRef) return null;
+function WorkspaceDoor({ slug }: { slug: string }) {
   return (
-    <a href={workspaceDoorPath(profile.slug)} rel="noopener" data-workspace-door className={BTN_INK}>
+    <a href={workspaceDoorPath(slug)} rel="noopener" data-workspace-door className={LINK}>
+      <LineGlyph d={G_GRID} size={16} />
       {WORKSPACE_VIEW_LABEL}
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="shrink-0">
-        <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" />
-      </svg>
     </a>
   );
 }

@@ -14,7 +14,7 @@ const COLUMN =
 
 /** The one action back: the ink pill, 40px, 44px on a phone. */
 const BTN_BACK =
-  "inline-flex min-h-[40px] items-center rounded-full bg-primary px-[18px] text-[15px] font-semibold text-primary-foreground no-underline transition-opacity hover:opacity-90 max-sm:min-h-[44px]";
+  "inline-flex min-h-[40px] items-center rounded-full bg-primary px-[18px] text-[14px] font-semibold text-primary-foreground no-underline transition-opacity hover:opacity-90 max-sm:min-h-[44px]";
 
 /**
  * ONE TITLE AND ONE WAY BACK (openproduct-redesign OPR1). The page used to

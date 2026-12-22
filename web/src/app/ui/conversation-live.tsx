@@ -64,6 +64,8 @@ export type LiveVariant = "comment" | "post";
 /** What a post that could not be made says. The route's own message when it
  *  gave one; these when it did not. */
 export const LIVE_POST_NETWORK_MESSAGE = "It could not reach the server.";
+/** Every comment is signed: core refuses one from somebody with no handle. */
+export const LIVE_POST_UNSIGNED_MESSAGE = "Comments are signed with your handle. Choose one in Settings first.";
 export const LIVE_POST_FAILED_MESSAGE = "The discussion may be closed, or your account may not be eligible yet.";
 export const LIVE_POST_FAILED_PREFIX = "That did not post";
 export const LIVE_POST_RESTORED_NOTE = "Your words are back in the box.";
@@ -166,6 +168,13 @@ export function ConversationLive({
           credentials: "same-origin",
           cache: "no-store",
         });
+        if (res.status === 401 && overlay.status === "ready" && overlay.overlay.handle === null) {
+          // Signed in, and with no handle to sign the comment with:
+          // signing in again would come straight back here.
+          failLivePost(clientId, LIVE_POST_UNSIGNED_MESSAGE);
+          restore();
+          return;
+        }
         if (res.status === 401) {
           // The hint was stale. The plain form does what it always did.
           dropLivePost(clientId);
@@ -292,7 +301,7 @@ function LivePostItem({ post, variant }: { post: LivePost; variant: LiveVariant 
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <PersonName name={name} handle={post.authorHandle} className="text-[14.5px] font-medium text-foreground" />
+            <PersonName name={name} handle={post.authorHandle} className="text-[14px] font-medium text-foreground" />
             <span className="text-[13px] text-muted-foreground">{when}</span>
           </div>
           <div className="mt-1.5">{body}</div>

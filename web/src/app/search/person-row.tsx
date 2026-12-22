@@ -56,12 +56,12 @@ export function PersonRow({ person }: { person: SearchPerson }) {
         >
           <span
             aria-hidden="true"
-            className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-sunken text-[15px] font-semibold text-copy max-sm:h-[40px] max-sm:w-[40px]"
+            className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-sunken text-[14px] font-semibold text-copy max-sm:h-[40px] max-sm:w-[40px]"
           >
             {initialsOf(name)}
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-px">
-            <span className="text-[15px] font-semibold [overflow-wrap:anywhere]">{name}</span>
+            <span className="text-[14px] font-semibold [overflow-wrap:anywhere]">{name}</span>
             <span className="text-[13px] text-muted-foreground">
               {personLine(person, MAKER_MATCH_LABELS[person.matched])}
             </span>

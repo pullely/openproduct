@@ -11,7 +11,7 @@
 //     why a cursor's address can never be one of them
 //   - the old `/builds/{order}` addresses redirect, each to the right place,
 //     with a status a crawler can read
-//   - a seat's ticket: what it says, and the three states its button has
+//   - an open seat: what its card says, and the three states its pop-up has
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -23,7 +23,6 @@ import {
   cataloguePagePath,
   decodeCursor,
   encodeCursor,
-  type PublicRoleOpening,
 } from "@openproduct/contracts";
 import {
   DEFAULT_PRODUCT_SORT,
@@ -41,30 +40,21 @@ import {
   productStageOfSegment,
   productViews,
   productsCountLine,
+  upvotesOf,
   productSortOfSegment,
   productsPath,
 } from "@openproduct-web/app/feed/products";
 import {
-  SEATS_STEP,
   SEAT_CLOSED_LABEL,
-  SEAT_PRODUCT_LIMIT,
-  SEAT_REQUESTED_LABEL,
-  SEAT_TAKE_LABEL,
-  seatAction,
-  seatDoorHref,
-  seatSub,
-  seatTotals,
-  seatsCountLine,
-  seatsCountLineShort,
-  seatsOf,
-  seatsShownLine,
+  SEAT_REQUESTED_HREF,
   SEAT_STAGE_FILTERS,
   SEAT_STAGE_FILTER_LABEL,
-  seatStageCounts,
+  atSeatStage,
+  seatDoorHref,
   seatStageOfSegment,
   seatsPath,
 } from "@openproduct-web/app/help-wanted/seats";
-import { needsFirstBuilder } from "@openproduct-web/app/ui/stage";
+import { milestoneProgress, publicStage } from "@openproduct-web/app/ui/stage";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APP_DIR = resolve(__dirname, "../../../web/src/app");
@@ -219,186 +209,65 @@ describe("the old order addresses redirect", () => {
   });
 });
 
-const opening = (over: Partial<PublicRoleOpening> = {}): PublicRoleOpening => ({
-  id: "r1",
-  title: "HR-compliance advisor",
-  description: null,
-  commitment: null,
-  status: "open",
-  joinLinkRef: "tok_abc",
-  demand: { kind: "none" },
-  ...over,
-});
+describe("an open seat is one of the things to help with", () => {
+  const dialog = code("help/help-dialog.tsx");
+  const seat = dialog.slice(dialog.indexOf("if (seat) {"), dialog.indexOf("const errorId"));
 
-describe("a seat is today's open role", () => {
-  const product = { slug: "ackstack", thumbnail: null };
-
-  it("takes a product's OPEN roles, in the maintainers' order, and carries the product", () => {
-    const seats = seatsOf(product, [
-      opening({ id: "a", title: "Advisor" }),
-      opening({ id: "b", title: "Filled one", status: "filled" }),
-      opening({ id: "c", title: "Closed one", status: "closed" }),
-      opening({ id: "d", title: "Partner manager", joinLinkRef: null }),
-    ]);
-    expect(seats.map((seat) => seat.id)).toEqual(["a", "d"]);
-    expect(seats[0]).toEqual({
-      id: "a",
-      title: "Advisor",
-      commitment: null,
-      joinLinkRef: "tok_abc",
-      demand: { kind: "none" },
-      // OPR-3 — the stage of the seat's product; null when the card said none.
-      product: { slug: "ackstack", thumbnail: null, stage: null },
-    });
-    expect(seatsOf({ ...product, stage: "idea" }, [opening()])[0]?.product.stage).toBe("idea");
-    expect(seatsOf({ ...product, stage: "nonsense" }, [opening()])[0]?.product.stage).toBeNull();
-    expect(seatsOf(product, [])).toEqual([]);
-  });
-
-  it("the title's line counts every open seat and the products they are across", () => {
-    const cards = [{ roleOpeningCount: 2 }, { roleOpeningCount: 0 }, { roleOpeningCount: 1 }];
-    expect(seatTotals(cards)).toEqual({ seats: 3, products: 2 });
-    expect(seatsCountLine(60, 30)).toBe("60 open seats across 30 products");
-    expect(seatsCountLine(1, 1)).toBe("1 open seat across 1 product");
-    expect(seatsCountLineShort(60, 30)).toBe("60 seats · 30 products");
-    expect(seatsCountLineShort(1, 1)).toBe("1 seat · 1 product");
-  });
-
-  it("the quiet line says the commitment, and the queue only in the contract's own words", () => {
-    expect(seatSub({ commitment: null, demand: { kind: "none" } })).toBe("");
-    expect(seatSub({ commitment: " 5 hours a week ", demand: { kind: "none" } })).toBe("5 hours a week");
-    // The one place an opening's age is published: nobody has asked yet.
-    expect(seatSub({ commitment: null, demand: { kind: "quiet", days: 49 } })).toBe(
-      "Nobody yet — this opening is 7 weeks old.",
-    );
-    expect(seatSub({ commitment: "Part-time", demand: { kind: "few" } })).toBe(
-      "Part-time · A few people are waiting on a decision.",
-    );
-    // OPR-3 — the line opens with the stage of the seat's product (board
-    // `Seats`), when the catalogue said it.
-    expect(seatSub({ commitment: "Part-time", demand: { kind: "none" }, product: { stage: "stage" } })).toBe(
-      "On stage · Part-time",
-    );
-    expect(seatSub({ commitment: null, demand: { kind: "none" }, product: { stage: "idea" } })).toBe("Idea");
-    expect(seatSub({ commitment: null, demand: { kind: "none" }, product: { stage: null } })).toBe("");
-  });
-
-  it("shows ten, and ten more each time", () => {
-    expect(SEATS_STEP).toBe(10);
-    expect(SEAT_PRODUCT_LIMIT).toBeGreaterThanOrEqual(SEATS_STEP);
-    expect(seatsShownLine(10, 60)).toBe("10 of 60 shown");
-    expect(seatsShownLine(20, 14)).toBe("14 of 14 shown");
-  });
-});
-
-describe("the seat card's three states", () => {
-  const consoleOrigin = "https://console.example.test";
-
-  it("open: Take the seat is a link to today's request-to-join door", () => {
-    expect(seatAction({ joinLinkRef: "tok_abc" }, { consoleOrigin })).toEqual({
-      state: "open",
-      label: "Take the seat",
-      href: "https://console.example.test/join/tok_abc?from=openproduct",
-    });
-    expect(SEAT_TAKE_LABEL).toBe("Take the seat");
+  it("the pop-up explains the role and hands over to today's request-to-join door", () => {
     // The door's address is the one the product page has always printed.
     expect(seatDoorHref("https://console.example.test/", "tok_abc")).toBe(
       "https://console.example.test/join/tok_abc?from=openproduct",
     );
     // An unconfigured console origin degrades to a relative door, as it does there.
     expect(seatDoorHref("", "tok_abc")).toBe("/join/tok_abc?from=openproduct");
+    expect(seatDoorHref("", "a/b")).toBe("/join/a%2Fb?from=openproduct");
+    // A plain anchor: the door is another origin.
+    expect(seat).toMatch(/<a href=\{seatDoorHref\(consoleOrigin\(\), item\.joinLinkRef\)\} data-seat-door/);
+    expect(seat).toContain("<Brief item={item} />");
+    // Nothing is written here: a seat has no form of its own on this site.
+    expect(seat).not.toMatch(/<form|<textarea|sendAskReply/);
+    // Where the reader is about to go, and what they will be asked, in words.
+    expect(seat).toContain("Joining a crew happens on Orunbase");
   });
 
-  it("requested: says Requested and goes to the visitor's requests, the Seats section of /me", () => {
-    expect(seatAction({ joinLinkRef: "tok_abc" }, { consoleOrigin, requested: true })).toEqual({
-      state: "requested",
-      label: "Requested",
-      href: "/me?section=seats",
-    });
-    expect(SEAT_REQUESTED_LABEL).toBe("Requested");
-    // A request that exists is a fact whatever happened to the door since.
-    expect(seatAction({ joinLinkRef: null }, { consoleOrigin, requested: true }).state).toBe("requested");
-    // And `false` is the same as not saying.
-    expect(seatAction({ joinLinkRef: "tok_abc" }, { consoleOrigin, requested: false }).state).toBe("open");
+  it("asked already: goes to the visitor's requests, whatever has happened to the door since", () => {
+    expect(SEAT_REQUESTED_HREF).toBe("/me?section=seats");
+    expect(seat.indexOf("{requested ? (")).toBeGreaterThan(-1);
+    expect(seat.indexOf("{requested ? (")).toBeLessThan(seat.indexOf("item.joinLinkRef ? ("));
+    expect(seat).toMatch(/<a href=\{SEAT_REQUESTED_HREF\}[^>]*>\s*See your request/);
+    expect(seat).toContain('{requested ? "Your request is with the crew" : "1 seat open"}');
   });
 
-  it("closed: a seat with no door yet has no button, and says so in the product page's words", () => {
-    expect(seatAction({ joinLinkRef: null }, { consoleOrigin })).toEqual({
-      state: "closed",
-      label: "Not accepting offers yet",
-      href: null,
-    });
+  it("no door yet: words, not a control", () => {
     expect(SEAT_CLOSED_LABEL).toBe("Not accepting offers yet");
+    expect(seat).toMatch(/<span className="[^"]*">\{SEAT_CLOSED_LABEL\}<\/span>/);
   });
 
-  it("the card draws each state, and teal only for the seat", () => {
-    const card = code("help-wanted/seat-card.tsx");
-    // One article per seat, named for the product it is on.
-    expect(card).toContain("aria-label={`Open seat on ${seat.product.slug}`}");
-    expect(card).toContain("data-seat-state={action.state}");
-    // The role's name is the card's heading; the mono label is in seat ink.
-    expect(card).toMatch(/<h3 className="m-0 text-card-title font-semibold[^"]*">\{seat\.title\}<\/h3>/);
-    expect(card).toContain('<span className="font-mono text-mono-label uppercase text-seat-ink">Open seat</span>');
-    // The product it belongs to links to the product's page.
-    expect(card).toContain("const product = `/${seat.product.slug}`;");
-    expect(card.match(/href=\{product\}/g)).toHaveLength(2);
-    // The button is the card's one island (`seat-button.tsx`, OPR-3): the
-    // card hands it the seat's id and the action the server decided.
-    expect(card).toContain("<SeatButton seatId={seat.id} action={action} />");
-    const button = code("help-wanted/seat-button.tsx");
-    // open — the teal pill, a plain anchor (the door is another origin).
-    expect(button).toMatch(/<a href=\{action\.href\} data-seat-action="open" className=\{`\$\{BTN_SEAT\} /);
-    expect(read("ui/design.ts")).toMatch(/export const BTN_SEAT =\s*"[^"]*bg-seat [^"]*text-card/);
-    // requested — the teal tint under seat ink.
-    expect(button).toMatch(/data-seat-action="requested"\s+className=\{`[^`]*bg-seat-soft[^`]*text-seat-ink/);
-    // closed — words, not a control.
-    expect(button).toMatch(/<span data-seat-action="closed"[^>]*>\s*\{action\.label\}\s*<\/span>/);
-    // Red is danger only, and the accent is the upvote's.
-    expect(card + button).not.toMatch(/destructive|endorse/);
-    // The same bytes for every visitor: the card resolves nobody.
-    expect(card).not.toMatch(/"use client"|useOverlay|cookies\(|headers\(/);
-  });
-
-  it("the list keeps every seat in the document and decides only how many are out", () => {
-    const list = code("help-wanted/seat-list.tsx");
-    expect(list.startsWith('"use client";')).toBe(true);
-    expect(list).toContain("React.Children.toArray(children)");
-    // AK-2 — what is out is the first `shown` of what the filter matches.
-    expect(list).toContain("const matching = kinds.flatMap((item, index) => (helpItemShown(item, kind, tag) ? [index] : []));");
-    expect(list).toContain("const out = new Set(matching.slice(0, shown));");
-    expect(list).toContain("hidden={!out.has(index)}");
-    expect(list).toContain("setShown((n) => n + SEATS_STEP)");
-    expect(list).toContain("{seatsShownLine(shown, matching.length)}");
-    // No read of its own, and nothing personal.
-    expect(list).not.toMatch(/fetch\(|useOverlay|document\.cookie/);
-  });
-
-  it("\"Requested\" comes only from the overlay: the server marks no seat, and the button asks about its own seat", () => {
-    // The server render is the anonymous one (I6): the view passes no
-    // `requested` and reads no session, so every ticket leaves the server
-    // un-requested, the same bytes for every visitor.
-    const view = code("help-wanted/seats-view.tsx");
-    expect(view).toContain("seatAction(entry.seat, { consoleOrigin: origin })");
-    for (const file of ["help-wanted/page.tsx", "help-wanted/seats-view.tsx", "help-wanted/seat-card.tsx", "help-wanted/stage/[stage]/page.tsx"]) {
-      expect([file, /requested:|useOverlay|useOpeningRequested|readSession|cookies\(|headers\(/.test(code(file))]).toEqual([file, false]);
+  it("having asked comes only from the overlay: the server marks no seat, and the pop-up asks about its own", () => {
+    // The server render is the anonymous one (I6), so every card leaves the
+    // server the same for every visitor.
+    for (const file of ["help-wanted/page.tsx", "help-wanted/seats-view.tsx", "help-wanted/stage/[stage]/page.tsx", "help/help-api.ts"]) {
+      expect([file, /requested|useOverlay|readSession|cookies\(|headers\(/.test(code(file))]).toEqual([file, false]);
     }
-    // OPR-3 — the overlay names the openings a visitor asked about
-    // (`requestedOpenings`). The button is a client island that asks it about
-    // THIS seat's id, and that answer is the only thing that lights the word.
-    const button = code("help-wanted/seat-button.tsx");
-    expect(button.startsWith('"use client";')).toBe(true);
-    expect(button).toContain("const requested = useOpeningRequested(seatId);");
-    expect(button.indexOf("if (requested) {")).toBeLessThan(button.indexOf('action.state === "closed"'));
-    expect(button).toContain("{SEAT_REQUESTED_LABEL}");
-    // Nothing else in the island can make it true: no prop, no storage, no read.
-    expect(button).not.toMatch(/requested=|localStorage|sessionStorage|document\.cookie|fetch\(/);
+    expect(read("help/help-dialog.tsx").startsWith('"use client";')).toBe(true);
+    expect(dialog).toContain("const openings = React.useMemo(() => (seat ? [item.id] : []), [item.id, seat]);");
+    expect(dialog).toContain("useOverlay(NONE, NONE, NONE, NONE, openings, asks)");
+    expect(seat).toContain("const requested = isOpeningRequested(state, item.id);");
     // The hook's server snapshot is "not known": pending is never requested.
-    const overlay = read("ui/use-overlay.ts");
-    expect(overlay).toContain('return state.status === "ready" && state.overlay.requestedOpenings.includes(openingId);');
-    expect(overlay).toContain("return isOpeningRequested(useOverlay(NONE, NONE, NONE, NONE, ids), openingId);");
+    expect(read("ui/use-overlay.ts")).toContain('return state.status === "ready" && state.overlay.requestedOpenings.includes(openingId);');
   });
 
-  it("the filter is five addresses — all, then the four stages — each a static page, and the counts are the catalogue's", () => {
+  it("wears its kind as a word, and red nowhere but on a refusal", () => {
+    const card = code("help/help-card.tsx");
+    expect(card).toContain("{HELP_KIND_LABELS[kind]}");
+    // The product it belongs to links to the product's page.
+    expect(card).toContain("const product = `/${item.product.slug}`;");
+    expect(card.match(/href=\{product\}/g)).toHaveLength(2);
+    expect(card).not.toMatch(/destructive|endorse/);
+    expect(seat).not.toMatch(/destructive|endorse/);
+  });
+
+  it("the stage addresses still open — all, then the four stages — each a static page of what it says", () => {
     expect([...SEAT_STAGE_FILTERS]).toEqual(["all", "idea", "building", "stage", "production"]);
     expect(SEAT_STAGE_FILTER_LABEL).toEqual({
       all: "All",
@@ -419,46 +288,37 @@ describe("the seat card's three states", () => {
     expect(seatStageOfSegment("ideas")).toBe("idea");
     // OPR-3's `shipping` address is gone with the stage (SC-2).
     for (const stray of ["idea", "all", "", "shipping", "Shipping", "stage", undefined]) expect(seatStageOfSegment(stray)).toBeNull();
-    expect(
-      seatStageCounts([
-        { roleOpeningCount: 2, stage: "stage" },
-        { roleOpeningCount: 1, stage: "idea" },
-        { roleOpeningCount: 3, stage: "idea" },
-        { roleOpeningCount: 5, stage: "production" },
-        { roleOpeningCount: 1, stage: "shipping" },
-        { roleOpeningCount: 1 },
-      ]),
-    ).toEqual({ all: 13, idea: 4, building: 0, stage: 2, production: 5 });
+    // An item is at its product's stage; one whose stage nobody said is in
+    // the whole list and in no other.
+    const at = (id: string, stage: "idea" | "building" | "stage" | "production" | null) => ({ id, product: { stage } });
+    const items = [at("a", "stage"), at("b", "idea"), at("c", null), at("d", "idea"), at("e", "production")];
+    const kept = (stage: (typeof SEAT_STAGE_FILTERS)[number]) => atSeatStage(items, stage).map((entry) => entry.id);
+    expect(SEAT_STAGE_FILTERS.map(kept)).toEqual([["a", "b", "c", "d", "e"], ["b", "d"], [], ["a"], ["e"]]);
+    // A copy, so the list a page filters is not the one it read.
+    expect(atSeatStage(items, "all")).not.toBe(items);
     // The filtered page: static, revalidated, prerendered, no query string.
     const page = code("help-wanted/stage/[stage]/page.tsx");
     expect(page).toMatch(/^export const revalidate = 60;$/m);
     expect(page).toContain("return SEAT_STAGE_SEGMENTS.map((stage) => ({ stage }));");
     expect(page).toContain("if (stage === null) notFound();");
     expect(page).toContain("alternates: { canonical: `${origin}${seatsPath(stage)}` }");
+    expect(page).toContain("return <HelpWantedView stage={stage} />;");
     expect(page).not.toMatch(/searchParams|cookies\(|headers\(|readSession|force-dynamic|dynamicParams/);
-    // The filter is links to those addresses, marked, and works with no script.
-    const filter = code("help-wanted/seat-filter.tsx");
-    expect(filter).not.toContain('"use client"');
-    expect(filter).toContain('aria-label="Seat filters"');
-    expect(filter).toContain("href={seatsPath(stage)}");
-    expect(filter).toContain('{ "aria-current": "page" as const }');
-    // One view draws all five, and filters by the card's own stage.
+    // One view draws all five.
     const view = code("help-wanted/seats-view.tsx");
-    expect(view).toContain("<SeatFilter current={stage} counts={counts} />");
-    expect(view).toContain("everyHiring.filter((card) => card.stage === stage)");
+    expect(view).toContain("atSeatStage(items, stage)");
     expect(view).not.toMatch(/searchParams/);
     expect(read("sitemap.xml/route.ts")).toContain("path: seatsPath(stage).slice(1),");
   });
 });
 
 describe("OPR-3 — the stage filter is an address, and it composes with the sort", () => {
-  it("offers Everything and the four stages, and every view has exactly one static address", () => {
-    expect([...PRODUCT_STAGE_FILTERS]).toEqual(["all", "idea", "building", "stage", "production"]);
+  it("offers Everything and the three stages a reader is told, and every view has exactly one static address", () => {
+    expect([...PRODUCT_STAGE_FILTERS]).toEqual(["all", "idea", "building", "production"]);
     expect(PRODUCT_STAGE_FILTER_LABEL).toEqual({
       all: "Everything",
-      idea: "Ideas",
-      building: "Building",
-      stage: "On stage",
+      idea: "Idea",
+      building: "Being built",
       production: "In production",
     });
     expect(productViews().map((view) => view.path)).toEqual([
@@ -471,9 +331,6 @@ describe("OPR-3 — the stage filter is an address, and it composes with the sor
       "/products/stage/building",
       "/products/stage/building/by/newest",
       "/products/stage/building/by/upvoted",
-      "/products/stage/on-stage",
-      "/products/stage/on-stage/by/newest",
-      "/products/stage/on-stage/by/upvoted",
       "/products/stage/in-production",
       "/products/stage/in-production/by/newest",
       "/products/stage/in-production/by/upvoted",
@@ -487,6 +344,10 @@ describe("OPR-3 — the stage filter is an address, and it composes with the sor
     expect(productsPath("most-active", "all")).toBe("/products");
     expect(productStageOfSegment("in-production")).toBe("production");
     expect(productStageOfSegment("ideas")).toBe("idea");
+    // "On stage" kept its address for the links that have it: it lists the
+    // products being built, and is canonical to that list.
+    expect(productStageOfSegment("on-stage")).toBe("building");
+    expect(paths).not.toContain("/products/stage/on-stage");
     // OPR-3's `shipping` address is gone with the stage (SC-2).
     for (const stray of ["idea", "all", "everything", "", "by", "shipping", "stage", undefined]) {
       expect(productStageOfSegment(stray)).toBeNull();
@@ -526,56 +387,68 @@ describe("OPR-3 — the stage filter is an address, and it composes with the sor
     expect(filter).toContain("href={productsPath(sort, stage)}");
     expect(filter).toContain('{ "aria-current": "page" as const }');
     // A count that could not be read is not drawn.
-    expect(filter).toContain("{counts === null ? null : (");
-    expect(code("feed/sort-control.tsx").match(/href=\{productsPath\(sort, stage\)\}/g)).toHaveLength(2);
+    expect(filter).toContain("{counts === null ? null : <span className={CHIP_COUNT}>{counts[stage]}</span>}");
+    expect(code("feed/sort-control.tsx").match(/href=\{productsPath\(sort, stage\)\}/g)).toHaveLength(1);
     const view = code("feed/products-view.tsx");
-    expect(view).toContain("<StageFilter current={stage} sort={sort} counts={products.stages} />");
+    expect(view).toContain("filter={<StageFilter current={stage} sort={sort} counts={products.stages} />}");
+    // The panel is closed until asked for, open on an address that is a
+    // stage already, and its links are in the document either way.
+    const list = code("feed/product-list.tsx");
+    expect(view).toContain("filtered={stage !== DEFAULT_PRODUCT_STAGE}");
+    expect(list).toContain("React.useState(filtered || panelOpen)");
+    expect(list).toMatch(/<div id="products-filters" hidden=\{!open\}>\s*\{filter\}/);
+    expect(list).toContain('aria-controls="products-filters"');
+    expect(list).toContain("aria-expanded={open}");
     expect(view).toContain("sort={<SortControl current={sort} stage={stage} />}");
     expect(view).not.toMatch(/searchParams|cookies\(|headers\(|readSession/);
   });
 
   it("counts and filters by the card's own stage, and the count line says products, built and ideas", () => {
     const cards = [{ stage: "stage" }, { stage: "building" }, { stage: "idea" }, { stage: "idea" }, { stage: "shipping" }, {}] as never[];
-    expect(productStageCounts(cards)).toEqual({ all: 6, idea: 2, building: 1, stage: 1, production: 0 });
+    // On stage is being built, to a reader. A stage there no longer is, and a
+    // card with none, count in Everything alone.
+    expect(productStageCounts(cards)).toEqual({ all: 6, idea: 2, building: 2, production: 0 });
     expect(filterByStage(cards, "all")).toHaveLength(6);
     expect(filterByStage(cards, "idea")).toHaveLength(2);
-    expect(filterByStage(cards, "stage")).toHaveLength(1);
+    expect(filterByStage(cards, "building")).toHaveLength(2);
     expect(filterByStage(cards, "production")).toHaveLength(0);
-    expect(productsCountLine(30, 0, { all: 30, idea: 21, building: 5, stage: 3, production: 1 })).toBe(
+    expect(productsCountLine(30, 0, { all: 30, idea: 21, building: 8, production: 1 })).toBe(
       "30 products · 9 built · 21 ideas",
     );
-    expect(productsCountLine(2, 3, { all: 2, idea: 1, building: 0, stage: 1, production: 0 })).toBe(
+    expect(productsCountLine(2, 3, { all: 2, idea: 1, building: 1, production: 0 })).toBe(
       "2 products · 1 built · 1 idea · 3 more below the floor",
     );
     // Stages that could not be counted are left unsaid, not said as zero.
     expect(productsCountLine(30, 0, null)).toBe("30 products");
   });
 
-  it("the card wears the stage: the mark under the name, and the idea's own shape", () => {
+  it("the card wears the stage in a word, and carries its own progress and counts", () => {
     const card = code("feed/product-card.tsx");
-    expect(card).toContain("<StageMark stage={card.stage} counts={card.milestoneCounts} short />");
+    expect(card).toContain("{isProductStage(card.stage) ? <StageTag stage={card.stage} /> : null}");
     expect(card).toContain("data-product-stage={card.stage}");
-    // LR5: one bordered card whatever the stage; the mark says "idea".
-    expect(card).toContain("overflow-hidden rounded-[16px] border border-border bg-card`}");
-    // THE CARD CARRIES ITS OWN PROGRESS AND CREW COUNT (OPR-3), so a list
-    // draws both with no read per card: a built product's "3 OF 4" and
-    // its bars, and "Needs a first builder" on an idea whose crew is only
-    // its maker — from the count of the people its page lists, not from
-    // whether a seat happens to be open.
-    expect(card).toContain("{!idea ? <MilestoneSegments counts={card.milestoneCounts} /> : null}");
-    expect(card).toMatch(/idea && needsFirstBuilder\(card\.crewCount\) \? \([\s\S]*?\{IDEA_NEEDS_BUILDER\}/);
-    expect(card).not.toMatch(/idea && card\.roleOpeningCount/);
+    // One bordered card whatever the stage; the tag says "Idea".
+    expect(card).toContain("overflow-hidden rounded-[16px] border border-border bg-card");
+    // THE CARD CARRIES ITS OWN NUMBERS (OPR-3), so a list draws them with no
+    // read per card: the milestones, the upvotes, the followers and how many
+    // ways there are to help.
+    expect(card).toContain("<MilestoneBars counts={card.milestoneCounts} />");
+    expect(card).toContain("<ProductStats slug={card.slug} upvotes={upvotesOf(card)} followers={Math.max(0, card.followers ?? 0)} />");
+    expect(card).toContain("const ways = card.roleOpeningCount + card.openAskCount;");
+    expect(card).toContain('{ways} {ways === 1 ? "way" : "ways"} to help');
+    expect(card).toContain("href={helpOfProduct(card.slug)}");
+    // Nothing to count, nothing drawn: no "0 of 0" and no "0 ways".
+    expect(card).toContain("{ways > 0 ? (");
+    expect(milestoneProgress({ shipped: 0, total: 0 })).toBeNull();
+    expect(milestoneProgress({ shipped: 3, total: 4 })).toBe("3 of 4");
+    expect(code("ui/milestone-bars.tsx")).toContain("if (!usable) return null;");
+    expect(publicStage("stage")).toBe("building");
   });
 
-  it("an idea needs its first builder when its crew is at most one — and only from a count somebody made", () => {
-    expect(needsFirstBuilder(0)).toBe(true);
-    expect(needsFirstBuilder(1)).toBe(true);
-    expect(needsFirstBuilder(2)).toBe(false);
-    // A card that predates the count says nothing about a crew nobody counted.
-    expect(needsFirstBuilder(null)).toBe(false);
-    expect(needsFirstBuilder(undefined)).toBe(false);
-    expect(needsFirstBuilder(Number.NaN)).toBe(false);
-    // The same rule the product page draws its dashed slot by.
-    expect(code("[slug]/product-page.tsx")).toContain('needsBuilder={profile.stage === "idea" && profile.maintainers.length <= 1}');
+  it("counts a product's upvotes from the published total, and never below nothing", () => {
+    const metric = (key: string, value: number) => ({ key, value }) as never;
+    expect(upvotesOf({ metrics: [metric("merges.7d", 9), metric("endorsements.total", 12)] })).toBe(12);
+    expect(upvotesOf({ metrics: [] })).toBe(0);
+    expect(upvotesOf({ metrics: [metric("endorsements.total", -3)] })).toBe(0);
+    expect(upvotesOf({ metrics: [metric("endorsements.total", Number.NaN)] })).toBe(0);
   });
 });

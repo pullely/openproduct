@@ -82,7 +82,7 @@ export default async function NewThreadPage(props: {
         // THE DOOR. The same panel the header's modal opens, in the page,
         // with a return into this composer — not a wall, and not a 401.
         <section aria-label="Sign in" className="mt-6">
-          <p className="m-0 mb-3 text-[15px] text-muted-foreground">{THREAD_COMPOSER_SIGNED_OUT}</p>
+          <p className="m-0 mb-3 text-[14px] text-muted-foreground">{THREAD_COMPOSER_SIGNED_OUT}</p>
           <SignInCard returnTo={returnTo} />
         </section>
       ) : null}

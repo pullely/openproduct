@@ -133,7 +133,7 @@ export default function McpDocsPage() {
             client can keep them out of its instructions. Creating tools take an optional <span className="font-mono text-[14px]">idempotencyKey</span>:
             the same key within a day gets the first answer back.
           </p>
-          <h3 className="m-0 mt-6 text-[15px] font-semibold">The catalogue — also on /mcp</h3>
+          <h3 className="m-0 mt-6 text-[14px] font-semibold">The catalogue — also on /mcp</h3>
           <ul className={DOC_ROWS}>
             {AGENT_TOOLS.map((tool) => (
               <li key={tool.name} className={DOC_ROW}>
@@ -147,7 +147,7 @@ export default function McpDocsPage() {
             if (tools.length === 0) return null;
             return (
               <div key={String(scope)} data-mcp-scope={String(scope)}>
-                <h3 className="m-0 mt-6 text-[15px] font-semibold">{scopeHeading(scope)}</h3>
+                <h3 className="m-0 mt-6 text-[14px] font-semibold">{scopeHeading(scope)}</h3>
                 <ul className={DOC_ROWS}>
                   {tools.map((tool) => (
                     <li key={tool.name} className={DOC_ROW} data-mcp-tool={tool.name}>

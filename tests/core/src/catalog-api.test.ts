@@ -361,7 +361,8 @@ describe("I8 — the API returns everything the website shows", () => {
       // rows the API already carries in full as `media`: a consumer laying
       // out a card reads `media[].value.kind === "hero"` and has the same
       // four numbers. The API is not narrowed to the website's convenience.
-      if (key === "thumbnail") {
+      // RD-5 — `cover` is the same rows' hero (or screenshot), likewise.
+      if (key === "thumbnail" || key === "cover") {
         expect(catalog.has("media")).toBe(true);
         continue;
       }

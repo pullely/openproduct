@@ -5,26 +5,30 @@ import {
   PRODUCT_POST_KIND_LABELS,
   breadcrumbJsonLd,
   labelOf,
+  mediaPath,
   productPostPagePath,
   thumbnailOf,
   type PublicProductPost,
-  postShareText,
 } from "@openproduct/contracts";
 
 import { postAnchor, postHeadline } from "../../../posts/blocks";
 import { CrewNoticeLine } from "../../maker/notice";
 import { POST_CARD_SHELL, PostCardBody, PostHead, postDate } from "../../../posts/post-card";
+import { postShare } from "../../../posts/post-share-subject";
 import { fetchProductPost, fetchProductPosts } from "../../../posts/posts-api";
 import { ReactionPicker, ReactionSummary } from "../../../posts/reaction-control";
 import { safeCounts } from "../../../posts/reactions";
-import { fetchPublicProfile, fetchThread, publicApexOrigin } from "../../../public-api";
-import { LiveCount } from "../../../ui/conversation-live";
+import { fetchPublicProfile, fetchThread, publicApexOrigin, publicApiBase } from "../../../public-api";
 import { BOARD_PAGE, EYEBROW, FOCUS, SIDE_CARD, SIDE_TITLE } from "../../../ui/design";
 import { BackIcon } from "../../../ui/icons";
+import { G_COMMENT, Glyph } from "../../../ui/glyph";
 import { JsonLd } from "../../../ui/json-ld";
 import { AppLink } from "../../../ui/link";
+import { LiveBump } from "../../../ui/live-bump";
 import { conversationKey } from "../../../ui/live-posts";
 import { ProductTile } from "../../../ui/product-tile";
+import { ShareButton } from "../../../ui/share-button";
+import { SECTION_ASIDE, SECTION_COLUMNS } from "../../../feed/side-cards";
 import { stageLine } from "../../../ui/stage";
 
 import {
@@ -37,9 +41,7 @@ import {
   postThreadState,
   visibleCommentCount,
 } from "../post-page";
-import { PostShare } from "../post-share";
-import { ShareControl } from "../../share-control";
-import { cardMeta, productCopy } from "../../../ui/og";
+import { cardMeta, pictureMeta } from "../../../ui/og";
 import { PostThread } from "../post-thread";
 
 /**
@@ -90,10 +92,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const path = productPostPagePath(post.product.slug, post.id);
   const title = postPageTitle(post);
   const description = postPageDescription(post);
-  // What LinkedIn, X and the rest show when the post is shared: its own
-  // title and words, and the product's card as the picture. `cardMeta` is
-  // null on a host with no canonical origin, where an image URL would break.
-  const card = cardMeta(apex, `/og/product/${post.product.slug}`, productCopy(post.product.slug, null, null).alt);
+  // What LinkedIn, X and the rest show when the post is shared: the picture
+  // its crew put on it, or a card drawn with its headline (RD-4). Null on a
+  // host with no canonical origin, where an image address would break.
+  const card = post.image
+    ? pictureMeta(apex, { url: `${publicApiBase().replace(/\/+$/, "")}${mediaPath(post.image.ref)}`, width: post.image.width, height: post.image.height, alt: post.image.alt })
+    : cardMeta(apex, `/og/post/${post.id}`, title);
   return {
     title,
     description,
@@ -115,7 +119,7 @@ function MoreRow({ post }: { post: PublicProductPost }) {
     <li>
       <AppLink
         href={productPostPagePath(post.product.slug, post.id)}
-        className={`flex min-h-[40px] flex-col rounded-[14px] bg-well p-2 px-3 text-foreground no-underline hover:bg-sunken ${FOCUS}`}
+        className={`flex min-h-[40px] flex-col rounded-[14px] bg-well p-2 px-3 text-foreground no-underline hover:bg-secondary ${FOCUS}`}
       >
         <span className={`${EYEBROW} ${post.kind === "seat" ? "text-seat-ink" : post.kind === "idea" ? "text-idea" : ""}`}>
           {PRODUCT_POST_KIND_LABELS[post.kind]}
@@ -164,7 +168,7 @@ export default async function ProductPostPage({ params }: PageProps) {
           apex,
         )}
       />
-      <div className="grid grid-cols-[minmax(0,780px)_minmax(0,340px)] items-start justify-between gap-7 max-[900px]:grid-cols-[minmax(0,1fr)]">
+      <div className={SECTION_COLUMNS}>
         <article
           id={postAnchor(post.id)}
           aria-label={`${PRODUCT_POST_KIND_LABELS[post.kind]}: ${postHeadline(post)}`}
@@ -191,45 +195,22 @@ export default async function ProductPostPage({ params }: PageProps) {
             />
           </div>
 
-          <div
-            data-post-summary
-            className="flex items-center justify-between gap-2.5 px-6 pt-4 text-[13px] text-muted-foreground max-sm:px-[14px] max-sm:pt-2.5"
-          >
-            <ReactionSummary postId={post.id} reactions={safeCounts(post.reactions)} />
-            {comments > 0 || post.threadId ? (
-              <span className="ml-auto" data-post-comment-count>
-                {post.threadId ? (
-                  <LiveCount base={comments} conversation={conversationKey("thread", post.threadId)} one="comment" many="comments" />
-                ) : (
-                  `${comments} ${comments === 1 ? "comment" : "comments"}`
-                )}
-              </span>
-            ) : null}
-          </div>
-          <div className="mx-3 mt-2.5 grid grid-cols-3 gap-0.5 border-t border-line pb-1.5 pt-1 max-sm:mx-2 max-sm:mt-2">
+          <div data-post-actions className="flex items-center gap-1 px-[7px] pb-2 pt-1.5">
             <ReactionPicker postId={post.id} returnTo={here} />
             <a
               href={`#${POST_COMMENT_ID}`}
-              className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-full text-[13px] font-medium text-copy no-underline hover:bg-foreground/[0.04] max-sm:min-h-[44px] ${FOCUS}`}
+              title="Comment"
+              data-post-comment-count={comments}
+              className={`inline-flex h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-full px-[11px] text-[13px] text-foreground no-underline hover:bg-secondary max-sm:h-[44px] max-sm:min-w-[44px] ${FOCUS}`}
             >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M4 5h16v11H8l-4 4z" />
-              </svg>
-              Comment
+              <Glyph d={G_COMMENT} />
+              <span className="sr-only">Comment</span>
+              <LiveBump base={comments} conversation={conversationKey("thread", post.threadId ?? post.id)} />
             </a>
-            {/* Share: the browser's own sheet, the address and the networks
-                (LinkedIn first). On a host with no canonical address it can
-                only copy, which `PostShare` does from the browser's origin. */}
-            {apex ? (
-              <ShareControl
-                url={`${apex}${here}`}
-                text={postShareText(postHeadline(post), post.product.name)}
-                look="row"
-                align="right"
-              />
-            ) : (
-              <PostShare path={here} url={null} />
-            )}
+            <ShareButton subject={postShare(post)} />
+            <div data-post-summary className="ml-auto flex items-center pr-3 text-[13px] text-muted-foreground empty:hidden">
+              <ReactionSummary postId={post.id} reactions={safeCounts(post.reactions)} />
+            </div>
           </div>
 
           <PostThread
@@ -242,7 +223,7 @@ export default async function ProductPostPage({ params }: PageProps) {
           />
         </article>
 
-        <aside className="flex min-w-0 flex-col gap-[18px] max-[900px]:hidden" data-post-side>
+        <aside className={SECTION_ASIDE} data-post-side>
           <section aria-label={`About ${post.product.name}`} className={SIDE_CARD}>
             <span className={EYEBROW}>About</span>
             <div className="flex items-center gap-3">
@@ -259,7 +240,7 @@ export default async function ProductPostPage({ params }: PageProps) {
                 </span>
               </div>
             </div>
-            {profile?.tagline ? <p className="m-0 text-[15px] text-copy">{profile.tagline}</p> : null}
+            {profile?.tagline ? <p className="m-0 text-[14px] text-copy">{profile.tagline}</p> : null}
             <AppLink href={product} className={`text-[13px] font-semibold no-underline hover:underline ${FOCUS}`}>
               Open {post.product.name}
             </AppLink>

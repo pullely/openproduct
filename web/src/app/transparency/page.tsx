@@ -98,12 +98,12 @@ const TP_LIST = "m-0 mt-4 grid gap-0 border-t border-line";
 /** A count row: the label and its figure on one baseline, `10px 0`, a `--line` rule under. */
 const TP_ROW = "flex items-baseline justify-between gap-4 border-b border-line py-2.5";
 /** The label: 14.5px in `--foreground`. */
-const TP_LABEL = "text-[14.5px] text-foreground";
+const TP_LABEL = "text-[14px] text-foreground";
 /** The figure: mono 14.5px. */
-const TP_COUNT = "m-0 font-mono text-[14.5px] text-foreground";
+const TP_COUNT = "m-0 font-mono text-[14px] text-foreground";
 /** A definition row: a fixed-width term beside its prose, `14px 0`. */
 const TP_DEF_ROW = "grid gap-1 border-b border-line py-3.5 sm:gap-5";
-const TP_DEF_TERM = "text-[14.5px] font-medium text-foreground";
+const TP_DEF_TERM = "text-[14px] font-medium text-foreground";
 const TP_DEF_BODY = "m-0 text-[14px] leading-[1.7] text-muted-foreground";
 
 export default async function TransparencyPage() {
@@ -252,7 +252,7 @@ function Why({ summary, children }: { summary: string; children: React.ReactNode
         </span>
         {summary}
       </summary>
-      <div className="mt-2 grid gap-2 text-[14.5px] leading-[1.7] text-muted-foreground">{children}</div>
+      <div className="mt-2 grid gap-2 text-[14px] leading-[1.7] text-muted-foreground">{children}</div>
     </details>
   );
 }
@@ -289,7 +289,7 @@ function Counts({
       <h2 className={H2_SECTION}>{title}</h2>
       <p className={TP_LEDE}>{lede}</p>
       {rows.length === 0 ? (
-        <p className={`${TP_NOTE} text-[14.5px]`}>None in this window.</p>
+        <p className={`${TP_NOTE} text-[14px]`}>None in this window.</p>
       ) : (
         <dl className={TP_LIST}>
           {rows.map((row) => (
@@ -405,7 +405,7 @@ function Endorsements({
         by listing or by person.
       </p>
       {discounts.length === 0 ? (
-        <p className={`${TP_NOTE} text-[14.5px]`}>None in this window.</p>
+        <p className={`${TP_NOTE} text-[14px]`}>None in this window.</p>
       ) : (
         <dl className={TP_LIST}>
           {discounts.map((row) => (

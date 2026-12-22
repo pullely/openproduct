@@ -17,8 +17,8 @@ import { useToggle } from "../ui/use-toggle";
  * LISTING (`listing:{slug}`) through the same overlay key, the same toggle
  * and the same `/me/follow` post as every other Follow on the site — nothing
  * about following is decided here. What differs is the drawing: the board's
- * card ends in a 40px pill (44px on a phone) ringed in ink at rest and filled
- * with the sunken tint once followed, with no count beside it, and that is a
+ * card ends in a 40px pill (44px on a phone) ringed in the accent at rest and filled
+ * with the soft tint once followed, with no count beside it, and that is a
  * different control from the four sizes `ui/follow-button.tsx` draws.
  *
  * THE SERVER RENDER IS THE ANONYMOUS ONE (I6): a form that says *Follow*,
@@ -29,7 +29,18 @@ import { useToggle } from "../ui/use-toggle";
  * THE NAME IS IN THE LABEL. A grid holds a Follow per card, and thirty
  * buttons that all say "Follow" tell a screen reader nothing.
  */
-export function FollowProduct({ slug, returnTo }: { slug: string; returnTo: string }) {
+export function FollowProduct({
+  slug,
+  returnTo,
+  small = false,
+  className = "",
+}: {
+  slug: string;
+  returnTo: string;
+  /** A side card's row: 32px and filled. */
+  small?: boolean;
+  className?: string;
+}) {
   const key = followKey({ kind: "listing", value: slug });
   const state = useOverlay(
     React.useMemo(() => [], []),
@@ -54,11 +65,15 @@ export function FollowProduct({ slug, returnTo }: { slug: string; returnTo: stri
         aria-pressed={following}
         aria-label={`${following ? "Unfollow" : "Follow"} ${slug}`}
         data-follow-product
-        className={`inline-flex h-[40px] items-center rounded-full px-4 text-[13px] font-semibold transition-colors max-sm:h-[44px] max-sm:px-[18px] ${FOCUS} ${
+        className={`inline-flex items-center justify-center whitespace-nowrap rounded-full font-semibold transition-colors ${
+          small ? "h-[32px] px-[13px] text-[13px] max-sm:h-[44px]" : "h-[40px] px-[17px] text-[14px] max-sm:h-[44px]"
+        } ${FOCUS} ${
           following
-            ? "bg-foreground/[0.06] text-copy"
-            : "bg-card text-foreground ring-[1.5px] ring-inset ring-foreground hover:bg-accent"
-        }`}
+            ? "bg-secondary text-foreground"
+            : small
+              ? "bg-primary text-primary-foreground hover:opacity-90"
+              : "bg-transparent text-primary ring-[1.5px] ring-inset ring-primary hover:bg-accent"
+        } ${className}`}
       >
         {following ? FOLLOWING_LABEL : FOLLOW_LABEL}
       </button>

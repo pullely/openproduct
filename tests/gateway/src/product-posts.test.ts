@@ -15,7 +15,7 @@ import { resetSubjectCache } from "@openproduct-gateway/subject";
 import { resetBuckets } from "@openproduct-gateway/ratelimit";
 import { resetVelocity } from "@openproduct-gateway/velocity";
 import { ALL_TAGS, TAG_LISTING, TAG_POSTS, publicCacheTags, purgeTagsForWrite } from "@openproduct-gateway/tags";
-import { CREW_API, DEFAULT_VELOCITY_RULES, PRODUCT_POST_API } from "@openproduct/contracts";
+import { CREW_API, DEFAULT_VELOCITY_RULES, HELP_API, HOME_FEED_API, PRODUCT_POST_API } from "@openproduct/contracts";
 
 const POST = "ppo_0d5e1f2a111142228333444455556666";
 const MILESTONE = "pms_1d5e1f2a111142228333444455556666";
@@ -82,6 +82,9 @@ function signed(path: string, method: string, body?: unknown, token = "tok"): Re
 describe("the three reads are public: anonymous, cacheable, tagged", () => {
   const reads: Array<[string, string, string]> = [
     [PRODUCT_POST_API.feed(), "/internal/public/openproduct/product-posts", "op-public,op-posts"],
+    // RD-2, RD-3 — the home page's own order, and everything that wants help.
+    [HOME_FEED_API.feed(), "/internal/public/openproduct/home-feed", "op-public,op-posts,op-listing"],
+    [HELP_API.list(), "/internal/public/openproduct/help", "op-public,op-posts,op-listing"],
     [PRODUCT_POST_API.post(POST), `/internal/public/openproduct/product-posts/${POST}`, "op-public,op-posts"],
     [
       PRODUCT_POST_API.ofProduct("acme-thing"),
@@ -268,6 +271,7 @@ describe("a write purges the public documents it changed, and no others", () => 
   it("publishing, editing or removing a product post purges the posts family", () => {
     expect(purgeTagsForWrite(`${crew}/product-posts/${POST}/publish`, "listing-write")).toEqual([TAG_POSTS]);
     expect(purgeTagsForWrite(`${crew}/product-posts/${POST}`, "listing-write")).toEqual([TAG_POSTS]);
+    expect(purgeTagsForWrite(`${crew}/product-posts/${POST}/image`, "listing-write")).toEqual([TAG_POSTS]);
   });
 
   it("creating a draft purges nothing — no public read returns it", () => {

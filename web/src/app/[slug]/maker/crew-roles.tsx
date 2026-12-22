@@ -111,7 +111,7 @@ export function CrewRoles({ slug }: { slug: string }) {
             {leadsList.map((person) => (
               <li key={person.subjectId} className="flex min-w-0 items-center gap-2.5">
                 <CrewDisc person={person} size={32} />
-                <span className="min-w-0 truncate text-[15px] font-semibold text-foreground">{crewPersonName(person)}</span>
+                <span className="min-w-0 truncate text-[14px] font-semibold text-foreground">{crewPersonName(person)}</span>
                 <span className="sr-only">{CREW_ROLE_LABELS.lead}</span>
               </li>
             ))}

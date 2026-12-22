@@ -10,7 +10,7 @@
 // filter, the one-row-per-opening upsert, the cascade) is pinned against a
 // live engine in packages/db/src/openproduct/repository-pg.test.ts.
 
-import { CREW_ROLES, ME_OVERLAY_KEYS, ME_OVERLAY_MAX_IDS, MY_ASK_REPLY_KEYS, OVERLAY_CREW_KEYS, PRODUCT_POST_REACTIONS } from "@openproduct/contracts";
+import { CREW_ROLES, ME_OVERLAY_KEYS, ME_OVERLAY_MAX_IDS, MY_ASK_REPLY_KEYS, POLL_STANDING_KEYS, OVERLAY_CREW_KEYS, PRODUCT_POST_REACTIONS } from "@openproduct/contracts";
 import type { OpenproductRepository } from "@openproduct/db";
 import { route } from "@openproduct-worker/router";
 import type { Env } from "@openproduct-worker/env";
@@ -279,6 +279,11 @@ function harness(): Harness {
         status: "accepted" as const,
         named: null,
       }));
+    },
+    // RD-1 — the first of the asked asks is a poll I voted on.
+    async listPollStandings(_subjectId: string, askIds: readonly string[]) {
+      calls.push(`polls:${askIds.join("|")}`);
+      return askIds.slice(0, 1).map((askId) => ({ askId, choice: 1, counts: [2, 5] }));
     },
     async overlayFor(subjectId: string, slugs: readonly string[]) {
       calls.push(`overlayFor:${slugs.join("|")}`);
@@ -748,6 +753,10 @@ describe("the personalisation overlay (openproduct-commons XP2)", () => {
                   ? // AK-1 — my own reply per asked ask: ids, the crew's decision and my word on my name. No words of the reply.
                     Array.isArray(value) &&
                     value.every((entry) => JSON.stringify(Object.keys(entry as object).sort()) === JSON.stringify([...MY_ASK_REPLY_KEYS]))
+                  : key === "polls"
+                    ? // RD-1 — where a poll I voted on stands: an id, my pick and counts. Nobody's vote but mine.
+                      Array.isArray(value) &&
+                      value.every((entry) => JSON.stringify(Object.keys(entry as object).sort()) === JSON.stringify([...POLL_STANDING_KEYS]))
                   : typeof value === "number";
       expect([key, ok]).toEqual([key, true]);
     }
@@ -815,13 +824,14 @@ describe("the personalisation overlay (openproduct-commons XP2)", () => {
     expect(overlay.askReplies).toEqual([
       { askId: ASK_A, replyId: `arp_${"b0000000-0000-4000-8000-000000000001".replace(/-/g, "")}`, status: "accepted", named: null },
     ]);
+    expect(overlay.polls).toEqual([{ askId: ASK_A, choice: 1, counts: [2, 5] }]);
     // The table's ids stop at core, and a malformed id asks nothing.
     expect(h.calls).toContain("askReplies:a0000000-0000-4000-8000-000000000001|a0000000-0000-4000-8000-000000000002");
 
     const none = harness();
     const bare = await route(req(`${BASE}/overlay`, "GET"), env(), none.deps);
     expect(((await bare.json()) as { data: { overlay: Record<string, unknown> } }).data.overlay.askReplies).toEqual([]);
-    expect(none.calls.some((c) => c.startsWith("askReplies:"))).toBe(false);
+    expect(none.calls.some((c) => c.startsWith("askReplies:") || c.startsWith("polls:"))).toBe(false);
   });
 
   it("OPR-3 — a page that names no product posts, slugs or seats costs none of the three reads", async () => {

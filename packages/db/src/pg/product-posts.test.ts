@@ -656,6 +656,8 @@ describe("OPR-3 — the public reads never hold a draft, a removed post or an un
       commentCount: 0,
       // AK-2 — a post that names no ask carries none.
       ask: null,
+      // RD-4 — nor a picture nobody put on it.
+      image: null,
     });
   });
 

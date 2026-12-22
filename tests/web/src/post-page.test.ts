@@ -30,6 +30,8 @@ import {
   repliesLabel,
   visibleCommentCount,
 } from "@openproduct-web/app/[slug]/posts/post-page";
+import { postShare } from "@openproduct-web/app/posts/post-share-subject";
+import { pictureMeta } from "@openproduct-web/app/ui/og";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APP_DIR = resolve(__dirname, "../../../web/src/app");
@@ -44,7 +46,6 @@ const PAGE = "[slug]/posts/[id]/page.tsx";
 const THREAD = "[slug]/posts/post-thread.tsx";
 const ROUTE = "[slug]/posts/[id]/comment/route.ts";
 const FIELD = "[slug]/posts/post-comment-field.tsx";
-const SHARE = "[slug]/posts/post-share.tsx";
 
 const ID = `ppo_${"0".repeat(31)}1`;
 const post = (over: Record<string, unknown> = {}): PublicProductPost =>
@@ -110,13 +111,12 @@ describe("the two anchors the cards link to", () => {
   it("are `comments` and `comment`, the fragments a card's footer uses", () => {
     expect(POST_COMMENTS_ID).toBe("comments");
     expect(POST_COMMENT_ID).toBe("comment");
-    // A compact card's count links to `#comments`; the full card's footer
-    // (`post-footer.tsx`) links its count there and its Comment to `#comment`.
+    // A compact card's count links to `#comments`; the row under a full card
+    // links its Comment to `#comment`, and the box that opens there has the
+    // way to the comments there are.
     expect(code("posts/post-card.tsx")).toContain("href={`${page}#comments`}");
-    const footer = code("posts/post-footer.tsx");
-    // LR3: one icon link — to the thread when there are comments, to the
-    // field when there are none.
-    expect(footer).toContain("href={comments ? `${page}#comments` : `${page}#comment`}");
+    expect(code("ui/card-actions.tsx")).toContain("href={`${talk.page}#comment`}");
+    expect(code("ui/card-comment.tsx")).toContain("href={`${page}#comments`}");
   });
 
   it("both exist on every post's page, whether or not anybody can comment", () => {
@@ -166,25 +166,34 @@ describe("nothing personal is in the post page's server render (I6)", () => {
     expect(field).not.toMatch(/displayName|handle/);
   });
 
-  it("Share copies the post's address, with no third party", () => {
-    const share = code(SHARE);
-    expect(share).toContain("navigator.clipboard.writeText(address)");
-    expect(share).toContain("href={path}");
-    expect(share).not.toMatch(/https?:\/\//);
-    // Where the deployment knows its address, the full share control: the
-    // browser's sheet, the address and plain links to the networks (no
-    // widget, no script). Without one, the copy-only control.
+  it("Share is about the post's own address and words, with no third party", () => {
     const page = code(PAGE);
-    expect(page).toContain("<ShareControl");
-    expect(page).toContain("url={`${apex}${here}`}");
-    expect(page).toContain('look="row"');
-    expect(page).toContain("<PostShare path={here} url={null} />");
+    expect(page).toContain("<ShareButton subject={postShare(post)} />");
+    const shared = postShare(post());
+    expect(shared).toMatchObject({
+      path: productPostPagePath("ackstack", ID),
+      what: "post",
+      title: "The state re-collection calendar",
+      text: "ackstack: The state re-collection calendar",
+      image: null,
+    });
+    // The links and what is loaded for them: `share-control.test.ts`.
   });
 
-  it("tells a network what to show when the post is shared", () => {
+  it("tells a network what to show when the post is shared: its picture, or a card drawn with its headline", () => {
     const page = code(PAGE);
     expect(page).toContain('type: "article"');
-    expect(page).toContain("`/og/product/${post.product.slug}`");
+    expect(page).toMatch(/const card = post\.image\s*\? pictureMeta\(apex, \{[\s\S]*?alt: post\.image\.alt \}\)\s*: cardMeta\(apex, `\/og\/post\/\$\{post\.id\}`, title\);/);
+    // Neither is advertised where the deployment does not know its address.
+    const picture = { url: "https://media.test/x.png", width: 1200, height: 800, alt: "The calendar" };
+    expect(pictureMeta(null, picture)).toBeNull();
+    expect(pictureMeta("https://openproduct.live", picture)).toEqual({
+      images: [picture],
+      twitter: { card: "summary_large_image", images: [picture] },
+    });
+    // The preview in the pop-up is the same picture.
+    const image = { ref: `${"a".repeat(64)}.png`, width: 1200, height: 800, alt: "The calendar" };
+    expect(postShare(post({ image })).image?.alt).toBe("The calendar");
   });
 });
 
@@ -223,7 +232,8 @@ describe("the page's words and its side column", () => {
     // card draws its headline at the level the page gives it.
     const page = code(PAGE);
     expect(page).not.toMatch(/<h1\b/);
-    expect(page).not.toContain('className="sr-only"');
+    expect(page.match(/className="sr-only"/g)).toHaveLength(1);
+    expect(page).toContain('<span className="sr-only">Comment</span>');
     expect(page.match(/headingLevel=\{1\}/g)).toHaveLength(1);
     expect(page).toMatch(/<PostCardBody[\s\S]*?headingLevel=\{1\}\s*\/>/);
     const card = code("posts/post-card.tsx");

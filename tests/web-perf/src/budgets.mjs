@@ -41,6 +41,7 @@
 import { chromium } from "playwright";
 
 import { ABSENT, CARDS, MOVED, ROUTES, SAMPLE_POST, SAMPLE_SLUG } from "./fixture.mjs";
+import { SAVE_DATA } from "./wire.mjs";
 
 /**
  * A `Location` on this app, as a path.
@@ -631,7 +632,33 @@ const BUDGETS = {
  *
  *   /product-00                                          doc   29_317 →   29_419  (measured 29,319)
  */
-  "/": { js: 169_662, doc: 19_294, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  /* ─── 2026-12-22: THE FRONT PAGE SAYS WHAT THE SITE IS ───
+ *
+ * One sentence and "List your product" above the feed, for a visitor who is
+ * not signed in, and in the document for everybody (I6). Measured in CI (job
+ * 157692190146); it moves to the measurement plus 100 bytes, as before.
+ *
+ *   /                                                    doc   19_294 →   19_548  (measured 19,448)
+ */
+  // 2026-12-22 — THE REDESIGN (RD-1…RD-6), RE-MEASURED WITH THE NUMBERS
+  // NAMED. Every page's bundle carries the share pop-up, the post card's
+  // comments, the help pop-up's gate and the code that reads the next pages
+  // while this one sits idle; a post's page and the feed also carry the poll.
+  // The pop-ups' own bodies stay chunks fetched on a press. It is paid for
+  // elsewhere: the three web fonts are gone (75 KB and more a page), so a
+  // page is about a third LIGHTER on the wire (`WIRE` in wire.mjs). Each
+  // limit is this lane's measurement plus 150 B of JS, 100 B of document.
+  //   /                        js 169_662 → 187_792 · doc 19_548 → 20_471
+  //   /product-00              js 185_677 → 202_400
+  //   /product-00/updates      js 185_677 → 202_400
+  //   /product-00/asks         js 185_677 → 202_400
+  //   /product-00/crew         js 185_677 → 202_400
+  //   /product-00/talk         js 189_885 → 206_232
+  //   /product-00/posts/{id}   js 190_979 → 208_219 · doc 16_698 → 18_663
+  //   /people                  js 177_592 → 194_373 · doc 13_258 → 14_753
+  //   /people/ada              js 177_966 → 192_111 · doc 18_556 → 20_805
+  //   /submit                  js 181_570 → 197_627 · doc 9_606 → 11_793
+  "/": { js: 187_792, doc: 20_471, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // THREE, AND IT HAS BEEN THREE SINCE CB1 — the number here was stale, and
   // it took a lane that failed on one run and passed on the next to notice.
   //
@@ -754,13 +781,13 @@ const BUDGETS = {
   // so Crew also carries the Helped card. Measured, and each limit is that
   // plus 150 B:
   //   /product-00 29,167 · /updates 28,923 · /crew 26,818 · /talk 30,477
-  [`/${SAMPLE_SLUG}`]: { js: 185_677, doc: 29_419, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
-  [`/${SAMPLE_SLUG}/updates`]: { js: 185_677, doc: 29_073, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  [`/${SAMPLE_SLUG}`]: { js: 202_400, doc: 29_419, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}/updates`]: { js: 202_400, doc: 29_073, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // AK-1 — the Asks tab, budgeted the day it was added: the tabs' one
   // bundle, and a document of the header and the asks' rows (measured
   // 27,572 B; the limit is that plus 150 B). Reads twice, like About and
   // Crew (the listing and the directory).
-  [`/${SAMPLE_SLUG}/asks`]: { js: 185_677, doc: 27_831, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}/asks`]: { js: 202_400, doc: 27_831, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // OPR-3 — THE PRODUCT PAGE'S OTHER THREE TABS, each an address of its own
   // (design §5), budgeted the day they were added (2026-11-15).
   //
@@ -781,7 +808,7 @@ const BUDGETS = {
   // and Talk three times — concurrently, as the note above says of Updates.
   // 2026-12-03 — #63: JS 184,445 B, document 24,033 B.
   // 2026-12-10 — AK-1: see the note above `/product-00`.
-  [`/${SAMPLE_SLUG}/crew`]: { js: 185_677, doc: 26_968, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}/crew`]: { js: 202_400, doc: 26_968, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   //
   // OPR-4 — TALK RE-MEASURED, AND ONLY TALK, WITH THE NUMBERS NAMED
   // (2026-11-15). Talk gained its composer (a field, the thread's kind, the
@@ -815,7 +842,7 @@ const BUDGETS = {
   // 2026-12-03 — #59, measured 187,204 B (see the note at `/{slug}`).
   // 2026-12-03 — #63: JS 188,653 B, document 28,355 B.
   // 2026-12-10 — AK-1: JS 189,735 B, document 30,477 B (see `/product-00`).
-  [`/${SAMPLE_SLUG}/talk`]: { js: 189_885, doc: 30_735, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
+  [`/${SAMPLE_SLUG}/talk`]: { js: 206_232, doc: 30_735, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // OPR-3 — A POST'S OWN PAGE (design §5: `/{slug}/posts/{id}`), budgeted the
   // day it was added. 183,214 B across 19 chunks: the full card with its
   // reaction controls, and the live thread under it (the comment field, the
@@ -828,7 +855,7 @@ const BUDGETS = {
   // 2026-12-03 — #59, measured 188,821 B (see the note at `/{slug}`).
   // 2026-12-03 — #63: JS 189,752 B, document 16,489 B (Share and the OG tags).
   // 2026-12-10 — AK-1: the post's page shares the tabs' chunks. 190,829 B.
-  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 190_979, doc: 16_698, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
+  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 208_219, doc: 18_663, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
   // OPP1 RE-BASELINED THE JS HERE, AND ONLY HERE, WITH THE NUMBER NAMED.
   //
   // Converting the public surface to `next/link` pulls the App Router's
@@ -857,7 +884,7 @@ const BUDGETS = {
   // budget because they share a prefix is how a budget stops noticing.
   //
   // 133,500 is the measurement plus ~2.2%.
-  "/people": { js: 177_592, doc: 13_258, cls: 0.02, lcp: 2000, reads: 1 },
+  "/people": { js: 194_373, doc: 14_753, cls: 0.02, lcp: 2000, reads: 1 },
   // MP0 put the design's counter row and the three tabs on this page, and the
   // launched tab's rows with them. Still ONE read — the header, all three
   // counts and the tab's list arrive as one document — and the weight is
@@ -903,7 +930,7 @@ const BUDGETS = {
   //   each the same cached read a product page makes. Carrying the stage on
   //   the person document's own listings would bring this back to two, and
   //   is the change to make if this number ever needs to fall.
-  "/people/ada": { js: 177_966, doc: 18_556, cls: 0.02, lcp: 2000, reads: 5 },
+  "/people/ada": { js: 192_111, doc: 20_805, cls: 0.02, lcp: 2000, reads: 5 },
   // IN0 ADDED THIS ROUTE TO THE TABLE, because IN0 is what made the page worth
   // measuring: `/submit` was a three-field form, and it now renders the feed's
   // own row as a live preview — the row shell, the logo tile and the tile
@@ -931,7 +958,7 @@ const BUDGETS = {
   // thing IN0's design is built to prevent.
   // 2026-12-03 — #63, measured 181,178 B (the shared chunk carries Share).
   // 2026-12-10 — AK-1: the overlay's sixth bound (see `/`). 181,420 B.
-  "/submit": { js: 181_570, doc: 9_606, cls: 0.02, lcp: 2000, reads: 0 },
+  "/submit": { js: 197_627, doc: 11_793, cls: 0.02, lcp: 2000, reads: 0 },
 };
 
 /**
@@ -1080,6 +1107,11 @@ async function measure(context, base, path, { warm = true } = {}) {
       thirdParty.push(req.url());
     }
   });
+
+  // RD-6 — a page reads the other sections ahead once it is idle. These
+  // budgets are what the PAGE costs, so it is opened as a reader saving data
+  // opens it, for whom nothing is read ahead. `wire.mjs` budgets the reading.
+  await page.addInitScript(SAVE_DATA);
 
   // The observers must exist BEFORE navigation: LCP and layout-shift entries
   // are buffered, but only for observers that asked for them.

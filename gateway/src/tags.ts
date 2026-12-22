@@ -110,6 +110,9 @@ export function publicCacheTags(pathname: string): string[] {
   else if (p === "/v1/search") add(TAG_SEARCH);
   else if (p === "/v1/facets") add(TAG_CATALOG);
   else if (p === "/v1/products" || p.startsWith("/v1/products/")) add(TAG_CATALOG);
+  // RD-2, RD-3 — both draw posts, asks and seats: a write to any of them
+  // changes the page.
+  else if (p === "/v1/public/openproduct/home-feed" || p === "/v1/public/openproduct/help") add(TAG_POSTS, TAG_LISTING);
   else if (p.startsWith("/v1/public/openproduct/product-posts")) add(TAG_POSTS);
   else if (/^\/v1\/public\/openproduct\/projects\/[^/]+\/product-posts$/.test(p)) add(TAG_POSTS, TAG_LISTING);
   else if (/^\/v1\/public\/openproduct\/projects\/[^/]+\/threads$/.test(p)) add(TAG_THREADS, TAG_LISTING);
@@ -211,6 +214,9 @@ export function purgeTagsForWrite(pathname: string, action: string): string[] {
   // AK-1 — choosing to be named (or not) is what puts a name under Helped on
   // the product's page, and the person who chose is looking at that page.
   if (/^\/v1\/openproduct\/me\/ask-replies\/[^/]+\/named$/.test(pathname)) return [TAG_LISTING];
+  // RD-3 — the first comment gives an ask or a seat its thread, and the list
+  // is where a page learns which thread that is.
+  if (/^\/v1\/openproduct\/me\/help\/[^/]+\/comments$/.test(pathname)) return [TAG_THREADS, TAG_POSTS];
   if (action === "post" || action === "thread-create") return [TAG_THREADS];
   if (action === "endorse" && /^\/v1\/openproduct\/posts\/[^/]+\/vote$/.test(pathname)) {
     return [TAG_THREADS];
@@ -269,7 +275,7 @@ const CREW_PROFILE = "^/v1/organizations/[^/]+/openproduct/profiles/[^/]+";
  * would refill the cache with the same card.
  */
 function purgeTagsForCrewWrite(pathname: string): string[] {
-  if (new RegExp(`${CREW_PROFILE}/product-posts/[^/]+(?:/publish)?$`).test(pathname)) return [TAG_POSTS];
+  if (new RegExp(`${CREW_PROFILE}/product-posts/[^/]+(?:/publish|/image)?$`).test(pathname)) return [TAG_POSTS];
   if (new RegExp(`${CREW_PROFILE}/milestones/[^/]+/shipped$`).test(pathname)) return [TAG_LISTING, TAG_POSTS];
   if (new RegExp(`${CREW_PROFILE}/milestones(?:/[^/]+)?$`).test(pathname)) return [TAG_LISTING];
   if (new RegExp(`${CREW_PROFILE}/stage$`).test(pathname)) return [TAG_LISTING, TAG_POSTS];

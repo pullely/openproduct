@@ -59,6 +59,7 @@ export function PostThread({
   action,
   returnTo,
   draftKey,
+  startsAs,
 }: {
   posts: readonly PublicPost[];
   state: PostThreadState;
@@ -69,8 +70,12 @@ export function PostThread({
   /** The post's page: where a vote's sign-in returns. */
   returnTo: string;
   draftKey: string;
+  /** RD-3 — an item whose conversation its first comment makes: the name the
+   *  comments go under until there is a thread to name. */
+  startsAs?: string;
 }) {
-  const open = state === "open" || state === "unread";
+  const conversation = threadId ?? startsAs ?? null;
+  const open = state === "open" || state === "unread" || (state === "none" && startsAs !== undefined);
   const nested = nestPosts(posts);
 
   const list =
@@ -101,8 +106,8 @@ export function PostThread({
       // and the box: its wrapper is a column and the box is ordered last.
       className="scroll-mt-[80px] border-t border-line px-[22px] pb-[22px] pt-3.5 max-sm:mx-2 max-sm:px-1.5 max-sm:pb-3.5 max-sm:pt-3 [&>div]:flex [&>div]:flex-col [&>div]:gap-4 max-sm:[&>div]:gap-2"
     >
-      {threadId ? (
-        <ConversationLive conversation={conversationKey("thread", threadId)} renderedIds={posts.map((post) => post.id)} variant="post" draftKey={draftKey}>
+      {conversation ? (
+        <ConversationLive conversation={conversationKey("thread", conversation)} renderedIds={posts.map((post) => post.id)} variant="post" draftKey={draftKey}>
           {state === "unread" ? <p className="m-0 text-[13px] text-muted-foreground">{POST_COMMENTS_UNREAD}</p> : null}
           {list}
           {box}
@@ -132,7 +137,7 @@ function Bubble({ post, reply }: { post: PublicPost; reply: boolean }) {
       {post.state === "removed" ? (
         <p className="m-0 text-[13px] italic text-muted-foreground">{POST_COMMENT_REMOVED}</p>
       ) : (
-        <div className={`text-copy ${reply ? "text-[13px]" : "text-[15px]"}`}>
+        <div className={`text-copy ${reply ? "text-[13px]" : "text-[14px]"}`}>
           <PostBody nodes={post.body} />
         </div>
       )}

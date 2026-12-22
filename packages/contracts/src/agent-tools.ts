@@ -614,6 +614,7 @@ export const AGENT_SIGNED_IN_TOOLS: readonly SignedInAgentTool[] = [
         prompt2: str("The second question; null for none."),
         asksRating: { type: "boolean", description: "Also ask: would you use it?" },
         creditLine: str("What the page says about somebody who did it. The title when omitted."),
+        pollChoices: { type: "array", items: { type: "string" }, description: "Make it a poll: two to six choices, each at most 80 characters. A person votes by picking one. They cannot change once somebody has voted." },
         idempotencyKey: IDEMPOTENCY,
       },
       ["slug", "title", "tag"],
@@ -641,6 +642,7 @@ export const AGENT_SIGNED_IN_TOOLS: readonly SignedInAgentTool[] = [
         prompt2: str("The second question; null for none."),
         asksRating: { type: "boolean", description: "Also ask: would you use it?" },
         creditLine: str("What the page says about somebody who did it."),
+        pollChoices: { type: "array", items: { type: "string" }, description: "A poll's choices, kept when omitted: two to six choices, each at most 80 characters. A person votes by picking one. They cannot change once somebody has voted." },
       },
       ["slug", "askId", "title", "tag"],
     ),
@@ -816,7 +818,7 @@ export const AGENT_SIGNED_IN_TOOLS: readonly SignedInAgentTool[] = [
     inputSchema: obj(
       {
         askId: str("The ask's id (ask_…, from list_open_asks)."),
-        answer1: str("The answer to the ask's first question, at most 600 characters."),
+        answer1: str("The answer to the ask's first question, at most 600 characters. On a poll, one of its choices, word for word."),
         answer2: str("The answer to its second question, when it has one."),
         rating: str("yes, maybe or no — only where the ask asks whether you would use it."),
         idempotencyKey: IDEMPOTENCY,
@@ -837,8 +839,8 @@ export const AGENT_SIGNED_IN_TOOLS: readonly SignedInAgentTool[] = [
   {
     name: "comment",
     title: "Comment on a product",
-    description: "Comment on a published product. The comment is the person's, in their name.",
-    inputSchema: obj({slug: SLUG, body: str("The comment, in Markdown."), tag: str("Optional: a tag for the comment."), idempotencyKey: IDEMPOTENCY}, ["slug", "body"]),
+    description: "Comment on a published product, or on one of its open asks or roles with helpId. The comment is the person's, in their name.",
+    inputSchema: obj({slug: SLUG, helpId: str("Optional: an open ask's or role's id (ask_… or opr_…) to comment on instead of the product."), body: str("The comment, in Markdown."), tag: str("Optional: a tag for the comment."), idempotencyKey: IDEMPOTENCY}, ["slug", "body"]),
     scope: "community",
     annotations: WRITE,
   },

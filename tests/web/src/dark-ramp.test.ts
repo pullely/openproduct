@@ -276,6 +276,20 @@ describe("contrast, measured, in both ramps", () => {
     ["--seat-ink", "--seat-wash"],
     ["--on-accent", "--endorse"],
     // AK-1 — an ask's tag is a FILL, and `--tag-on` is the only ink on one.
+    // The page is a grey and the cards are white, so a word can stand on the
+    // page's own fills (a sort's track, a hovered tab), on a pill or a panel
+    // inside a card, and on the card itself.
+    ["--foreground", "--page-fill"],
+    ["--foreground", "--page-hover"],
+    ["--foreground", "--secondary"],
+    ["--foreground", "--well"],
+    ["--muted-foreground", "--secondary"],
+    ["--success", "--card"],
+    ["--success", "--secondary"],
+    ["--destructive", "--card"],
+    ["--link", "--card"],
+    // The half of the wordmark that takes the teal, on the bar.
+    ["--primary", "--card"],
     ["--tag-on", "--tag-product"],
     ["--tag-on", "--tag-build"],
     ["--tag-on", "--tag-test"],
@@ -331,7 +345,14 @@ describe("contrast, measured, in both ramps", () => {
     // page is 1.23 and always has been, because a hairline separator is not
     // text — and this milestone is not the place to relitigate the light
     // ramp's decisions. What it must not do is make any of them worse.
-    const worse = PAIRS.filter(([fg, bg]) => ratio(DARK[fg]!, DARK[bg]!) < ratio(LIGHT[fg]!, LIGHT[bg]!) * 0.8)
+    //
+    // PAST 7:1 THERE IS NOTHING LEFT TO LOSE. That is AAA for the smallest
+    // text, and the dark ramp is a charcoal with softened white on it (13.9:1
+    // on a card) rather than black with pure white, which is 17:1 and glares.
+    const worse = PAIRS.filter(([fg, bg]) => {
+      const dark = ratio(DARK[fg]!, DARK[bg]!);
+      return dark < 7 && dark < ratio(LIGHT[fg]!, LIGHT[bg]!) * 0.8;
+    })
       .map(([fg, bg]) => `${fg} on ${bg}`);
     expect(worse).toEqual([]);
   });
@@ -431,7 +452,35 @@ describe("no component paints a colour the ramp cannot reach", () => {
         bad.push(`${file.slice(WEB.length + 1)}: ${m[0]}`);
       }
     }
-    expect(bad).toEqual([]);
+    // ONE FILE MAY, for what is not part of the page: the share pop-up draws
+    // the picture another site will show, and that picture has one look. The
+    // list is exact, so a colour added there has to be answered for here.
+    const picture = bad.filter((entry) => entry.startsWith("src/app/ui/share-dialog.tsx: "));
+    expect(bad.filter((entry) => !picture.includes(entry))).toEqual([]);
+    expect(picture.map((entry) => entry.slice("src/app/ui/share-dialog.tsx: ".length))).toEqual(["[#0a66c2", "[#0f1722", "text-white", "[#c5ced8"]);
+  });
+
+  it("the share pop-up's fixed colours are the shared picture's own", () => {
+    const dialog = readFileSync(resolve(WEB, "src/app/ui/share-dialog.tsx"), "utf-8");
+    const card = readFileSync(resolve(WEB, "src/app/og/item-card.tsx"), "utf-8");
+    // What the reader approves in the preview is what gets drawn.
+    for (const [drawn, shown] of [
+      ['background: "#0f1722"', "bg-[#0f1722]"],
+      ['color: "#ffffff"', "text-white"],
+      ['color: "#c5ced8"', "text-[#c5ced8]"],
+    ] as const) {
+      expect([drawn, card.includes(drawn), dialog.includes(shown)]).toEqual([drawn, true, true]);
+    }
+  });
+
+  it("LinkedIn's blue gives way to the ink in BOTH dark scopes", () => {
+    // The brand's blue is 2.7:1 on the dark ramp's card, so there the mark
+    // takes the button's own ink. Dark is two scopes, chosen and followed
+    // from the system, and a rule for one is a blue mark in the other.
+    const dialog = readFileSync(resolve(WEB, "src/app/ui/share-dialog.tsx"), "utf-8");
+    const mark = /fill-\[#0a66c2\][^"]*/.exec(dialog)?.[0] ?? "";
+    expect(mark).toContain("[[data-theme=dark]_&]:fill-current");
+    expect(mark).toMatch(/data-theme=system|prefers-color-scheme/);
   });
 });
 

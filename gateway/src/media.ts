@@ -217,6 +217,8 @@ export interface UploadDeps {
   readonly origin: string;
   /** MC4 — the agent credential, when an agent uploads for its person. */
   readonly agentCredentialId?: string;
+  /** Run once core has written the row: a page that shows it can be told. */
+  readonly onStored?: () => void;
 }
 
 /**
@@ -334,6 +336,7 @@ export async function handleMediaUpload(
   }
 
   // 9. Derivatives, after the row exists and off the response path.
+  deps.onStored?.();
   const work = deriveAll(bucket.bucket, env, deps.origin, ref, sniffed, requestId);
   if (deps.waitUntil) deps.waitUntil(work);
   else await work;

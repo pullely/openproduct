@@ -47,7 +47,7 @@ export function AuthNotice() {
     <div role="status" className="mx-auto mt-4 box-border w-full max-w-[760px] px-6 max-sm:mt-[10px] max-sm:px-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[16px] bg-card py-2 pl-5 pr-2 max-sm:pl-4">
         <div className="min-w-0 flex-1 basis-[240px] py-1">
-          <p className="m-0 text-[15px] font-semibold text-destructive">{copy.title}</p>
+          <p className="m-0 text-[14px] font-semibold text-destructive">{copy.title}</p>
           <p className="m-0 text-[13px] text-muted-foreground">{copy.detail}</p>
         </div>
         <a

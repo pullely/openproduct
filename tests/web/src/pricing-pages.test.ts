@@ -58,18 +58,17 @@ describe("the two pages are addresses, not queries", () => {
   });
 });
 
-describe("the chip on a listing", () => {
+describe("the price on a listing", () => {
   it("renders only when answered, links to the filter, and says whose word it is on hover", () => {
-    const page = code("[slug]/product-page.tsx");
-    // OPR1 — a row of the board's In the open card: the label, then the value
-    // as the link.
-    expect(page).toMatch(
-      /\{pricing \? \(\s*<div className=\{SIDE_ROW\}>\s*<span className="text-muted-foreground">Pricing<\/span>/,
+    // RD-5 — the first row of the Details card, on every tab: the label, then
+    // the value as the link, in the vocabulary's own word.
+    const details = code("[slug]/product-side.tsx");
+    expect(details).toContain("const pricing = profile.pricing;");
+    expect(details).toMatch(
+      /\{pricing \? \(\s*<Row label="Price">\s*<AppLink href=\{pricingPath\(pricing\)\} title=\{PRICING_PROVENANCE_NOTE\}[^>]*>\s*\{labelOf\("pricing", pricing\) \?\? pricing\}/,
     );
-    // `pricing` is the profile's, unless the page already shows it (About).
-    expect(page).toContain("const pricing = showPricing ? profile.pricing : null;");
-    expect(page).toContain("href={pricingPath(pricing)}");
-    expect(page).toContain("title={PRICING_PROVENANCE_NOTE}");
+    // Said once on the page.
+    expect(code("[slug]/product-page.tsx")).not.toContain("pricingPath(");
     expect(PRICING_PROVENANCE_NOTE).toMatch(/Not a price this directory charges or checks/);
   });
 });

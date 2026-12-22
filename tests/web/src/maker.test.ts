@@ -124,12 +124,12 @@ describe("the tab strip", () => {
     expect(read(VIEW)).toContain("`${title} · ${SECTION_LABELS[tab]}`");
   });
 
-  it("draws them as the board's pills in the profile card, the current one ink", () => {
+  it("draws them as pills in the profile card, the current one filled", () => {
     const strip = markupOf("people/[handle]/maker-tabs.tsx");
     expect(strip).toContain('aria-label="Profile sections"');
     expect(strip).toContain("${SECTION_PILL} ${isCurrent ? SECTION_PILL_ON : SECTION_PILL_OFF}");
     const design = read("ui/design.ts");
-    expect(design).toContain('export const SECTION_PILL_ON = "bg-primary font-semibold text-primary-foreground";');
+    expect(design).toContain('export const SECTION_PILL_ON = "bg-page-fill font-semibold text-foreground";');
     // 36px, and 44px where the pointer is a finger.
     expect(design).toMatch(/export const SECTION_PILL =\s*"inline-flex h-\[36px\][^"]*rounded-full[^"]*max-sm:h-\[44px\]/);
     // A count is said only above zero.
@@ -297,16 +297,16 @@ describe("the profile card is the board's", () => {
     expect(card).toContain(follows[0]);
     // …and nothing on the page follows a product: the rows link to them.
     expect(view).not.toContain('kind="listing"');
-    // The board's ink button; the product page's Follow is the outlined one.
-    // Both are variants of the control itself (`size="hero"` and a `tone`),
-    // not selectors wrapped round it from outside.
+    // The filled button: a variant of the control itself (`size="hero"` and a
+    // `tone`), not a selector wrapped round it from outside.
     expect(follows[0]).toMatch(/size="hero"\s+tone="ink"/);
-    expect(markupOf("[slug]/product-page.tsx")).toMatch(/size="hero"\s+tone="outline"/);
     expect(read("ui/design.ts")).not.toContain("FOLLOW_PILL");
     const control = markupOf("ui/follow-button.tsx");
-    expect(control).toContain('"h-[40px] justify-center px-5 text-[15px] font-semibold max-sm:h-[44px] max-sm:w-full"');
+    expect(control).toContain('"h-[40px] justify-center px-5 text-[14px] font-semibold max-sm:h-[44px] max-sm:w-full"');
     expect(control).toContain('tone?: "plain" | "outline" | "ink";');
-    expect(markupOf("[slug]/product-page.tsx")).toMatch(/<FollowButton\s+kind="listing"\s+value=\{slug\}/);
+    // A product is followed from its own page and its cards, never a person.
+    expect(markupOf("[slug]/product-page.tsx")).toContain("<FollowProduct slug={slug} returnTo={here} />");
+    expect(markupOf("feed/follow-product.tsx")).toContain('followKey({ kind: "listing", value: slug })');
   });
 
   it("puts the sections in the card's bottom edge, and keeps every address the page had", () => {

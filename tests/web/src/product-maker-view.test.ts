@@ -171,8 +171,8 @@ describe("no maker element is in any server render", () => {
     expect(gates.match(/<React\.Suspense fallback=\{null\}>/g)).toHaveLength(9);
     // Edit crew's popup is fetched from inside the roles card, when pressed.
     expect(code(`${MAKER_DIR}/crew-roles.tsx`)).toContain('React.lazy(() => import("./crew-dialog")');
-    // The two files that draw something for a visitor as well (the pitch,
-    // "Take the seat") fetch their crew-only halves the same way.
+    // The pitch, which a visitor sees too, and the seats' controls fetch
+    // their crew-only halves the same way.
     expect(code(`${MAKER_DIR}/details.tsx`)).toContain('React.lazy(() => import("./details-form")');
     expect(code(`${MAKER_DIR}/seats.tsx`).match(/React\.lazy\(\(\) => import\("\.\/seat-form"\)/g)).toHaveLength(2);
     // What every visitor's bundle imports of the maker view's rules is the
@@ -192,9 +192,9 @@ describe("no maker element is in any server render", () => {
     const page = code(PAGE);
     expect(page.match(/<MakerSlot name="(needs-you|post|milestones|orunbase)">/g)).toEqual([
       '<MakerSlot name="orunbase">',
+      '<MakerSlot name="milestones">',
       '<MakerSlot name="needs-you">',
       '<MakerSlot name="post">',
-      '<MakerSlot name="milestones">',
     ]);
     expect(page).toContain('<div data-maker-slot={name} className="maker-slot" style={{ minHeight: `var(${makerSlotProperty(name)}, 0px)` }}>');
     expect(makerSlotProperty("needs-you")).toBe("--maker-needs-you");
@@ -295,9 +295,8 @@ describe("no maker element is in any server render", () => {
       "needs-you.tsx": ["if (!managing || needsYouEmpty(needsYou)) return null;"],
       "new-post.tsx": ["if (!managing) return null;"],
       "milestones.tsx": ["if (!managing || milestones === null) return null;"],
-      // Add a seat, the seat's form, the starter card — and "Edit seat",
-      // which replaces the visitor's control only for the crew.
-      "seats.tsx": ["if (!managing) return null;", "if (managing) {"],
+      // Add a seat, Edit seat, the seat's form and the starter card.
+      "seats.tsx": ["if (!managing) return null;"],
       "notice.tsx": ["if (!isCrew || line === null) return null;"],
       "details.tsx": ["if (!managing || editing) return null;", "if (editing) {"],
       "details-form.tsx": ["if (!managing) return null;"],
@@ -313,7 +312,7 @@ describe("no maker element is in any server render", () => {
     expect(code(`${MAKER_DIR}/use-maker.ts`)).toContain("editing: managing && editing.has(slug),");
     // `seatForm` (which seat's form is open) likewise.
     expect(code(`${MAKER_DIR}/use-maker.ts`)).toContain("seatForm: managing ? (seatForms.get(slug) ?? null) : null,");
-    expect(code(`${MAKER_DIR}/seats.tsx`).split("if (!managing) return null;").length - 1).toBe(3);
+    expect(code(`${MAKER_DIR}/seats.tsx`).split("if (!managing) return null;").length - 1).toBe(4);
     expect(code(`${MAKER_DIR}/seat-form.tsx`).split("if (!managing) return null;").length - 1).toBe(2);
     // "New post" is the studio's; "Edit post" is the crew who write, wherever
     // the post is drawn (2026-12-01).
@@ -362,7 +361,6 @@ describe("no maker element is in any server render", () => {
       ["CrewNoticeLine", "slug={slug}"],
       ["NeedsYou", "slug={slug}"],
       ["NewPostRow", "slug={slug}"],
-      ["SeatsStarter", "slug={slug}"],
     ] as const) {
       const uses = page.match(new RegExp(`<${component}\\b[^>]*>`, "g")) ?? [];
       expect([component, uses.length > 0]).toEqual([component, true]);
@@ -370,12 +368,10 @@ describe("no maker element is in any server render", () => {
         expect([component, use]).toEqual([component, `<${component} ${props} />`]);
       }
     }
-    // "Add a seat": the slug, and — from the side card — the public address
-    // of the seats, which is on the page for every visitor anyway.
-    expect(page.match(/<AddSeatLink\b[^>]*>/g)).toEqual([
-      '<AddSeatLink slug={slug} href={idea ? "#people-wanted" : `/${slug}/crew#people-wanted`} />',
-      "<AddSeatLink slug={slug} />",
-    ]);
+    // "Add a seat": the slug alone. "Edit seat": the seat's public id and
+    // name, which the card above it draws for every visitor.
+    expect(page.match(/<AddSeatLink\b[^>]*>/g)).toEqual(["<AddSeatLink slug={slug} />"]);
+    expect(page.match(/<EditSeat\b[^>]*>/g)).toEqual(["<EditSeat slug={slug} openingId={role.id} title={role.title} />"]);
     // The seat form's slot: the seat's own public words (the row beside it
     // draws the same ones), and never the workspace's or the listing's id.
     for (const use of page.match(/<SeatFormSlot\b[\s\S]*?\/>/g) ?? []) {
@@ -437,9 +433,11 @@ describe("the product page is not an editor: its header links to the studio", ()
   });
 
   it("puts \"Edit\" beside each section for the crew who write, to the studio card that edits it", () => {
-    const page = code(PAGE);
+    // The page's sections and the cards beside them.
+    const page = code(PAGE) + code("[slug]/product-side.tsx");
     for (const [card, what] of [
       ["about", "what it does"],
+      ["asks", "what you ask for"],
       ["product", "milestones"],
       ["topics", "the details"],
       ["topics", "the stack"],
@@ -498,6 +496,7 @@ describe("Needs you: a seat request is reviewed on Orunbase", () => {
     roleOpeningId: null,
     askId: null,
     threadId: null,
+    image: null,
     createdAt: "2026-11-01T00:00:00.000Z",
     updatedAt: "2026-11-01T00:00:00.000Z",
     ...over,
@@ -803,18 +802,24 @@ describe("seats and the quiet line", () => {
     expect(seats).toContain("href={continuePostPath(slug, done.offered)}");
   });
 
-  it("the form is where the seats are: the Crew tab, or an idea's one page; other pages link there and open it", () => {
+  it("the form is where the seats are, on the Crew tab, and is there when no seat is open", () => {
     expect(seatFormPath("ackstack", false)).toBe("/ackstack/crew#people-wanted");
     expect(seatFormPath("beacon24", true)).toBe("/beacon24#people-wanted");
     const page = code(PAGE);
-    // Under each seat's own row, and once at the end of the card for a new one.
+    // Under each seat's own card, and once at the end of the section for a
+    // new one.
     expect(page).toContain("seat={{ id: role.id, title: role.title, description: role.description, commitment: role.commitment }}");
-    expect(page).toContain("<SeatFormSlot slug={slug} seat={null} idea={idea} />");
-    // The side card's "Add a seat" and "Edit" are links to it.
-    expect(page).toContain('<AddSeatLink slug={slug} href={idea ? "#people-wanted" : `/${slug}/crew#people-wanted`} />');
-    expect(code(`${MAKER_DIR}/seats.tsx`)).toContain("href={seatFormPath(slug, idea)}");
-    // A page with no open seat has no public card; the crew still gets one.
-    expect(page).toContain("if (openRoles.length === 0 && !always) return <SeatsStarter slug={slug} />;");
+    expect(page).toContain("<SeatFormSlot slug={slug} seat={null} />");
+    // A form sent without a script comes back to where the seats are.
+    expect(code(`${MAKER_DIR}/seat-form.tsx`)).toContain("returnTo={seatFormPath(slug, idea)}");
+    // Outside the list of seats, so a product with none open still offers the
+    // crew "Add a seat" and the link to the studio card that holds them.
+    const tab = page.slice(page.indexOf("function CrewTab("), page.indexOf("function CrewPerson("));
+    const list = tab.indexOf("{help === null ? (");
+    expect(tab.indexOf("<AddSeatLink slug={slug} />")).toBeLessThan(list);
+    expect(tab.indexOf('card="people" what="the open seats"')).toBeLessThan(list);
+    expect(tab.indexOf("<AddSeatLink slug={slug} />")).toBeGreaterThan(-1);
+    expect(tab.indexOf("<SeatFormSlot slug={slug} seat={null} />")).toBeGreaterThan(tab.indexOf("{seats.map((item) => {"));
   });
 
   it("All settings is a plain link in Edit details, built in the crew's browser from the overlay's ids (LR-11)", () => {

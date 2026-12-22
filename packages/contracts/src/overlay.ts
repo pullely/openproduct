@@ -37,6 +37,7 @@
 
 import { PRODUCT_POST_ID_RE, type OverlayCrew, type ProductPostReaction } from "./product-posts.js";
 import type { MyAskReply } from "./asks.js";
+import type { PollStanding } from "./polls.js";
 
 /**
  * What the overlay answers. Ids and integers, nothing else.
@@ -151,6 +152,12 @@ export interface MeOverlay {
    * what the page drew, like every list here.
    */
   readonly askReplies: readonly MyAskReply[];
+  /**
+   * RD-1 — where the votes stand on each of the REQUESTED asks (`asks=`) that
+   * is a poll I have voted on, or that my crew opened. A poll I have not
+   * voted on is absent: its page says how many voted and nothing about how.
+   */
+  readonly polls: readonly PollStanding[];
 }
 
 /**
@@ -158,7 +165,7 @@ export interface MeOverlay {
  * reaches a public page, so the OD3 discipline applies to it with more force
  * than anywhere else: a field cannot appear here by accident, only on purpose.
  */
-export const ME_OVERLAY_KEYS = ["askReplies", "crew", "endorsed", "follows", "handle", "listings", "myPosts", "postVotes", "profilePublic", "reactions", "requestedOpenings", "requests", "saved", "savedCount", "unread"] as const;
+export const ME_OVERLAY_KEYS = ["askReplies", "crew", "endorsed", "follows", "handle", "listings", "myPosts", "polls", "postVotes", "profilePublic", "reactions", "requestedOpenings", "requests", "saved", "savedCount", "unread"] as const;
 
 /**
  * The most ids one request may ask about.

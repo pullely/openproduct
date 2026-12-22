@@ -198,7 +198,7 @@ export function PrivateThreadView({ id }: { id: string }) {
               {threadMonogram(author)}
             </span>
             <span className="flex min-w-0 flex-1 flex-col leading-[1.3]">
-              <span className="truncate text-[15px] font-semibold text-foreground">{author}</span>
+              <span className="truncate text-[14px] font-semibold text-foreground">{author}</span>
               <span className="text-[13px] text-muted-foreground">
                 {threadKindLabel(thread)} · {agoOf(thread.createdAt, now)}
               </span>
@@ -240,7 +240,7 @@ export function PrivateThreadView({ id }: { id: string }) {
             {document.posts.map((post) => (
               <div key={post.id} className={TALK_REPLY} data-reply={post.id}>
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-[15px] font-semibold text-foreground">
+                  <span className="text-[14px] font-semibold text-foreground">
                     {post.authorName ?? post.authorHandle ?? "Somebody"}
                   </span>
                   {post.authorIsMaintainer ? <span className={TALK_CREW_TAG_CLASS}>{TALK_CREW_TAG}</span> : null}

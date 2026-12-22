@@ -83,6 +83,7 @@ const CLASSIFIED: Readonly<Record<string, { is: Class; why: string }>> = {
   listMakerComments: { is: "public", why: "a person's public comments tab" },
   listMakerHistory: { is: "public", why: "a person's public activity (thread titles)" },
   listFeedLaunches: { is: "public", why: "a launch row's public comment count" },
+  helpPostJoin: { is: "public", why: "the public conversation under an ask or a seat, for Help wanted, the feed and its first comment" },
   // ── the signed-in path ──
   listPrivateThreads: { is: "signed-in", why: "a product's private threads, for their author or the crew" },
   getPrivateThread: { is: "signed-in", why: "one private thread" },
@@ -100,6 +101,7 @@ const CLASSIFIED: Readonly<Record<string, { is: Class; why: string }>> = {
   editOwnPost: { is: "write", why: "the author rewrites their own post (author in the WHERE); returns its id" },
   withdrawOwnPost: { is: "write", why: "the author takes down their own post (author in the WHERE); returns its id" },
   // ── reads with no title and no body ──
+  HELP_COLUMNS: { is: "no-content", why: "the id and the comment count of the thread `helpPostJoin` let through" },
   listThreadParticipants: { is: "no-content", why: "subject ids, for a fan-out" },
   getPostAuthor: { is: "no-content", why: "a subject id, a thread id and that thread's visibility" },
   getSlugForThread: { is: "no-content", why: "the product's slug" },
@@ -193,6 +195,8 @@ const MENTIONS: Readonly<Record<string, number>> = {
   listMakerComments: 2,
   listMakerHistory: 2,
   listFeedLaunches: 2,
+  helpPostJoin: 1,
+  HELP_COLUMNS: 1,
   eraseSubject: 4,
   subjectFootprint: 1,
   exportSubject: 2,
@@ -240,9 +244,10 @@ describe("the privacy rule — every read of threads or posts is classified (des
     expect(code(SOURCE.slice(0, first))).not.toMatch(TOUCHES);
   });
 
-  it("names only real repository exports (and the one SQL constant)", () => {
+  it("names only real repository exports (and the pieces of SQL they share)", () => {
+    const pieces = ["PUBLIC_PRODUCT_POST_SELECT", "HELP_COLUMNS", "helpPostJoin"];
     for (const name of Object.keys(CLASSIFIED)) {
-      if (name === "PUBLIC_PRODUCT_POST_SELECT") continue;
+      if (pieces.includes(name)) continue;
       expect(typeof (repo as unknown as Record<string, unknown>)[name], name).toBe("function");
     }
   });
@@ -602,6 +607,29 @@ const PUBLIC_CASES: Readonly<Record<string, () => Promise<unknown[]>>> = {
     await repo.listMakerHistory(THIRD, 100, null),
   ],
   listFeedLaunches: async () => [await repo.listFeedLaunches(DAYS)],
+  // An ask and a seat with the private thread hung on them by hand, which no
+  // write of ours does: the list shows neither its id nor a count of it.
+  helpPostJoin: async () => {
+    const ask = asUuid("aaaaaaaa-0000-4000-8000-0000000000e1");
+    const seat = asUuid("aaaaaaaa-0000-4000-8000-0000000000e2");
+    await sql.execute(
+      `INSERT INTO openproduct.asks (id, profile_id, title, tag, time_label, description, crew_gets, helper_gets, audience, slots, prompt_1, asks_rating, credit_line, status, thread_id)
+       VALUES ($1, $2, 'Try it', 'test', '5 min', 'Use it once.', 'Notes', 'Credit', 'anyone', 1, 'What happened?', false, 'Tried it', 'open', $3)`,
+      [ask, PROFILE, THREAD],
+    );
+    await sql.execute(
+      `INSERT INTO openproduct.role_openings (id, profile_id, title, description, commitment, status, thread_id)
+       VALUES ($1, $2, 'A builder', 'Build with us.', 'a-few-hours-a-week', 'open', $3)`,
+      [seat, PROFILE, THREAD],
+    );
+    const asks = await repo.listPublicHelpAsks({ limit: 50 });
+    const seats = await repo.listPublicHelpSeats({ limit: 50 });
+    expect([asks.length, seats.length]).toEqual([1, 1]);
+    for (const row of [...asks, ...seats]) expect([row.threadId, row.commentCount]).toEqual([null, 0]);
+    expect((await repo.getHelpTarget("ask", ask))?.threadId).toBeNull();
+    expect((await repo.getHelpTarget("seat", seat))?.threadId).toBeNull();
+    return [asks, seats];
+  },
 };
 
 /** No marker, and no trace of the private thread's or its posts' ids. */

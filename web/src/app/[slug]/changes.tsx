@@ -25,8 +25,6 @@ import { DIFF_HEADING, type Change } from "@openproduct/contracts";
 
 import { SECTION_ATTRIBUTE, SECTION_CARD } from "./sections";
 
-import { BOARD_CARD_TITLE } from "../ui/design";
-
 import { absoluteOf, agoOf } from "../ui/time";
 
 /**
@@ -58,7 +56,7 @@ export function Changes({
       <h2
         id="changed-heading"
         tabIndex={-1}
-        className={`${BOARD_CARD_TITLE} outline-none`}
+        className="m-0 text-[18px] font-semibold leading-[1.3] tracking-[-0.015em] text-foreground outline-none"
       >
         {DIFF_HEADING}
       </h2>
@@ -76,7 +74,7 @@ export function Changes({
               className={`rounded-[14px] px-3.5 py-3 ${observed ? "bg-sunken" : "bg-well"}`}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="text-[15px] font-semibold text-foreground">{change.label}</span>
+                <span className="text-[14px] font-semibold text-foreground">{change.label}</span>
                 <span className="text-[13px] text-muted-foreground">
                   {observed && change.provenance.class === "observed" ? (
                     // OPC-7 — an observation never travels without the
@@ -92,7 +90,7 @@ export function Changes({
                   )}
                 </span>
               </div>
-              <p className="m-0 mt-1.5 flex flex-wrap items-baseline gap-2 text-[15px] leading-[1.5]">
+              <p className="m-0 mt-1.5 flex flex-wrap items-baseline gap-2 text-[14px] leading-[1.5]">
                 <span className="font-mono text-[13px] text-muted-foreground line-through decoration-border">
                   {change.from}
                 </span>

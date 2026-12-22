@@ -18,7 +18,7 @@ import { useMaker } from "./use-maker";
  * is on the crew in a role that writes. Before that — on the server, in the
  * cached page, for every visitor — it is nothing.
  */
-export type StudioCard = "about" | "topics" | "media" | "product" | "people" | "launches";
+export type StudioCard = "about" | "topics" | "media" | "product" | "people" | "launches" | "asks";
 
 export function studioCardHref(crew: { org: string; profile: string }, card: StudioCard): string {
   return `${settingsHref(crew)}#${card}`;

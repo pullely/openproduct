@@ -111,7 +111,7 @@ export function MilestonesManager({ slug, standalone = false }: { slug: string; 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="min-w-0 flex-[1_1_200px]">
                   <span className="font-mono text-label text-muted-foreground">{milestone.code}</span>{" "}
-                  <span className="break-words text-[15px] font-semibold text-foreground">{milestone.title}</span>
+                  <span className="break-words text-[14px] font-semibold text-foreground">{milestone.title}</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-1.5">
                   <SmallButton

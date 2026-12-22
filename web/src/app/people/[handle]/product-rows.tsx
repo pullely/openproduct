@@ -41,7 +41,7 @@ export function ProductRows({
           >
             <ProductTile slug={listing.slug} thumbnail={listing.thumbnail} size={44} />
             <span className="grid min-w-0 flex-1">
-              <span className="truncate text-[15px] font-semibold text-foreground">{listing.slug}</span>
+              <span className="truncate text-[14px] font-semibold text-foreground">{listing.slug}</span>
               {listing.tagline ? (
                 <span className="truncate text-[13px] text-muted-foreground">{listing.tagline}</span>
               ) : null}

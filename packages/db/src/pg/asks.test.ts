@@ -2,12 +2,14 @@
 // reply per person with its refusals in the statement, the crew's final
 // decision, and the two-sided rule that puts a name under Helped.
 
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { asUuid } from "../ids.js";
 import type { AskFieldsInput } from "../types.js";
 
-import { repo, sql, ACTOR, ORG, PROFILE, PROFILE_TWO, PROJECT_TWO, seedDraft, seedPublished, usePgEngine } from "./harness.js";
+import { db, repo, sql, ACTOR, MIGRATIONS, ORG, PROFILE, PROFILE_TWO, PROJECT_TWO, seedDraft, seedPublished, usePgEngine } from "./harness.js";
 
 usePgEngine();
 
@@ -277,6 +279,58 @@ describe("openproduct — a Help wanted post names its ask (AK-2, migration 2340
     const post = await repo.getPublicProductPost(POST);
     expect(post?.id).toBe(POST);
     expect(post?.ask).toBeNull();
+  });
+});
+
+describe("openproduct — the posts written before 2340 name their asks (migration 2345)", () => {
+  const up = (): string => readFileSync(MIGRATIONS.find((file) => file.includes("2345_openproduct_link_early_ask_posts"))!, "utf-8");
+  /** The post and ask ids the migration pairs, read from its own text. */
+  const pairs = (): Array<[string, string]> =>
+    [...up().matchAll(/\('([0-9a-f-]{36})'::uuid, '([0-9a-f-]{36})'::uuid\)/g)].map((m) => [m[1]!, m[2]!]);
+  const SEAT = [
+    { block: "role", value: "Try listing a product" },
+    { block: "what", value: "List any public repository as a product, start to finish." },
+  ];
+
+  it("names fifteen posts and fifteen asks, each once", () => {
+    const all = pairs();
+    expect(all).toHaveLength(15);
+    expect(new Set(all.map(([post]) => post)).size).toBe(15);
+    expect(new Set(all.map(([, ask]) => ask)).size).toBe(15);
+  });
+
+  it("links a post to its ask, once, and changes nothing else about it", async () => {
+    await seedPublished();
+    const [[postId, askId]] = pairs() as [[string, string]];
+    await repo.createAsk({ id: asUuid(askId), profileId: PROFILE, ...WORDS });
+    const before = await repo.createProductPost({ id: asUuid(postId), profileId: PROFILE, kind: "seat", authorSubjectId: ACTOR, blocks: SEAT });
+    // A post the migration does not name stays as it was.
+    const other = asUuid("c0000000-0000-4000-8000-000000000009");
+    await repo.createProductPost({ id: other, profileId: PROFILE, kind: "seat", authorSubjectId: ACTOR, blocks: SEAT });
+
+    await db.exec(up());
+    await db.exec(up());
+
+    const posts = await repo.listProductPostsForProfile(PROFILE);
+    expect(posts.find((p) => p.id === postId)).toEqual({ ...before, askId });
+    expect(posts.find((p) => p.id === other)?.askId).toBeNull();
+  });
+
+  it("does not link across listings, or a post that already names an ask", async () => {
+    await seedPublished();
+    await seedDraft(PROFILE_TWO, PROJECT_TWO, "other-thing");
+    const [[postOne, askOne], [postTwo, askTwo]] = pairs() as [[string, string], [string, string]];
+    await repo.createAsk({ id: asUuid(askOne), profileId: PROFILE_TWO, ...WORDS });
+    await repo.createProductPost({ id: asUuid(postOne), profileId: PROFILE, kind: "seat", authorSubjectId: ACTOR, blocks: SEAT });
+    await repo.createAsk({ id: asUuid(askTwo), profileId: PROFILE, ...WORDS });
+    await repo.createAsk({ id: ASK, profileId: PROFILE, ...WORDS });
+    await repo.createProductPost({ id: asUuid(postTwo), profileId: PROFILE, kind: "seat", authorSubjectId: ACTOR, blocks: SEAT, askId: ASK });
+
+    await db.exec(up());
+
+    const posts = await repo.listProductPostsForProfile(PROFILE);
+    expect(posts.find((p) => p.id === postOne)?.askId).toBeNull();
+    expect(posts.find((p) => p.id === postTwo)?.askId).toBe(ASK);
   });
 });
 

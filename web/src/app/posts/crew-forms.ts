@@ -338,6 +338,11 @@ function askBody(fields: Fields): CrewAskBody | FormError {
   if (typeof asksRating === "boolean") body.asksRating = asksRating;
   else if (asksRating === "true" || asksRating === "on") body.asksRating = true;
   else if (asksRating === "false") body.asksRating = false;
+  // RD-1 — a poll's choices, as a list; null takes a poll back to a plain ask.
+  // What they must be is the contract's `readPollChoices`.
+  const choices = fields.pollChoices;
+  if (choices === null) body.pollChoices = null;
+  else if (Array.isArray(choices)) body.pollChoices = choices.filter((choice) => typeof choice === "string");
   return body;
 }
 

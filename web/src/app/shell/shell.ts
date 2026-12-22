@@ -37,12 +37,12 @@ export interface Section {
 export type SectionIcon = "feed" | "products" | "seats" | "activity";
 
 /**
- * The header's destinations: Feed, Products, Help wanted
+ * The header's destinations: Home, Products, Help wanted
  * (openproduct-redesign OPR1; design.md §2 rule 4, locked by the owner).
  *
  * THREE, AND THE LIST IS CLOSED. The bar used to read Builds, Open roles,
  * Topics, People. The redesign's thesis is that the products post for
- * themselves, so the first word is the Feed; the list of builds is Products;
+ * themselves, so the first is the feed of those posts (Home since RD-2); the list of builds is Products;
  * and the builds asking for people are Help wanted, at an address of their
  * own (`/help-wanted`; `/builds/roles` redirects to it from the edge, see
  * `next.config.mjs`).
@@ -59,7 +59,7 @@ export type SectionIcon = "feed" | "products" | "seats" | "activity";
  * the status went with the sections that needed it.
  */
 export const SECTIONS: readonly Section[] = [
-  { id: "feed", label: "Feed", href: "/", icon: "feed" },
+  { id: "feed", label: "Home", href: "/", icon: "feed" },
   { id: "products", label: "Products", href: "/products", icon: "products" },
   { id: "help-wanted", label: "Help wanted", href: "/help-wanted", icon: "seats" },
 ] as const;
@@ -218,7 +218,7 @@ export interface PhoneTab {
 export const PHONE_TABS: readonly PhoneTab[] = [
   ...SECTIONS.map((section) => ({
     id: section.id,
-    label: section.id === "help-wanted" ? "Seats" : section.label,
+    label: section.label,
     href: section.href,
     icon: section.icon,
   })),

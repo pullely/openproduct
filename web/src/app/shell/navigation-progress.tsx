@@ -10,6 +10,7 @@ import {
   navigationState,
   subscribeNavigation,
 } from "../ui/navigation";
+import { trailLanded, trailStepped } from "../ui/trail";
 
 /**
  * The click, shown (openproduct-performance OPP13).
@@ -47,8 +48,14 @@ export function NavigationProgress() {
 
   // The route arrived: the bar's job is done.
   React.useEffect(() => {
+    trailLanded(pathname);
     navigationSettled();
   }, [pathname]);
+
+  React.useEffect(() => {
+    window.addEventListener("popstate", trailStepped);
+    return () => window.removeEventListener("popstate", trailStepped);
+  }, []);
 
   // Give up on a navigation nothing settles — a second click, a payload
   // that never came.

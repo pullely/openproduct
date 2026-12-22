@@ -2,7 +2,7 @@
 //
 // What is pinned: the two addresses and the query the seam fixture names —
 // the door on this origin, the console's landing — the one decision the
-// listing makes (an ink button on `workspaceRef` alone, to the door on this
+// listing makes (a link on `workspaceRef` alone, to the door on this
 // origin and never spelling the console's address), and, by source, that the
 // door is a redirect for every visitor: no session read, no page drawn
 // (openproduct-left-rail LR-9).
@@ -57,23 +57,26 @@ describe("the addresses are the seam's (S12)", () => {
 });
 
 describe("the listing renders the door on workspaceRef alone, to this origin", () => {
-  // openproduct-left-rail LR-9: the door is the header's second ink button
-  // (`WorkspaceDoor`), no longer a tile among the links.
+  // RD-5: the door is the last link of the header card's row
+  // (`WorkspaceDoor`), after where the product runs and its repository.
   const page = code("[slug]/where-it-runs-strip.tsx");
-  const door = page.slice(page.indexOf("export function WorkspaceDoor("));
+  const door = page.slice(page.indexOf("function WorkspaceDoor("));
 
-  it("one button, gated on the ref, pointing at this origin", () => {
-    expect(door).toContain("if (!profile.workspaceRef) return null;");
-    expect(door).toContain("<a href={workspaceDoorPath(profile.slug)}");
+  it("one link, gated on the ref, pointing at this origin", () => {
+    expect(page.match(/<WorkspaceDoor\b/g)).toHaveLength(1);
+    expect(page).toContain("{profile.workspaceRef ? <WorkspaceDoor slug={profile.slug} /> : null}");
+    // A product with a workspace and no other link still gets its row.
+    expect(page).toContain("if (found.length === 0 && !profile.workspaceRef) return null;");
+    expect(door).toContain("<a href={workspaceDoorPath(slug)}");
     expect(code("[slug]/product-page.tsx")).not.toContain("workspaceDoorPath(");
     // The cached page never spells the console's address: it stays one
     // document with no actor, and the door does the sending.
     expect(page).not.toContain("consoleWorkspaceViewUrl(");
   });
 
-  it("says what the door is, on the pill Open it wears", () => {
-    expect(WORKSPACE_VIEW_LABEL).toBe("Open on Orunbase");
-    expect(door).toMatch(/data-workspace-door className=\{BTN_INK\}>\s*\{WORKSPACE_VIEW_LABEL\}/);
+  it("says what the door is, in the words and the skin of the links beside it", () => {
+    expect(WORKSPACE_VIEW_LABEL).toBe("Workspace on Orunbase");
+    expect(door).toMatch(/data-workspace-door className=\{LINK\}>\s*<LineGlyph [^>]*\/>\s*\{WORKSPACE_VIEW_LABEL\}/);
     // The address answers with a redirect off this site, so the browser
     // follows it: a plain anchor, never the client router.
     expect(door).not.toContain("<AppLink");
@@ -94,7 +97,7 @@ describe("the door", () => {
     expect(page).not.toMatch(/<main|<a |Continue to Orunbase/);
   });
 
-  it("404s a listing with no door, exactly as the listing renders no button", () => {
+  it("404s a listing with no door, exactly as the listing renders no link", () => {
     expect(page).toContain("if (!profile || !profile.workspaceRef) notFound();");
     expect(page.indexOf("notFound();")).toBeLessThan(page.indexOf("redirect("));
   });

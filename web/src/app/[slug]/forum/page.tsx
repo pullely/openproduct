@@ -130,7 +130,7 @@ export default async function ListingForumPage({ params }: { params: Promise<{ s
             CP-R3: a panel only when there is a thread; none is one quiet
             line under the comments. */}
         {threads.length === 0 ? (
-          <p data-not-yet className="m-0 px-2 text-[15px] text-muted-foreground">
+          <p data-not-yet className="m-0 px-2 text-[14px] text-muted-foreground">
             No threads about {profile.slug} yet.
           </p>
         ) : (

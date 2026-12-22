@@ -18,10 +18,12 @@ import {
   type ProductStageFilter,
 } from "./products";
 import { StageFilter } from "./products-stage";
-import { SortControl, SortMenu } from "./sort-control";
+import { HelpWantedCard, MostUpvotedCard, SECTION_ASIDE, SECTION_COLUMNS, WorthFollowingCard } from "./side-cards";
+import { SortControl } from "./sort-control";
 
+import { fetchHelp } from "../help/help-api";
 import { fetchAllDirectoryProjects, fetchDirectoryPage } from "../public-api";
-import { PAGE_TITLE, RAIL_LEFT, SECTION_PAGE } from "../ui/design";
+import { PAGE_TITLE, SECTION_PAGE } from "../ui/design";
 import { FailurePanel } from "../ui/failure";
 
 /**
@@ -123,7 +125,7 @@ export async function ProductsView({
   /** Where *Try again* goes when the catalogue could not be read. */
   retryHref: string;
 }) {
-  const products = await readProducts(sort, stage);
+  const [products, directory, help] = await Promise.all([readProducts(sort, stage), fetchDirectoryPage(), fetchHelp()]);
   // THE FAILURE PANEL IS A PAGE OF ITS OWN (its own `main`, its own `h1`):
   // it replaces this one rather than sitting inside it, so a failed read has
   // one heading like every other page.
@@ -136,20 +138,28 @@ export async function ProductsView({
       />
     );
   }
+  const everything = directory?.projects ?? products.cards;
+  // OS5 — when the catalogue was computed, read out beside the count.
   const moment = catalogueMomentCopy(products.computedAt);
-
   return (
     <main className={SECTION_PAGE}>
-      {/* `relative`: on a phone the sort's pill is lifted into this row, at
-          the title's right (`SortMenu`). */}
-      <div className="relative sm:sr-only" data-products-head>
-        <div className="flex flex-wrap items-baseline gap-x-[18px] gap-y-1.5 max-sm:min-h-[44px] max-sm:items-center max-sm:px-[2px] max-sm:pr-[150px]">
-          <h1 className={PAGE_TITLE}>Products</h1>
-          <p className="m-0 font-mono text-label uppercase tracking-[0.1em] text-muted-foreground max-sm:hidden" data-products-count>
+      <div className={SECTION_COLUMNS}>
+        <div className="min-w-0" data-products-body>
+          <h1 className={`${PAGE_TITLE} mb-4`}>Products</h1>
+          <ProductList
+            key={`${stage}:${sort}`}
+            cards={products.cards}
+            next={products.next}
+            returnTo={returnTo}
+            filtered={stage !== DEFAULT_PRODUCT_STAGE}
+            filter={<StageFilter current={stage} sort={sort} counts={products.stages} />}
+            sort={<SortControl current={sort} stage={stage} />}
+          />
+          <p className="sr-only" data-products-count>
             {productsCountLine(products.count, products.belowFloor, products.stages)}
-            {moment !== null ? (
+            {moment ? (
               <>
-                {" · "}
+                {" "}
                 <time dateTime={products.computedAt ?? undefined} data-catalogue-moment>
                   {moment}
                 </time>
@@ -157,27 +167,11 @@ export async function ProductsView({
             ) : null}
           </p>
         </div>
-        <SortMenu current={sort} stage={stage} />
-      </div>
-
-      {/* The board's two columns: the stage filter beside the list; on a
-          phone the filter is a row of three pills over it. */}
-      <div data-products-body className="flex flex-col items-stretch gap-4 max-sm:gap-2.5">
-        <div className={RAIL_LEFT}>
-          <StageFilter current={stage} sort={sort} counts={products.stages} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <ProductList
-            // A sort or a stage is a different list: its search and its
-            // appended pages start over rather than carrying across.
-            key={`${stage}:${sort}`}
-            cards={products.cards}
-            next={products.next}
-            total={products.total}
-            returnTo={returnTo}
-            sort={<SortControl current={sort} stage={stage} />}
-          />
-        </div>
+        <aside aria-label="More products" className={SECTION_ASIDE}>
+          <MostUpvotedCard cards={everything} returnTo={returnTo} />
+          <WorthFollowingCard cards={everything} returnTo={returnTo} />
+          <HelpWantedCard items={help ?? []} />
+        </aside>
       </div>
     </main>
   );

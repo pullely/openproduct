@@ -77,6 +77,8 @@ const REPO_CHECK_RE = /^\/v1\/organizations\/([^/]+)\/openproduct\/profiles\/([^
 // MD1 — the upload door. POST is intercepted here (the bytes stay in this
 // worker); GET and DELETE on the same collection forward to core like every
 // other maintainer route, because they carry no bytes.
+/** RD-4 — a post's one picture: the same bytes, the same checks, another row. */
+const POST_IMAGE_RE = /^\/v1\/organizations\/([^/]+)\/openproduct\/profiles\/([^/]+)\/product-posts\/(ppo_[0-9a-f]{32})\/image$/;
 const MEDIA_UPLOAD_RE = /^\/v1\/organizations\/([^/]+)\/openproduct\/profiles\/([^/]+)\/media$/;
 /** CT2 — the documented catalog API (OPC-9). Anonymous and edge-cached like
  *  every other public read; the only new thing is that a machine can consume
@@ -267,6 +269,10 @@ const PUBLIC_TRANSPARENCY_PATH = "/v1/public/openproduct/transparency";
  * The id and the slug shapes are pinned HERE as well as in core, so a segment
  * that could never be either never crosses the binding.
  */
+/** RD-2, RD-3 — the home page's feed in its own order, and everything the
+ *  products here want help with. One document each for everybody. */
+const PUBLIC_HOME_FEED_PATH = "/v1/public/openproduct/home-feed";
+const PUBLIC_HELP_PATH = "/v1/public/openproduct/help";
 const PUBLIC_PRODUCT_POSTS_PATH = "/v1/public/openproduct/product-posts";
 const PUBLIC_PRODUCT_POST_RE = /^\/v1\/public\/openproduct\/product-posts\/(ppo_[0-9a-f]{32})$/;
 const PUBLIC_PROFILE_PRODUCT_POSTS_RE =
@@ -318,6 +324,8 @@ const ME_PRODUCT_POST_REACTION_RE = /^\/v1\/openproduct\/me\/product-post-reacti
 /** AK-1 — a reply to an ask. THE ASK IS IN THE PATH, so a per-ask bound
  *  exists as a per-thread one does: this layer never reads a body. */
 const ME_ASK_REPLY_RE = /^\/v1\/openproduct\/me\/asks\/(ask_[0-9a-f]{32})\/reply$/;
+/** RD-3 — a comment on an ask or a seat, bounded per item. */
+const ME_HELP_COMMENT_RE = /^\/v1\/openproduct\/me\/help\/((?:ask|opr)_[0-9a-f]{32})\/comments$/;
 const ME_ASK_REPLY_NAMED_RE = /^\/v1\/openproduct\/me\/ask-replies\/arp_[0-9a-f]{32}\/named$/;
 
 interface WriteClassification {
@@ -345,6 +353,8 @@ export function classifyWrite(pathname: string, method: string): WriteClassifica
   // public presence, like the profile's.
   const askReply = ME_ASK_REPLY_RE.exec(pathname);
   if (askReply) return { action: "post", target: askReply[1]! };
+  const helpComment = ME_HELP_COMMENT_RE.exec(pathname);
+  if (helpComment) return { action: "post", target: helpComment[1]! };
   if (ME_ASK_REPLY_NAMED_RE.test(pathname)) return { action: "profile-write", target: null };
 
   // FL0 — a follow. NO TARGET BOUND, and that is the one place this departs
@@ -476,6 +486,8 @@ export function isPublicRoute(pathname: string): boolean {
     PUBLIC_THREAD_RE.test(pathname) ||
     // OPR-3's product posts: the feed, one post, one product's posts, one
     // person's posts.
+    pathname === PUBLIC_HOME_FEED_PATH ||
+    pathname === PUBLIC_HELP_PATH ||
     pathname === PUBLIC_PRODUCT_POSTS_PATH ||
     PUBLIC_PRODUCT_POST_RE.test(pathname) ||
     PUBLIC_PROFILE_PRODUCT_POSTS_RE.test(pathname) ||
@@ -574,7 +586,11 @@ async function handlePublicRead(
       ? "/internal/public/openproduct/transparency"
       : // OPR-3 — the cursor and the limit ride the query to core, which
         // refuses a cursor it did not issue.
-        pathname === PUBLIC_PRODUCT_POSTS_PATH
+        pathname === PUBLIC_HOME_FEED_PATH
+        ? `/internal/public/openproduct/home-feed${url.search}`
+        : pathname === PUBLIC_HELP_PATH
+        ? "/internal/public/openproduct/help"
+        : pathname === PUBLIC_PRODUCT_POSTS_PATH
         ? `/internal/public/openproduct/product-posts${url.search}`
         : productPost
           ? `/internal/public/openproduct/product-posts/${productPost[1]}`
@@ -980,6 +996,39 @@ async function handleAuthenticated(
       internalPath: `/internal/openproduct/orgs/${mediaUpload[1]}/profiles/${mediaUpload[2]}/media`,
       origin: new URL(request.url).origin,
       ...(ctx ? { waitUntil: (p: Promise<unknown>) => ctx.waitUntil(p) } : {}),
+    });
+  }
+
+  // RD-4 — a post's picture, through the same order of checks and the same
+  // store as a listing's. Taking one off carries no bytes and is an ordinary
+  // forward below.
+  const postImage = POST_IMAGE_RE.exec(pathname);
+  if (postImage && request.method === "POST") {
+    const refused = preflightUpload(request, env, requestId);
+    if (refused) return refused;
+    const session = as ? ({ ok: true, subject: as.subject } as const) : await resolveSubject(request, env, fetch, env.CORE);
+    if (!session.ok) return errorResponse(session.code, session.message, session.status, requestId);
+    const limited = await rateLimitGate("identity", as ? `agent:${as.agent.credentialId}` : session.subject.subjectId, env, requestId);
+    if (limited) return limited;
+    // A post's picture is checked as a gallery picture is: same bounds, and
+    // no slot, because a post holds one.
+    const url = new URL(request.url);
+    url.searchParams.set("kind", "gallery");
+    url.searchParams.delete("position");
+    const fields = parseUploadFields(url, requestId);
+    if (fields instanceof Response) return fields;
+    return handleMediaUpload(request, env, requestId, fields, {
+      subject: session.subject,
+      ...(as ? { agentCredentialId: as.agent.credentialId } : {}),
+      core: env.CORE,
+      internalPath: `/internal/openproduct/orgs/${postImage[1]}/profiles/${postImage[2]}/product-posts/${postImage[3]}/image`,
+      origin: new URL(request.url).origin,
+      ...(ctx
+        ? {
+            waitUntil: (p: Promise<unknown>) => ctx.waitUntil(p),
+            onStored: () => ctx.waitUntil(purgeTags(ctx, purgeTagsForWrite(pathname, "listing-write"))),
+          }
+        : {}),
     });
   }
 

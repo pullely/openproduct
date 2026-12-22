@@ -8,6 +8,8 @@ import { THEME_STORAGE_KEY } from "./ui/theme";
 import { AuthNotice } from "./auth-notice";
 import { KeyboardLayer } from "./shell/keyboard-layer";
 import { NavigationProgress } from "./shell/navigation-progress";
+import { PendingPage } from "./shell/pending-page";
+import { WarmSections } from "./shell/warm-sections";
 import { SectionBar } from "./shell/section-bar";
 import { SideRail } from "./shell/side-rail";
 import { SiteFooter } from "./shell/site-footer";
@@ -150,7 +152,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // The light page's own colour (`--background`, #FFFFFF since LR1). Light is the
+  // The top bar's own colour (`--card`), which is what a phone's status bar sits on. Light is the
   // default ramp — a reader gets dark only by choosing it (globals.css) — and
   // this is a build-time fact in the document, the same for every visitor.
   themeColor: "#ffffff",
@@ -205,13 +207,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             make it invisible to the sighted keyboard user it exists for. */}
         <a
           href="#content"
-          className="sr-only rounded-[9px] bg-foreground px-3.5 py-2 text-[14.5px] font-medium text-background focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50"
+          className="sr-only rounded-[9px] bg-foreground px-3.5 py-2 text-[14px] font-medium text-background focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50"
         >
           Skip to content
         </a>
         {/* OPP13 — the click, shown. Renders nothing until the router takes
             a soft navigation, so the document is unchanged (I6). */}
         <NavigationProgress />
+        {/* RD-6 — the other tabs, read while this page sits idle. Draws
+            nothing. */}
+        <WarmSections />
         {/* The header (openproduct-commons XP0; the boards' sticky frosted
             bar since openproduct-redesign OPR1): the same markup for every
             visitor — what is personal inside it (the profile control, the
@@ -224,7 +229,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             width and this row is the page alone. */}
         <div className="flex w-full flex-1 items-start">
           <SideRail />
-          <div className="flex min-w-0 flex-1 flex-col self-stretch">
+          <div className="relative flex min-w-0 flex-1 flex-col self-stretch">
+            {/* RD-6 — a page on its way, in grey. Nothing in the document. */}
+            <PendingPage />
             {/* The page owns its own container; the shell owns the frame
                 around it. `flex-1` keeps the footer at the bottom on a short
                 page. `tabIndex={-1}` is what makes the skip link above

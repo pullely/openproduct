@@ -1,10 +1,10 @@
 // The build page body (openproduct-calm-pages CP2).
 //
 // What is pinned: the reading column's sections take the tile's radius and
-// room and head at 20px (CP-R4); a section with nothing in it takes no panel
-// and is named once on the page's *Not yet* line, keeping its anchor (CP-R3);
-// the maker's own words run at a reading measure (CP-R5); and the build's
-// forum page takes the same section shape.
+// room and share one heading size (CP-R4); a section with nothing in it takes
+// no panel, and a tab with nothing in it says so once (CP-R3); the maker's own
+// words run at a reading measure (CP-R5); and the build's forum page takes the
+// same section shape.
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -19,49 +19,63 @@ const code = (file: string) =>
 
 describe("sections a reader can find (CP-R4)", () => {
   it("the section card is the bordered card with the board's room (LR1)", () => {
-    // openproduct-left-rail LR1: a 16px radius, a 1px border (the card and
-    // the page are the same colour), no shadow,
-    // `20px 22px` inside and 14px on a phone — one string, in `ui/design.ts`,
-    // and the page's sections add only the room an anchored heading needs
-    // under the site's header.
+    // A 16px radius, a 1px border, no shadow, `20px 22px` inside and 14px on
+    // a phone — one string, in `ui/design.ts`, and the page's sections add
+    // only the room an anchored heading needs under the site's header.
     expect(code("ui/design.ts")).toContain(
       'export const BOARD_CARD = "rounded-[16px] border border-border bg-card px-[22px] py-5 max-sm:p-[14px]";',
     );
     expect(code("[slug]/sections.ts")).toContain("export const SECTION_CARD = `${BOARD_CARD} scroll-mt-[80px]`;");
     expect(code("[slug]/sections.ts")).not.toMatch(/\bborder\b|shadow/);
+    // The product page's reading cards are the same card.
+    expect(code("[slug]/product-page.tsx")).toMatch(
+      /const TAB_CARD =\s*"flex flex-col gap-3 rounded-\[16px\] border border-border bg-card px-\[22px\] py-5 [^"]*scroll-mt-\[80px\]";/,
+    );
   });
 
-  it("every section heads at the card title's 18px (OPR1)", () => {
-    expect(code("ui/design.ts")).toContain(
-      'export const BOARD_CARD_TITLE = "m-0 text-card-title font-semibold tracking-[-0.015em] text-foreground";',
-    );
-    for (const file of ["[slug]/product-page.tsx", "[slug]/changes.tsx", "[slug]/forum/page.tsx"]) {
-      const source = code(file);
-      expect([file, source.includes("BOARD_CARD_TITLE")]).toEqual([file, true]);
-      // Neither of the old headings: the 20px one, or the card head's 16px.
-      expect([file, source.includes("H2_SECTION")]).toEqual([file, false]);
-      expect([file, /className=\{`?\$?\{?H2\}/.test(source)]).toEqual([file, false]);
-    }
+  it("every section of a product's reading column heads at one size, 18px", () => {
+    // Milestones, What changed and Launches are cards of one column, so a
+    // reader scanning it meets one heading size, whichever file draws it.
+    const headOf = (source: string, id: string) => {
+      const at = source.indexOf(`id="${id}"`);
+      const classes = /className=(?:"([^"]*)"|\{`([^`]*)`\})/.exec(source.slice(at))!;
+      return (classes[1] ?? classes[2]!).replace("${BOARD_CARD_TITLE}", boardTitle);
+    };
+    const design = code("ui/design.ts");
+    const boardTitle = /export const BOARD_CARD_TITLE = "([^"]*)"/.exec(design)![1]!;
+    const ladder = readFileSync(resolve(APP_DIR, "../../tailwind.config.mjs"), "utf-8");
+    const cardTitle = /"card-title": \["(\d+)px"/.exec(ladder)![1]!;
+    const sizeOf = (classes: string) => /text-\[(\d+)px\]/.exec(classes)?.[1] ?? (classes.includes("text-card-title") ? cardTitle : null);
+    const page = code("[slug]/product-page.tsx");
+    const shared = /<h2 id=\{id\} tabIndex=\{-1\} className="([^"]*)"/.exec(page)![1]!;
+    expect({
+      "TabHead (About, Milestones, Launches, Crew)": sizeOf(shared),
+      Discussion: sizeOf(headOf(page, "discussion-heading")),
+      "What changed": sizeOf(headOf(code("[slug]/changes.tsx"), "changed-heading")),
+    }).toEqual({ "TabHead (About, Milestones, Launches, Crew)": "18", Discussion: "18", "What changed": "18" });
+  });
+
+  it("the forum's sections head at the shared card title", () => {
+    const forum = code("[slug]/forum/page.tsx");
+    expect(forum).toContain("BOARD_CARD_TITLE");
+    expect(forum).not.toContain("H2_SECTION");
   });
 });
 
 describe("a section earns its panel (CP-R3)", () => {
   const page = code("[slug]/product-page.tsx");
+  const side = code("[slug]/product-side.tsx");
 
-  it("Built with and Crew render a card only when there is something in it", () => {
-    // OPR1 — the components are Built with pills and the makers are the Crew
-    // card, both in the side column; each still earns its card.
-    // OPR-3 — each is its own component now, and still returns nothing
-    // rather than an empty card.
-    expect(page).toMatch(/if \(entries\.length === 0\) return null;\s*return \(\s*<section className=\{SIDE_CARD\} id="components"/);
-    expect(page).toMatch(
-      /if \(maintainers\.length === 0 && openRoles\.length === 0 && !needsBuilder\) return null;\s*return \(\s*<section id="crew"/,
-    );
+  it("Built with and the crew render a card only when there is something in it", () => {
+    expect(side).toMatch(/if \(entries\.length === 0\) return null;\s*return \(\s*<SideCard id="components" title="Built with"/);
+    expect(page).toMatch(/\{profile\.maintainers\.length > 0 \? \(\s*<section id="crew"/);
     // The old `#makers` address still lands on the people.
-    expect(page).toMatch(/if \(maintainers\.length === 0\) return null;\s*return \(\s*<ul id="makers"/);
-    expect(page).not.toContain("No components published.");
-    expect(page).not.toContain("No makers listed yet.");
-    expect(page).not.toContain("Stack not stated.");
+    expect(page).toMatch(/<ul id="makers"[^>]*>\s*\{profile\.maintainers\.map/);
+    for (const source of [page, side]) {
+      expect(source).not.toContain("No components published.");
+      expect(source).not.toContain("No makers listed yet.");
+      expect(source).not.toContain("Stack not stated.");
+    }
   });
 
   it("nothing changed folds too; no earlier snapshot is still absent", () => {
@@ -71,31 +85,49 @@ describe("a section earns its panel (CP-R3)", () => {
     expect(page).toContain("<Changes changes={profile.changes} now={now} />");
   });
 
-  it("an empty tab says so once, in its own card — there is no not-yet line (OPR-3)", () => {
-    // OPR1's interim page folded every empty section into one line under the
-    // reading column. Each tab now holds one thing, so each says its own
-    // empty state where the content would be, and the line is gone.
+  it("an empty tab says so once, where the content would be — there is no not-yet line (OPR-3)", () => {
     expect(page).not.toContain("data-not-yet");
     expect(page).not.toContain("Not yet on");
-    for (const empty of ["Nothing posted yet.", "No milestones yet.", "No seat is open right now."]) {
+    for (const empty of [
+      "Nothing written here yet.",
+      "No milestones yet.",
+      "No updates yet.",
+      "Nothing to help with right now.",
+      "No open seats right now.",
+    ]) {
       expect([empty, page.split(empty).length - 1]).toEqual([empty, 1]);
     }
     // The anchors other pages link to are still on the page that has them.
-    for (const id of ['id="changed"', 'id="components"', 'id="makers"']) {
-      const source = id === 'id="changed"' ? code("[slug]/changes.tsx") : page;
+    for (const [id, source] of [
+      ['id="changed"', code("[slug]/changes.tsx")],
+      ['id="components"', side],
+      ['id="makers"', page],
+    ] as const) {
       expect([id, source.includes(id)]).toEqual([id, true]);
     }
+  });
+
+  it("a read that failed is not said to be empty", () => {
+    expect(page).toMatch(/\{posts === null \? \(\s*<p data-updates-failed/);
+    expect(page).toMatch(/\{help === null \? \(\s*<p className=\{EMPTY\}>Couldn&rsquo;t load this just now\.<\/p>/);
+    // The Crew tab's seats come from the same list, so "No open seats right
+    // now." may only be said about a list that was read.
+    const crew = page.slice(page.indexOf("function CrewTab("), page.indexOf("function CrewPerson("));
+    expect(crew).toMatch(/help === null|help !== null/);
   });
 });
 
 describe("the maker's words have a measure (CP-R5)", () => {
-  it("the About pitch is the board's 15px body in at most 68ch (OPR1)", () => {
-    // The shared `PROSE` (16.5px) still serves the pages with no board; a
-    // product's pitch sits in a card at the redesign's body size.
+  it("the About pitch is the site's 14px body, in its own line breaks, in at most 68ch", () => {
     expect(code("[slug]/sections.ts")).toContain(
-      'export const SECTION_PROSE = "max-w-[68ch] text-[15px] leading-[1.6] text-copy";',
+      'export const SECTION_PROSE = "max-w-[68ch] text-[14px] leading-[1.55] text-foreground";',
     );
-    expect(code("[slug]/product-page.tsx")).toContain("className={`m-0 whitespace-pre-wrap ${SECTION_PROSE}`}");
+    const pitch = /<p className=(?:"([^"]*)"|\{`([^`]*)`\})>\{profile\.pitch\}<\/p>/.exec(code("[slug]/product-page.tsx"))!;
+    const classes = pitch[1] ?? pitch[2]!;
+    expect(classes).toContain("whitespace-pre-wrap");
+    // The column is about 770px wide, which is well past a hundred characters
+    // of 14px type, so the measure has to be the paragraph's own.
+    expect([classes, /max-w-\[68ch\]|\$\{SECTION_PROSE\}/.test(classes)]).toEqual([classes, true]);
   });
 });
 

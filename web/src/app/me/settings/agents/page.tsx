@@ -114,7 +114,7 @@ export default async function ConnectedAgentsPage(props: {
             ← Settings
           </a>
           <h1 className={PAGE_TITLE}>Agents &amp; MCP</h1>
-          <p className="m-0 text-[15px] text-muted-foreground">
+          <p className="m-0 text-[14px] text-muted-foreground">
             Let an agent work on openproduct for you over MCP — edit your listings, add images, post, reply — with only what
             you allow. Revoking one takes effect within {Math.round(AGENT_RESOLVE_CACHE_SECONDS / 60)} minute.
           </p>

@@ -126,7 +126,26 @@ describe("a malformed answer degrades, it does not leak", () => {
       myPosts: [],
       // AK-1 — nor `askReplies`: no ask reads as answered.
       askReplies: [],
+      // Nor `polls`: no vote reads as cast, and no result is shown.
+      polls: [],
     });
+    // A poll's standing is read whole or not at all: a count that is not one,
+    // or a standing for nothing, never reaches a bar.
+    const withPolls = structuredClone(good) as { data: { overlay: Record<string, unknown> } };
+    withPolls.data.overlay.polls = [
+      { askId: "ask_1", choice: 1, counts: [2, 3] },
+      { askId: "ask_2", choice: "1", counts: [0, 0] },
+      { askId: "ask_3", choice: 0, counts: [2, -1] },
+      { askId: "ask_4", choice: 0, counts: [2, "3"] },
+      { askId: 5, choice: 0, counts: [2] },
+      { askId: "ask_6", choice: 0 },
+      "nonsense",
+    ];
+    expect(parseOverlay(withPolls)!.polls).toEqual([
+      { askId: "ask_1", choice: 1, counts: [2, 3] },
+      // The crew does not vote, and sees where the votes stand.
+      { askId: "ask_2", choice: null, counts: [0, 0] },
+    ]);
     // AK-1 — my replies are read member by member: an id that is not one, a
     // state this page does not know and a name that is not a boolean never
     // reach a renderer, and the rest of the overlay still stands.
@@ -341,6 +360,8 @@ function emptyOverlay() {
     myPosts: [] as string[],
     // AK-1 — my own reply to each ask the page drew.
     askReplies: [] as Array<{ askId: string; replyId: string; status: string; named: boolean | null }>,
+    // How the polls this visitor may see stand.
+    polls: [] as Array<{ askId: string; choice: number | null; counts: number[] }>,
   };
 }
 

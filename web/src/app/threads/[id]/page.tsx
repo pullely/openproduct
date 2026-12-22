@@ -339,7 +339,7 @@ export default async function ThreadPage({ params }: PageProps) {
       ) : null}
 
       {thread.state === "removed" ? (
-        <p className={`m-0 mt-6 max-w-[68ch] text-[15px] leading-[1.6] text-muted-foreground ${PANEL}`}>
+        <p className={`m-0 mt-6 max-w-[68ch] text-[14px] leading-[1.6] text-muted-foreground ${PANEL}`}>
           {THREAD_REMOVED_NOTE}
         </p>
       ) : (

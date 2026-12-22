@@ -16,7 +16,7 @@ import { initialsOf, tileColours } from "../feed/tile";
  * the same tile everywhere: same letters, same hue, and a geometry that
  * scales on one ladder rather than six eyeballed ones.
  */
-export type TileSize = 32 | 36 | 40 | 44 | 52 | 72 | 76;
+export type TileSize = 32 | 36 | 40 | 44 | 48 | 52 | 68 | 72 | 76 | 84 | 104;
 
 /**
  * The ladder's box and radius at each size — shared with `ProductTile`
@@ -25,6 +25,12 @@ export type TileSize = 32 | 36 | 40 | 44 | 52 | 72 | 76;
  * move by a pixel.
  */
 export function tileBox(size: TileSize): string {
+  // RD-1 — the redesign's three sizes of their own: a help card's logo, a
+  // product page's, and a logo standing in for a missing picture.
+  if (size === 48) return "h-[48px] w-[48px] rounded-[12px]";
+  if (size === 68) return "h-[68px] w-[68px] rounded-[17px]";
+  if (size === 84) return "h-[84px] w-[84px] rounded-[20px]";
+  if (size === 104) return "h-[104px] w-[104px] rounded-[25px]";
   return size === 76
     ? "h-[76px] w-[76px] rounded-[20px]"
     : size === 72
@@ -49,6 +55,9 @@ export function tileBox(size: TileSize): string {
 export const TILE_52_BELOW_SM = "max-sm:h-[52px] max-sm:w-[52px] max-sm:rounded-[14px] max-sm:text-[16px]";
 
 function tileType(size: TileSize): string {
+  if (size > 76) return "text-[28px] font-medium";
+  if (size === 68) return "text-[21px] font-medium";
+  if (size === 48) return "text-[14px] font-medium";
   return size === 76
     ? "text-[24px] font-medium"
     : size === 72

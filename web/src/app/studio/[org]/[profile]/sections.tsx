@@ -53,7 +53,7 @@ export function AboutCard({
       {editing ?? (
         <>
           {profile.pitch ? (
-            <p className="m-0 mt-2 max-w-[70ch] whitespace-pre-wrap text-[15px] leading-[1.65] text-copy">
+            <p className="m-0 mt-2 max-w-[70ch] whitespace-pre-wrap text-[14px] leading-[1.65] text-copy">
               {profile.pitch}
             </p>
           ) : (
@@ -139,7 +139,7 @@ export function TopicsCard({
             {facets.map(([id, label]) => (
               <div key={id} className="min-w-0">
                 <dt className="text-[13px] font-medium text-muted-foreground">{label}</dt>
-                <dd className={`m-0 mt-0.5 text-[15px] ${profile[id] ? "text-foreground" : "text-faint"}`}>
+                <dd className={`m-0 mt-0.5 text-[14px] ${profile[id] ? "text-foreground" : "text-faint"}`}>
                   {profile[id] ? (labelOf(id, profile[id]) ?? profile[id]) : "Not stated"}
                 </dd>
               </div>
@@ -303,7 +303,7 @@ export function MediaCard({
         {...(from ? { from } : {})}
         add={
           editing ? null : galleryFull && hero ? (
-            <span className={`flex h-full min-h-[150px] flex-col items-center justify-center px-3.5 py-3 text-center text-[15px] text-faint ${INSET}`}>
+            <span className={`flex h-full min-h-[150px] flex-col items-center justify-center px-3.5 py-3 text-center text-[14px] text-faint ${INSET}`}>
               {addLabel}
             </span>
           ) : (
@@ -342,12 +342,12 @@ export function MaintainerRows({ maintainers }: { maintainers: MaintainerProfile
               {m.handle ? (
                 <AppLink
                   href={`/@${m.handle}`}
-                  className="text-[15px] font-medium text-foreground no-underline hover:text-copy"
+                  className="text-[14px] font-medium text-foreground no-underline hover:text-copy"
                 >
                   {name}
                 </AppLink>
               ) : (
-                <span className="text-[15px] font-medium text-foreground">{name}</span>
+                <span className="text-[14px] font-medium text-foreground">{name}</span>
               )}
               {line ? <p className="m-0 mt-[1px] text-[13px] text-muted-foreground">{line}</p> : null}
             </div>
@@ -370,7 +370,7 @@ export function OpeningRow({
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-2.5">
       <div className="min-w-[180px] flex-1">
-        <span className="text-[15px] font-medium text-foreground">{opening.title}</span>
+        <span className="text-[14px] font-medium text-foreground">{opening.title}</span>
         {opening.commitment ? (
           <span className="ml-2 text-[13px] text-muted-foreground">{opening.commitment}</span>
         ) : null}
@@ -550,7 +550,7 @@ export function ThreadRow({ thread, action }: { thread: PublicThread; action: st
       <div className="min-w-[200px] flex-1">
         <AppLink
           href={`/threads/${thread.id}`}
-          className="text-[15px] font-medium text-foreground no-underline hover:text-copy"
+          className="text-[14px] font-medium text-foreground no-underline hover:text-copy"
         >
           {thread.title}
         </AppLink>

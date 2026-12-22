@@ -141,7 +141,7 @@ describe("a public page never reads a private thread (I6, design §4)", () => {
     const page = code("[slug]/product-page.tsx");
     expect(page).toContain('tab === "talk" ? fetchDiscussion(slug)');
     // Talk's own part is one server module, given the public list.
-    expect(page).toContain("<TalkSection slug={slug} threads={discussion?.threads ?? null} onPage={onPage} />");
+    expect(page).toContain("<TalkSection slug={slug} threads={discussion?.threads ?? null} />");
     expect(page.match(/from "\.\.\/talk\/[^"]+"/g)).toEqual(['from "../talk/talk-section"']);
     const section = code("talk/talk-section.tsx");
     expect(section).not.toMatch(/^"use client";/m);
@@ -480,9 +480,9 @@ describe("the Talk list (boards `Product` Talk tab, `PhoneProduct`)", () => {
     expect(TALK_EMPTY).toBe("No threads");
   });
 
-  it("the copy is the boards'", () => {
-    expect(TALK_COMPOSER_LABEL).toBe("Start a thread");
-    expect(TALK_POST_PUBLIC).toBe("Post publicly");
+  it("says what each control does, in one spelling", () => {
+    expect(TALK_COMPOSER_LABEL).toBe("Start a conversation");
+    expect(TALK_POST_PUBLIC).toBe("Post");
     expect(TALK_POST_PRIVATE).toBe("Send to the crew");
     expect(TALK_FILTER_LABELS).toEqual({ all: "All", public: "Public", private: "Private" });
     expect(THREAD_VISIBILITY_LABELS).toEqual({ public: "Public", private: "Private" });

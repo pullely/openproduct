@@ -52,14 +52,14 @@ export function SideRail() {
 
   const row = (link: RailLink) => {
     const on = link.id === current;
-    const className = `flex min-h-[44px] items-center gap-3 rounded-[10px] px-3 text-[15px] no-underline transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+    const className = `flex min-h-[44px] items-center gap-3 rounded-[10px] px-3 text-[14px] no-underline transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
       on
-        ? "bg-secondary font-semibold text-foreground"
-        : "font-normal text-foreground hover:bg-accent"
+        ? "bg-page-fill font-semibold text-foreground"
+        : "font-medium text-foreground hover:bg-page-hover"
     }`;
     const body = (
       <>
-        <RailGlyph icon={link.icon} className="h-5 w-5 shrink-0" />
+        <RailGlyph icon={link.icon} className="h-[18px] w-[18px] shrink-0" />
         <span className="min-w-0 truncate">{link.label}</span>
       </>
     );
@@ -97,8 +97,8 @@ export function SideRail() {
           the rail closes it. Not displayed unless the drawer is open. */}
       <div data-site-rail-scrim="" aria-hidden="true" onClick={closeRail} />
       <aside id="site-rail" data-site-rail-nav="" aria-label="Site">
-        <nav aria-label="Site" className="flex flex-col gap-2 p-3">
-          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+        <nav aria-label="Site" className="flex flex-col gap-2 px-2.5 py-4">
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {RAIL_PRIMARY.map(row)}
           </ul>
           {RAIL_GROUPS.map((group) => {
@@ -108,7 +108,7 @@ export function SideRail() {
                 open
                 className="group border-t border-border pt-2"
               >
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded-[10px] px-3 text-[12px] font-semibold text-muted-foreground transition-colors hover:bg-accent [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded-[10px] px-3 text-[12px] font-semibold text-muted-foreground transition-colors hover:bg-page-hover [&::-webkit-details-marker]:hidden">
                   {group.title}
                   <ChevronIcon className="h-4 w-4 shrink-0 -rotate-90 transition-transform group-open:rotate-0" />
                 </summary>

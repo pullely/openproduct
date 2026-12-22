@@ -57,7 +57,7 @@ export default function BlogIndexPage() {
               <time dateTime={article.published}>{articleDate(article.published)}</time>
             </p>
             <h2 className={`${BOARD_CARD_TITLE} mt-1.5`}>
-              <AppLink href={articlePath(article.slug)} className={`text-foreground no-underline hover:underline ${FOCUS}`}>
+              <AppLink href={articlePath(article.slug)} className={`text-foreground max-sm:py-1 no-underline hover:underline ${FOCUS}`}>
                 {article.title}
               </AppLink>
             </h2>

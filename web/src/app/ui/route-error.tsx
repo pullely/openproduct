@@ -53,7 +53,7 @@ export function RouteError({
 
   if (reloading) {
     return (
-      <p role="status" className="mx-auto mt-16 max-w-[620px] px-5 text-[15px] text-muted-foreground">
+      <p role="status" className="mx-auto mt-16 max-w-[620px] px-5 text-[14px] text-muted-foreground">
         {STALE_DEPLOY_NOTE}
       </p>
     );

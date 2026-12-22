@@ -178,7 +178,7 @@ export default function FormulasPage() {
         return (
           <section key={group.label} className="mt-10">
             <h2 className={H2}>{group.label}</h2>
-            <p className="m-0 mt-2.5 max-w-[68ch] text-[15px] leading-[1.7] text-muted-foreground">
+            <p className="m-0 mt-2.5 max-w-[68ch] text-[14px] leading-[1.7] text-muted-foreground">
               {group.blurb}
             </p>
             <div className="mt-4 border-t border-line">
@@ -199,7 +199,7 @@ export default function FormulasPage() {
                       {formula.computedBy}
                     </span>
                   </h3>
-                  <p className="m-0 mt-2 max-w-[66ch] text-[15px] leading-[1.7] text-copy">
+                  <p className="m-0 mt-2 max-w-[66ch] text-[14px] leading-[1.7] text-copy">
                     {formula.sentence}
                   </p>
                 </article>
@@ -212,7 +212,7 @@ export default function FormulasPage() {
       {/* ── the two disclosures the orders above make necessary ──────── */}
       <section className="mt-12" id="bias">
         <h2 className={H2}>What we know is wrong with these orders</h2>
-        <div className="mt-3 grid max-w-[70ch] gap-3.5 text-[15px] leading-[1.7] text-copy">
+        <div className="mt-3 grid max-w-[70ch] gap-3.5 text-[14px] leading-[1.7] text-copy">
           <p className="m-0">
             <span className="font-medium text-foreground">
               Not every product can be measured the same amount.

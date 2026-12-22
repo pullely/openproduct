@@ -51,6 +51,7 @@ import {
   type CrewAskReply,
   type CrewAsksAnswer,
   type MyAskReply,
+  type PollStanding,
 } from "@openproduct/contracts";
 
 import type { ActorContext } from "../authorize.js";
@@ -75,6 +76,7 @@ export interface AskHandlerDeps {
     | "countOpenAsks"
     | "getListedAsk"
     | "recordAskReply"
+    | "listPollStandings"
     | "listAskReplies"
     | "decideAskReply"
     | "setAskReplyNamed"
@@ -125,6 +127,7 @@ export function crewAskOf(ask: AskRecord): CrewAsk {
     prompt1: ask.prompt1,
     prompt2: ask.prompt2,
     asksRating: ask.asksRating,
+    poll: ask.pollChoices ? { choices: ask.pollChoices, votes: ask.pollVotes } : null,
     creditLine: ask.creditLine,
     status: ask.status,
     replyCount: ask.replyCount,
@@ -262,6 +265,15 @@ export async function handleWriteAsk(
     return successResponse({ ask: crewAskOf(created), postId, postPublished }, requestId, 201);
   }
 
+  // RD-1 — what people voted on stays what they voted on.
+  if (read.value.pollChoices !== undefined) {
+    const before = await deps.repo.getAsk(profileId, askId);
+    const same = JSON.stringify(before?.pollChoices ?? null) === JSON.stringify(read.value.pollChoices);
+    if (before && before.status === "open" && before.pollVotes > 0 && !same) {
+      const message = "Somebody has voted, so the choices cannot change. Close this poll and open another";
+      return errorResponse("conflict", message, 409, requestId, { fields: { pollChoices: [message] } });
+    }
+  }
   const updated = await deps.repo.updateAsk(profileId, askId, read.value);
   if (!updated) {
     // Not this listing's, or closed: a closed ask's words stay what people
@@ -421,7 +433,23 @@ export async function handleReplyToAsk(
     targetRef: found.slug,
     eventRef: askReplyPublicId(result.reply.id),
   });
-  return successResponse({ reply: myReplyOf(result.reply), slug: found.slug }, requestId, 201);
+  // RD-1 — a vote is answered with where the votes stand, now that the person
+  // has cast theirs. Best effort: the vote is in either way, and the overlay
+  // says the same on the next page.
+  const standing = found.ask.pollChoices
+    ? (await deps.repo.listPollStandings(actor.subjectId, [askId]).catch(() => []))[0]
+    : undefined;
+  return successResponse(
+    {
+      reply: myReplyOf(result.reply),
+      slug: found.slug,
+      ...(standing
+        ? { poll: { askId: askPublicId(askId), choice: standing.choice, counts: standing.counts } satisfies PollStanding }
+        : {}),
+    },
+    requestId,
+    201,
+  );
 }
 
 /**

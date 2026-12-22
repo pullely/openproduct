@@ -168,7 +168,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
         // somebody away believing the commons is empty.
         <p
           role="status"
-          className="m-0 rounded-[16px] bg-card p-8 text-center text-[15px] text-muted-foreground max-sm:px-[14px] max-sm:py-6"
+          className="m-0 rounded-[16px] bg-card p-8 text-center text-[14px] text-muted-foreground max-sm:px-[14px] max-sm:py-6"
         >
           {SEARCH_UNAVAILABLE}
         </p>
@@ -237,7 +237,7 @@ function ProductRow({
         <span className="flex flex-wrap items-center gap-x-[10px] gap-y-px">
           <AppLink
             href={href}
-            className={`text-[15px] font-semibold text-foreground no-underline after:absolute after:inset-0 after:content-[''] ${FOCUS}`}
+            className={`text-[14px] font-semibold text-foreground no-underline after:absolute after:inset-0 after:content-[''] ${FOCUS}`}
           >
             {hit.title}
           </AppLink>

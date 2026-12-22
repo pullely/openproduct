@@ -20,26 +20,26 @@
     "top": 141,
     "left": 14,
     "width": 337,
-    "height": 28
+    "height": 30
   },
   "firstRow": {
     "left": 14,
     "width": 337,
-    "height": 168
+    "height": 166
   },
   "footer": {
     "left": 0,
     "width": 365,
-    "height": 344
+    "height": 342
   },
   "themeControl": {
-    "width": 63,
+    "width": 67,
     "height": 44
   },
   "colours": {
-    "body": "oklch(0.1763 0.014 258.36)",
-    "text": "oklch(0.9703 0.0103 247.93)",
-    "header": "oklch(0.1763 0.014 258.36)",
-    "h1": "oklch(0.9703 0.0103 247.93)"
+    "body": "oklch(0.2002 0 0)",
+    "text": "oklch(0.9612 0 0)",
+    "header": "oklch(0.2603 0 0)",
+    "h1": "oklch(0.9612 0 0)"
   }
 }

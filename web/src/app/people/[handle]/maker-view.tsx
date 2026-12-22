@@ -184,7 +184,7 @@ export function MakerView({
             {/* In their own words (CG-4): nothing here is copied from an
                 Orunbase account. */}
             {person.bio ? (
-              <p className="m-0 max-w-[62ch] text-[15px] leading-[1.5] text-copy [text-wrap:pretty]">
+              <p className="m-0 max-w-[62ch] text-[14px] leading-[1.5] text-copy [text-wrap:pretty]">
                 {person.bio}
               </p>
             ) : null}
@@ -300,7 +300,7 @@ export function MakerView({
               Absent on the last page rather than disabled — there is nothing
               to say. */}
           {doc.tab === "history" && doc.nextCursor ? (
-            <p className="m-0 px-2 text-[15px]">
+            <p className="m-0 px-2 text-[14px]">
               <AppLink
                 href={makerHistoryPath(person.handle, doc.nextCursor)}
                 className="tap font-semibold text-link no-underline hover:underline hover:underline-offset-[3px]"

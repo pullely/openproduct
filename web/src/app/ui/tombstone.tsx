@@ -49,7 +49,7 @@ export function ListingTombstone({ tombstone }: { tombstone: Tombstone }) {
     <main className="mx-auto box-border w-full max-w-[720px] px-7 py-16 max-sm:px-4 sm:py-24">
       <div className={`${PANEL} sm:p-7`}>
         <h1 className={PAGE_TITLE}>{copy.title}</h1>
-        <p className="m-0 mt-3.5 max-w-[62ch] text-[15px] leading-[1.6] text-muted-foreground">
+        <p className="m-0 mt-3.5 max-w-[62ch] text-[14px] leading-[1.6] text-muted-foreground">
           {copy.says}
         </p>
         {/* THE DATE, ALWAYS. "When" is the first thing anybody appealing

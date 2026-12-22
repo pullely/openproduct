@@ -91,7 +91,7 @@ export default async function DigestIndexPage() {
       <section className="mt-14">
         <h2 className={H2_SECTION}>Every week</h2>
         {weeks === null ? (
-          <p className="m-0 mt-3 text-[15px] leading-[1.55] text-muted-foreground">
+          <p className="m-0 mt-3 text-[14px] leading-[1.55] text-muted-foreground">
             The archive could not be loaded right now. Trying again in a moment usually works — the
             weeks themselves are still there.
           </p>

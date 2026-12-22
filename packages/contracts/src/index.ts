@@ -94,6 +94,13 @@ export interface PublicProfileCard {
    * replies: what anybody answered is the crew's.
    */
   openAskCount: number;
+  /** RD-5 — how many people follow the product. A count, and never a list. */
+  followers: number;
+  /**
+   * RD-5 — the product's picture for its card: the hero its makers chose, or
+   * the screenshot the sweep took, or null. Never an ordering input (OPC-4).
+   */
+  cover: MediaThumbnail | null;
   /**
    * DS1 — the `openings` facet values this listing holds, DERIVED from the
    * commitment lines its open roles actually carry.
@@ -487,7 +494,11 @@ export const PUBLIC_PROFILE_CARD_KEYS = [
   // OPR-3 — how many people are on the crew, so an idea's card can say it
   // needs its first builder from a count. This literal edit is the
   // reviewable act.
+  // RD-5 — the card's picture, and (`followers`, below) its follower count.
+  // These two literal edits are the reviewable act.
+  "cover",
   "crewCount",
+  "followers",
   // DS1 — the fourth widening. Two DERIVED values (`hasLiveUrl` here,
   // `openingCommitments` below): the rail cannot filter by a facet the
   // document does not carry, and computing them on the page instead would
@@ -1310,6 +1321,12 @@ export * from "./asks.js";
 export * from "./ask-templates.js";
 export * from "./ask-input.js";
 export * from "./ask-share.js";
+/** RD-1…RD-3 (openproduct redesign) — polls, the home feed's order, and
+ *  everything the products here want help with as one list. */
+export * from "./polls.js";
+export * from "./feed-mix.js";
+export * from "./help.js";
+export * from "./home-feed.js";
 
 /** Repo health's three read facts (2026-12-01). `null` is "not read". */
 export interface RepoHealthFacts {

@@ -77,7 +77,7 @@ export default function PostingDocsPage() {
       <header className="flex max-w-[760px] flex-col gap-2.5">
         <p className="m-0 font-mono text-mono-label uppercase text-amber-ink">Spec · Posting on openproduct</p>
         <h1 className={PAGE_TITLE}>{postingTitle(templates.length)}</h1>
-        <p className="m-0 text-card-title text-copy max-sm:text-[15px]">
+        <p className="m-0 text-card-title text-copy max-sm:text-[14px]">
           openproduct is not a place to share anything. Every post is one of these templates, filled in block by
           block, so posts of the same kind look the same and can be compared, filtered and trusted.
         </p>
@@ -91,7 +91,7 @@ export default function PostingDocsPage() {
       <section aria-label="What holds for every post" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,250px),1fr))] gap-3">
         {PRINCIPLES.map((principle) => (
           <div key={principle.title} className="flex flex-col gap-1 rounded-[16px] bg-card p-[18px] max-sm:p-[14px]">
-            <h2 className="m-0 text-[15px] font-semibold text-foreground">{principle.title}</h2>
+            <h2 className="m-0 text-[14px] font-semibold text-foreground">{principle.title}</h2>
             <p className="m-0 text-[13px] text-copy">{principle.body}</p>
           </div>
         ))}
@@ -125,7 +125,7 @@ export default function PostingDocsPage() {
                   data-posting-block={field.id}
                   className="flex flex-wrap items-baseline gap-x-2.5 border-b border-line py-2 last:border-b-0"
                 >
-                  <span className="flex-1 text-[15px] text-foreground">{field.name}</span>
+                  <span className="flex-1 text-[14px] text-foreground">{field.name}</span>
                   <span className="text-[13px] text-muted-foreground">{field.rule}</span>
                   <span
                     className={`w-[66px] shrink-0 text-right font-mono text-[11px] ${

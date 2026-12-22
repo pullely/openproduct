@@ -24,6 +24,7 @@
 import { chromium } from "playwright";
 
 import { STUDIO_ORG, STUDIO_PROFILE, sessionCookie } from "./fixture.mjs";
+import { SAVE_DATA } from "./wire.mjs";
 
 export const STUDIO_LATENCY_MS = 45;
 
@@ -85,6 +86,8 @@ export async function runStudioTiming(base, gateway, { budgets = true } = {}) {
   const rows = [];
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    // What a press costs with nothing read ahead (RD-6; see `ramp.mjs`).
+    await context.addInitScript(SAVE_DATA);
     await context.addCookies(sessionCookie(base));
     const listing = `${base}/studio/${STUDIO_ORG}/${STUDIO_PROFILE}`;
 

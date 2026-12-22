@@ -25,6 +25,7 @@ import {
   type AskTag,
 } from "./asks.js";
 import { askTemplateOf, defaultAskPrompts } from "./ask-templates.js";
+import { pollChoiceOf, readPollChoices } from "./polls.js";
 
 export type AskRead<T> = { ok: true; value: T } | { ok: false; fields: Record<string, string[]> };
 
@@ -41,6 +42,9 @@ export interface AskInput {
   prompt2: string | null;
   asksRating: boolean;
   creditLine: string;
+  /** RD-1 — a poll's choices; null for an ask answered in words, undefined
+   *  when the caller said nothing about choices and an edit keeps them. */
+  pollChoices: string[] | null | undefined;
 }
 
 function text(value: unknown): string {
@@ -104,6 +108,9 @@ export function readAskInput(body: Record<string, unknown>): AskRead<AskInput> {
   const creditLine = text(body.creditLine) || title;
   if (creditLine.length > ASK_LINE_MAX) fields.creditLine = [`At most ${ASK_LINE_MAX} characters`];
 
+  const choices = readPollChoices(body.pollChoices);
+  if (!choices.ok) fields.pollChoices = [choices.message];
+
   if (Object.keys(fields).length > 0) return { ok: false, fields };
   return {
     ok: true,
@@ -120,6 +127,7 @@ export function readAskInput(body: Record<string, unknown>): AskRead<AskInput> {
       prompt2,
       asksRating,
       creditLine,
+      pollChoices: body.pollChoices === undefined || !choices.ok ? undefined : choices.choices,
     },
   };
 }
@@ -128,16 +136,31 @@ export interface AskReplyInput {
   answer1: string;
   answer2: string | null;
   rating: AskRating | null;
+  /** RD-1 — which choice, on a poll; null on every other ask. */
+  choice: number | null;
 }
 
-/** A helper's reply. The first answer is required; the rating only where asked. */
+/**
+ * A helper's reply. The first answer is required; the rating only where asked.
+ *
+ * ON A POLL THE VOTE IS THE ANSWER: `choice` names it by number, or `answer1`
+ * by the choice's own words, which is what an agent that read the ask sends.
+ * `answer1` is stored as those words either way, so the crew's list of
+ * replies reads the same for a poll as for any ask, and the reason (`answer2`)
+ * stays optional.
+ */
 export function readAskReplyInput(
   body: Record<string, unknown>,
-  ask: { asksRating: boolean },
+  ask: { asksRating: boolean; pollChoices?: readonly string[] | null },
 ): AskRead<AskReplyInput> {
   const fields: Record<string, string[]> = {};
-  const answer1 = text(body.answer1);
-  if (answer1 === "" || answer1.length > ASK_ANSWER_MAX) fields.answer1 = [`1–${ASK_ANSWER_MAX} characters`];
+  const poll = ask.pollChoices ?? null;
+  const choice = poll === null ? null : pollChoiceOf(body.choice ?? body.answer1, poll);
+  if (poll !== null && choice === null) fields.choice = [`One of: ${poll.join("; ")}`];
+  const answer1 = poll !== null ? (choice === null ? "" : poll[choice]!) : text(body.answer1);
+  if (poll !== null) {
+    // The choice's own refusal is the one sentence a voter needs.
+  } else if (answer1 === "" || answer1.length > ASK_ANSWER_MAX) fields.answer1 = [`1–${ASK_ANSWER_MAX} characters`];
   const answer2 = text(body.answer2);
   if (answer2.length > ASK_ANSWER_MAX) fields.answer2 = [`At most ${ASK_ANSWER_MAX} characters`];
   let rating: AskRating | null = null;
@@ -146,5 +169,5 @@ export function readAskReplyInput(
     else fields.rating = [`One of ${ASK_RATINGS.join(", ")}`];
   }
   if (Object.keys(fields).length > 0) return { ok: false, fields };
-  return { ok: true, value: { answer1, answer2: answer2 === "" ? null : answer2, rating } };
+  return { ok: true, value: { answer1, answer2: answer2 === "" ? null : answer2, rating, choice } };
 }

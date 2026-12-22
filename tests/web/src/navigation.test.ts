@@ -170,11 +170,27 @@ describe("viewport prefetch on the fixed set", () => {
   });
 
   it("stays off on a list row, whose cardinality is the catalogue's", () => {
-    for (const file of ["feed/feed-row.tsx", "feed/product-card.tsx", "feed/product-list.tsx", "help-wanted/seat-card.tsx", "people/people-list.tsx"]) {
+    // What an idle page reads ahead is another matter, and counted: a list
+    // may mark the ONE link that names each product (`data-warm`), because
+    // `WARM_LIMIT` reads the first few on the page and never the catalogue.
+    const MARKED = ["feed/product-card.tsx", "posts/post-card.tsx"];
+    for (const file of [
+      "feed/row-shell.tsx",
+      "feed/product-card.tsx",
+      "feed/product-list.tsx",
+      "feed/side-cards.tsx",
+      "help/help-card.tsx",
+      "posts/post-card.tsx",
+      "people/people-list.tsx",
+    ]) {
       const links = code(file).match(/<AppLink\b[\s\S]*?>/g) ?? [];
+      // A file named here that draws no link is a rule nothing holds.
+      expect([file, links.length > 0]).toEqual([file, true]);
       for (const link of links) {
         expect([file, /\bprefetch\b/.test(link)]).toEqual([file, false]);
       }
+      const marked = links.filter((link) => /\bdata-warm\b/.test(link)).length;
+      expect([file, marked]).toEqual([file, MARKED.includes(file) ? 1 : 0]);
     }
   });
 });

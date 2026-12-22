@@ -106,6 +106,7 @@ export interface MeHandlerDeps {
     | "listPendingApplicationOpenings"
     // AK-1 — the overlay's sixth bounded question: my own reply on an ask.
     | "listMyAskReplies"
+    | "listPollStandings"
   >;
   /** The moment an exit's kept rows are stamped with (the handle's release). */
   now?: () => Date;
@@ -578,7 +579,7 @@ export async function handleGetOverlay(
   // Four reads, one round trip: the counts, the follows, and — for the account
   // menu's identity block — the visitor's own handle and whether their page is
   // on.
-  const [record, handle, contributor, followed, postVotes, myPosts, unread, reacted, crew, requested, askReplies] = await Promise.all([
+  const [record, handle, contributor, followed, postVotes, myPosts, unread, reacted, crew, requested, askReplies, polls] = await Promise.all([
     deps.repo.overlayFor(actor.subjectId, ids),
     deps.repo.getActiveHandleForSubject(actor.subjectId),
     deps.repo.getContributor(actor.subjectId),
@@ -618,6 +619,11 @@ export async function handleGetOverlay(
     askIds.length === 0
       ? Promise.resolve([] as Awaited<ReturnType<MeHandlerDeps["repo"]["listMyAskReplies"]>>)
       : deps.repo.listMyAskReplies(actor.subjectId, askIds),
+    // RD-1 — and where each poll among them stands, for one I voted on or my
+    // crew opened. The read decides which those are.
+    askIds.length === 0
+      ? Promise.resolve([] as Awaited<ReturnType<MeHandlerDeps["repo"]["listPollStandings"]>>)
+      : deps.repo.listPollStandings(actor.subjectId, askIds),
   ]);
   const reactions: Record<string, MeOverlay["reactions"][string]> = {};
   for (const row of reacted) reactions[productPostPublicId(row.postId)] = row.reaction;
@@ -653,6 +659,7 @@ export async function handleGetOverlay(
       status: reply.status,
       named: reply.named,
     })),
+    polls: polls.map((poll) => ({ askId: askPublicId(poll.askId as Uuid), choice: poll.choice, counts: poll.counts })),
   };
   return successResponse({ overlay }, requestId, 200);
 }

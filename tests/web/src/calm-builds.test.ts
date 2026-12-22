@@ -1,12 +1,11 @@
 // Products as cards, with *Show more* (openproduct-redesign OPR1; it was
 // "builds as tiles, endlessly", openproduct-calm CL2).
 //
-// What is pinned: every list of products draws the ONE card — the Products
-// board's (`feed/product-card.tsx`), under its old name where a page has not
-// been rebuilt yet; the Products view is the stage filter beside the list
-// (OPR-3 — it was one column until a listing had a stage); the sort is a pill track of links, with no
-// accent; and the list continues from the same paged address a crawler
-// follows, as a link that reads in place when pressed.
+// What is pinned: every list of products draws the ONE card
+// (`feed/product-card.tsx`), one to a row; the Products view is a search box,
+// the stage filter behind its button and the sort, over the list; the sort is
+// a pill track of links, with no accent; and the list continues from the same
+// paged address a crawler follows, read ahead of the reader or when pressed.
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -16,13 +15,12 @@ import {
   PRODUCTS_MORE_FAILED,
   PRODUCTS_MORE_LABEL,
   PRODUCTS_MORE_LOADING,
+  PRODUCTS_NONE_MATCH,
   matchesProductQuery,
-  noProductsMatch,
   productsCountLine,
   productsShownLine,
 } from "@openproduct-web/app/feed/products";
-
-import * as design from "@openproduct-web/app/ui/design";
+import { sparing } from "@openproduct-web/app/ui/lightly";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APP_DIR = resolve(__dirname, "../../../web/src/app");
@@ -33,10 +31,10 @@ const code = (file: string) =>
     .replace(/^\s*\/\/.*$/gm, "");
 
 describe("every list of products draws the one card", () => {
-  it.each(["feed/product-list.tsx", "products/[cursor]/page.tsx"])("%s draws ProductCard in the board's grid", (file) => {
+  it.each(["feed/product-list.tsx", "products/[cursor]/page.tsx"])("%s draws ProductCard, one to a row", (file) => {
     const source = code(file);
     expect(source).toContain("<ProductCard ");
-    expect(source).toContain("<ul className={PRODUCT_GRID} data-product-cards>");
+    expect(source).toContain("<ul className={PRODUCT_LIST} data-product-cards>");
     expect(source).not.toContain("CardRow");
   });
 
@@ -44,7 +42,7 @@ describe("every list of products draws the one card", () => {
     "%s draws the same card, under its own name",
     (file) => {
       const source = code(file);
-      expect(source).toContain('import { ProductCard } from "../../feed/product-card";');
+      expect(source).toMatch(/import \{[^}]*\bProductCard\b[^}]*\} from "\.\.\/\.\.\/feed\/product-card";/);
       expect(source).toContain("<ProductCard ");
       expect(source).not.toContain("BuildTile");
       expect(source).not.toContain("CardRow");
@@ -60,25 +58,34 @@ describe("every list of products draws the one card", () => {
     }
   });
 
-  it("the grid is the board's: columns of at least 250px, 18px apart; one column on a phone", () => {
+  it("is one product to a row, in a track that lets a long name wrap", () => {
     expect(code("feed/product-card.tsx")).toContain(
-      '"m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-[18px] p-0 max-sm:grid-cols-1 max-sm:gap-[10px]"',
+      'export const PRODUCT_LIST = "m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-7 p-0 max-lg:gap-[18px]";',
     );
   });
 
   it("the card is the bordered card at a 16px radius, whatever its stage, with no shadow (LR5)", () => {
     const card = code("feed/product-card.tsx");
-    // openproduct-left-rail: the page and the card are one colour, so the
-    // border is the edge (LR1), and an idea's lavender note shape went with
-    // the kind colours (design §1.5) — its stage mark says it is an idea.
-    expect(card).toContain(
-      'className={`flex min-w-0 list-none flex-col overflow-hidden rounded-[16px] border border-border bg-card`}',
-    );
+    const shell = /data-product-card\s+data-product-stage=\{card\.stage\}\s+className="([^"]*)"/.exec(card)![1]!;
+    expect(shell).toContain("overflow-hidden rounded-[16px] border border-border bg-card");
+    // What it is on the left and its picture on the right; the picture goes
+    // on top on a phone.
+    expect(shell).toContain("grid-cols-[minmax(0,1fr)_minmax(0,46%)]");
+    expect(shell).toContain("max-sm:flex max-sm:flex-col");
     expect(card).not.toMatch(/bg-idea-wash|(?:^|\s)shadow/);
+  });
+
+  it("is met once by a keyboard: the name is the link, and the picture is a second way for a pointer only", () => {
+    const card = code("feed/product-card.tsx");
+    expect(card.match(/href=\{page\}/g)).toHaveLength(2);
+    expect(card).toMatch(/<AppLink\s+href=\{page\}\s+tabIndex=\{-1\}\s+aria-hidden="true"/);
+    expect(card).toMatch(/<h2 [^>]*>\s*<AppLink href=\{page\}/);
+    // The first picture is on the first screen; the rest load as they near.
+    expect(code("feed/product-list.tsx")).toContain("eager={index === 0}");
   });
 });
 
-describe("the Products view is the filter beside the list, on the board's frame", () => {
+describe("the Products view is the toolbar over the list, on the section pages' frame", () => {
   it.each(["page.tsx", "products/page.tsx", "feed/products-view.tsx", "help-wanted/page.tsx"])("%s draws no margin", (file) => {
     const source = code(file);
     expect(source).not.toContain("<Sidebar");
@@ -86,64 +93,71 @@ describe("the Products view is the filter beside the list, on the board's frame"
     expect(source).not.toContain("fetchSidebar");
   });
 
-  // OPR-3 — Help wanted's body moved to `help-wanted/seats-view.tsx`, which
-  // the page and its two filtered addresses all draw.
   it("products/[cursor]/page.tsx is the board's page column", () => {
     expect(code("products/[cursor]/page.tsx")).toContain("<main className={BOARD_PAGE}>");
   });
 
-  // openproduct-ui-fixes UF1 (design §1 rule 5): Products and Help wanted
-  // stand in the section shell the feed shares — no visible title row,
-  // columns 8px under the bar, 16px between — so moving between the three
-  // swaps only the content.
-  it.each(["feed/products-view.tsx", "help-wanted/seats-view.tsx"])("%s is the section shell", (file) => {
-    expect(code(file)).toContain("<main className={SECTION_PAGE}>");
-    expect(code(file)).toContain("<div className={RAIL_LEFT}>");
+  // UF1: Products and Help wanted stand in the section shell the feed shares,
+  // so moving between the three swaps only the content. Each says which it is
+  // with one visible title.
+  it.each([
+    ["feed/products-view.tsx", "Products"],
+    ["help-wanted/seats-view.tsx", "Help wanted"],
+  ])("%s is the section shell, titled %s", (file, title) => {
+    const source = code(file);
+    expect(source).toContain("<main className={SECTION_PAGE}>");
+    expect(source.match(/<h1\b/g)).toHaveLength(1);
+    expect(source).toContain(`<h1 className={\`\${PAGE_TITLE} mb-4\`}>${title}</h1>`);
   });
 
-  it("puts the stage filter in a row above the list, at every width (LR5)", () => {
-    // openproduct-left-rail LR5: the site's rail is the page's left, so a
-    // filter is a row of pills over its list — never a second left column.
-    const products = code("feed/products-view.tsx");
-    expect(products).toContain('<div data-products-body className="flex flex-col items-stretch gap-4 max-sm:gap-2.5">');
-    expect(design.RAIL_LEFT).toBe("w-full min-w-0");
-    for (const file of ["feed/products-stage.tsx", "help-wanted/seat-filter.tsx"]) {
-      expect([file, code(file).includes('className="flex flex-row flex-wrap gap-1.5 ')]).toEqual([file, true]);
+  it("puts the search box, the filters and the sort in a row over the list, and the filters behind their button", () => {
+    // The site's rail is the page's left, so a filter is over its list and
+    // never a second left column.
+    const list = code("feed/product-list.tsx");
+    const order = ["data-products-toolbar", '<form role="search"', "data-products-filters", "{sort}", 'id="products-filters"', "data-product-cards"].map((mark) => list.indexOf(mark));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    const help = code("help-wanted/help-list.tsx");
+    const over = ["data-help-toolbar", 'role="search"', "data-help-filters", 'id="help-filters"', "data-help-items"].map((mark) => help.indexOf(mark));
+    expect(over.every((at) => at > -1)).toBe(true);
+    expect([...over].sort((a, b) => a - b)).toEqual(over);
+    // One spelling of the controls for both pages, and no layout of its own
+    // for one width.
+    for (const file of ["feed/products-stage.tsx", "feed/product-list.tsx", "help-wanted/help-list.tsx"]) {
+      expect([file, code(file).includes('from "../ui/filter-chip";')]).toEqual([file, true]);
       expect([file, /max-md:|md:hidden/.test(code(file))]).toEqual([file, false]);
     }
-    expect(products.indexOf("<StageFilter ")).toBeGreaterThan(products.indexOf("data-products-body"));
-    expect(products.indexOf("<StageFilter ")).toBeLessThan(products.indexOf("<ProductList"));
-    const seats = code("help-wanted/seats-view.tsx");
-    expect(seats).toContain('<div data-seats-body className="flex flex-col items-stretch gap-4 max-sm:gap-2.5">');
-    expect(seats.indexOf("<SeatFilter ")).toBeGreaterThan(seats.indexOf("data-seats-body"));
-    expect(seats.indexOf("<SeatFilter ")).toBeLessThan(seats.indexOf("<SeatList"));
+  });
+
+  it("the cards beside the list are past 1100px only, where there is room for them", () => {
+    const view = code("feed/products-view.tsx");
+    expect(view).toContain("<div className={SECTION_COLUMNS}>");
+    expect(view).toContain('<aside aria-label="More products" className={SECTION_ASIDE}>');
+    expect(code("feed/side-columns.ts")).toContain('export const SECTION_ASIDE = "grid min-w-0 gap-3 max-[1100px]:hidden";');
   });
 });
 
 describe("the sort is a pill track of links", () => {
   const control = code("feed/sort-control.tsx");
 
-  it("is a track in the ink's 6%, the current sort on the card colour — never the accent (CL-R8)", () => {
-    expect(control).toContain('className="flex shrink-0 gap-[2px] rounded-full bg-foreground/[0.06] p-1 max-sm:hidden"');
-    expect(control).toContain('"bg-card font-semibold text-foreground"');
-    expect(control).not.toMatch(/endorse/);
+  it("is a named track of links, the current one marked and on the card colour — never the accent (CL-R8)", () => {
+    expect(control).toContain('<nav aria-label="Sort" data-product-sort className="flex shrink-0 rounded-full bg-page-fill p-[3px] max-sm:w-full">');
+    expect(control).toContain('on ? "bg-card font-semibold" : "font-medium hover:bg-page-hover"');
+    expect(control).toContain('aria-current={on ? "page" : undefined}');
+    expect(control).not.toContain('"use client"');
+    expect(control).not.toMatch(/endorse|bg-primary/);
   });
 
-  it("on a phone it is a pill beside the title that names the sort and opens the same track", () => {
-    expect(control).toContain('<details data-product-sort-menu className="group sm:hidden">');
-    expect(control).toContain("aria-label={`Sort: ${PRODUCT_SORT_LABEL[current]}`}");
-    // The summary is lifted into the title's row, which is the positioned box.
-    expect(control).toMatch(/<summary[\s\S]*?absolute right-0 top-0/);
-    // UF1: the head is for the outline from `sm` up; on a phone it is the row
-    // the sort pill is lifted into.
-    expect(code("feed/products-view.tsx")).toContain('<div className="relative sm:sr-only" data-products-head>');
+  it("is the same track on a phone, across the width, with 44px to press", () => {
+    expect(control).toMatch(/className=\{`inline-flex min-h-\[36px\][^`]*max-sm:min-h-\[44px\] max-sm:flex-1/);
+    expect(control).not.toMatch(/<details|max-sm:hidden|sm:hidden/);
   });
 });
 
 describe("the search within the list", () => {
   const list = code("feed/product-list.tsx");
 
-  it("narrows the cards the page holds, by name or pitch, as the board does", () => {
+  it("narrows the cards the page holds, by name, pitch, category or what it is built with", () => {
     const card = { slug: "ackstack", tagline: "Send policies, collect e-acknowledgments." };
     expect(matchesProductQuery(card, "")).toBe(true);
     expect(matchesProductQuery(card, "  ACK ")).toBe(true);
@@ -151,7 +165,11 @@ describe("the search within the list", () => {
     expect(matchesProductQuery(card, "meter")).toBe(false);
     expect(matchesProductQuery({ slug: "x", tagline: null }, "pitch")).toBe(false);
     expect(list).toContain("held.filter((card) => matchesProductQuery(card, query))");
-    expect(noProductsMatch(" meter ")).toBe("No products match “meter”.");
+    expect(matchesProductQuery({ slug: "x", tagline: null, stack: ["typescript"] }, "TypeScript")).toBe(true);
+    expect(matchesProductQuery({ slug: "x", tagline: null, category: null, stack: [] }, "null")).toBe(false);
+    // The answer to no match is announced, and says what to clear.
+    expect(PRODUCTS_NONE_MATCH).toBe("No product matches. Clear the search or the stage filter to see them all.");
+    expect(list).toContain('role={searching ? "status" : undefined}');
   });
 
   it("is a labelled field, 16px so a phone does not zoom, and a plain form to the site's search", () => {
@@ -159,7 +177,8 @@ describe("the search within the list", () => {
     expect(list).toContain('<label htmlFor="products-search" className="sr-only">');
     expect(list).toContain('name="q"');
     expect(list).toContain('placeholder="Search products"');
-    expect(list).toMatch(/className="min-w-0 flex-1 [^"]*text-\[16px\]/);
+    expect(list).toContain("className={SEARCH_INPUT}");
+    expect(code("ui/filter-chip.ts")).toMatch(/export const SEARCH_INPUT =\s*"[^"]*text-\[16px\]/);
   });
 });
 
@@ -186,17 +205,26 @@ describe("the list continues from a link", () => {
     expect(more).toContain("data-catalogue-next");
     expect(more).toContain("{PRODUCTS_MORE_LABEL}");
     expect(PRODUCTS_MORE_LABEL).toBe("Show more");
-    // After a failed read the link is a link again: the next press opens the page.
-    expect(more).toContain('if (cursor === null || state === "failed" ||');
+    // After a failed read the link is still there, and says it failed: a
+    // press tries again, and a modified one opens the page itself.
+    expect(more).toContain('.catch(() => setState("failed"));');
+    expect(more).toContain('if (state !== "loading") readMore();');
     expect(more).toContain('{state === "loading" ? PRODUCTS_MORE_LOADING : PRODUCTS_MORE_FAILED}');
     expect(PRODUCTS_MORE_FAILED.length).toBeGreaterThan(0);
   });
 
-  it("reads when pressed, says so, and draws each product once", () => {
-    // Was: an IntersectionObserver read ahead of the end (CL-R7). The board
-    // ends the list on *Show more*, so the read is the reader's own press.
-    expect(more).not.toContain("IntersectionObserver");
-    expect(more).toContain("onClick={readMore}");
+  it("reads ahead of the reader or when pressed, says so, and draws each product once", () => {
+    expect(more).toContain('useAhead(end, cursor !== null && state === "idle" && !searching, readMore);');
+    // Two screens early, never for a reader whose connection is being
+    // spared, and never again by itself after a read that failed.
+    const ahead = code("ui/use-ahead.ts");
+    expect(ahead).toContain("if (!on || !at || sparing() ||");
+    expect(ahead).toContain("return () => watch.disconnect();");
+    expect(sparing({ saveData: true })).toBe(true);
+    expect(sparing({ effectiveType: "slow-2g" })).toBe(true);
+    expect(sparing({ effectiveType: "3g" })).toBe(true);
+    expect(sparing({ effectiveType: "4g" })).toBe(false);
+    expect(sparing(undefined)).toBe(false);
     expect(more).toContain('role="status"');
     expect(PRODUCTS_MORE_LOADING).toBe("Loading more products");
     // A listing that moved between two reads is drawn once.

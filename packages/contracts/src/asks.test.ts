@@ -153,11 +153,11 @@ describe("readAskReplyInput", () => {
     expect(readAskReplyInput({}, { asksRating: true })).toEqual({ ok: false, fields: { answer1: [`1–${ASK_ANSWER_MAX} characters`] } });
     expect(readAskReplyInput({ answer1: " Did it ", answer2: "", rating: "yes" }, { asksRating: true })).toEqual({
       ok: true,
-      value: { answer1: "Did it", answer2: null, rating: "yes" },
+      value: { answer1: "Did it", answer2: null, rating: "yes", choice: null },
     });
     expect(readAskReplyInput({ answer1: "Did it", rating: "yes" }, { asksRating: false })).toEqual({
       ok: true,
-      value: { answer1: "Did it", answer2: null, rating: null },
+      value: { answer1: "Did it", answer2: null, rating: null, choice: null },
     });
     const bad = readAskReplyInput({ answer1: "Did it", rating: "definitely" }, { asksRating: true });
     expect(bad.ok).toBe(false);

@@ -521,3 +521,41 @@ describe("serving", () => {
     expect(res.status).toBe(405);
   });
 });
+
+describe("a post's picture goes the same way (openproduct redesign RD-4)", () => {
+  const POST = `ppo_${"1".repeat(32)}`;
+  const at = UPLOAD.replace(/media$/, `product-posts/${POST}/image`);
+  const send = (bytes: Uint8Array, query = "alt=The+new+board", auth = true) =>
+    new Request(`${at}?${query}`, {
+      method: "POST",
+      headers: { "content-length": String(bytes.byteLength), ...(auth ? { authorization: "Bearer tok" } : {}) },
+      body: bytes,
+    });
+
+  it("stores the bytes and hands core the post, the reference and the words", async () => {
+    const captured: Captured[] = [];
+    const { bucket, puts } = fakeBucket();
+    const res = await route(send(png(1200, 630)), envWith(accepts(captured), bucket));
+    expect(res.status).toBe(201);
+    expect(puts).toHaveLength(1);
+    const row = captured.at(-1)!;
+    expect(row.url).toContain(`/profiles/${PROFILE}/product-posts/${POST}/image`);
+    expect(JSON.parse(row.body!)).toMatchObject({ alt: "The new board", width: 1200, height: 630 });
+  });
+
+  it("refuses no words, nobody signed in, and bytes that are not a picture, and stores nothing", async () => {
+    for (const [request, status] of [
+      [send(png(1200, 630), ""), 422],
+      [send(new TextEncoder().encode("<html>")), 415],
+      [send(png(40, 40)), 422],
+    ] as const) {
+      const { bucket, puts } = fakeBucket();
+      expect((await route(request, envWith(accepts([]), bucket))).status).toBe(status);
+      expect(puts).toEqual([]);
+    }
+    stubIdentity(null);
+    const { bucket, puts } = fakeBucket();
+    expect((await route(send(png(1200, 630), "alt=x", false), envWith(accepts([]), bucket))).status).toBe(401);
+    expect(puts).toEqual([]);
+  });
+});

@@ -32,6 +32,8 @@ const card = (slug: string, canonical: string[], written: string[] = canonical):
   licence: null,
   roleOpeningCount: 0,
   openAskCount: 0,
+  followers: 0,
+  cover: null,
   openingCommitments: [],
   hasLiveUrl: false,
   indexable: true,
