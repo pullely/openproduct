@@ -23,6 +23,8 @@ import {
   FEED_EMPTY_LINKS,
   FEED_FOCUS_CSS,
   FEED_MINE_PATH,
+  HOME_LIST_PRODUCT,
+  HOME_WELCOME,
   feedPageDataPath,
   feedPagePath,
   feedMorePosts,
@@ -191,6 +193,26 @@ describe("an empty feed and a failed read are different pages", () => {
     expect(code(VIEW).match(/<h1\b/g)).toHaveLength(1);
     expect(code(VIEW)).toMatch(/<h1 id="feed-title" className="sr-only">/);
     expect(code(PAGE)).not.toMatch(/<h1\b/);
+  });
+});
+
+describe("the front page says what the site is, and offers the way in", () => {
+  it("one sentence and one button, above the first post", () => {
+    expect(HOME_WELCOME.startsWith("openproduct is ")).toBe(true);
+    // ONE sentence: its only full stop is the last character.
+    expect(HOME_WELCOME.indexOf(".")).toBe(HOME_WELCOME.length - 1);
+    expect(HOME_LIST_PRODUCT).toEqual({ label: "List your product", href: "/submit" });
+    expect(existsSync(resolve(APP_DIR, "submit/page.tsx"))).toBe(true);
+    const view = code(VIEW);
+    expect(view).toContain("{HOME_WELCOME}");
+    expect(view).toContain("href={HOME_LIST_PRODUCT.href}");
+    expect(view.indexOf("data-feed-welcome")).toBeLessThan(view.indexOf("<FeedPosts "));
+  });
+
+  it("is in everybody's document, and takes no room for a browser with a session", () => {
+    expect(code(VIEW)).toMatch(/data-feed-welcome\s+className="[^"]*\[\.op-signed-in_&\]:hidden"/);
+    // The front page's, not every page of the feed's.
+    expect(code(CONTINUED)).not.toContain("HOME_WELCOME");
   });
 });
 

@@ -39,6 +39,16 @@ export const HOME_DESCRIPTION =
   "Browse products built in public: their code, plans and work in progress, what they have shipped, and where they want help. Free to browse, no sign-in.";
 
 /**
+ * The front page's welcome (platform review, 2026-12-22): what the site is,
+ * in one sentence a first-time visitor can see, and the way to list a
+ * product. The heading above is only read out, and a signed-out visitor on a
+ * computer had no button to `/submit` anywhere on the page.
+ */
+export const HOME_WELCOME =
+  "openproduct is a public directory of products built in the open, where you can try them, follow the work and help their makers.";
+export const HOME_LIST_PRODUCT = { label: "List your product", href: "/submit" } as const;
+
+/**
  * A page of the feed after the first, as a document: what *Show more* links
  * to, what a crawler follows and what a reader without JavaScript opens. A
  * PATH, never a query string, so every page of the feed is one cacheable

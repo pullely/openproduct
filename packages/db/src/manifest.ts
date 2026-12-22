@@ -647,5 +647,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: product_posts.ask_id, the ask a Help wanted post is about, SET NULL with it; the post is published when the ask is opened and its card links to the ask (AK-2)",
     },
+    {
+      id: "2345_openproduct_link_early_ask_posts",
+      context: "openproduct",
+      path: "2345_openproduct_link_early_ask_posts/up.sql",
+      checksum:
+        "0f2997f245ce7c868a3c22d58dc035d3e4609a75b3efcda0d70952044f050226",
+      description:
+        "openproduct: the fifteen Help wanted posts published before 2340 name their asks, by id, so their cards link to the ask instead of a seat that is not there (AK-2 follow-up)",
+    },
   ],
 };
