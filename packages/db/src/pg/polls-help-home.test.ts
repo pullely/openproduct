@@ -65,7 +65,7 @@ describe("a poll (RD-1)", () => {
     await repo.createAsk({ id: POLL, profileId: PROFILE, ...WORDS, pollChoices: CHOICES });
     await vote(1, MAYA, 2);
     await vote(2, ARUN, 0);
-    await sql.execute(`INSERT INTO openproduct.listing_maintainers (profile_id, subject_id, role) VALUES ($1, $2, 'owner') ON CONFLICT DO NOTHING`, [PROFILE, ACTOR]);
+    await sql.execute(`INSERT INTO openproduct.listing_maintainers (profile_id, subject_id, role, added_by) VALUES ($1, $2, 'lead', $2) ON CONFLICT DO NOTHING`, [PROFILE, ACTOR]);
     expect(await repo.listPollStandings(MAYA, [POLL])).toEqual([{ askId: POLL, choice: 2, counts: [1, 0, 1] }]);
     expect(await repo.listPollStandings(ACTOR, [POLL])).toEqual([{ askId: POLL, choice: null, counts: [1, 0, 1] }]);
     expect(await repo.listPollStandings(LENA, [POLL])).toEqual([]);
