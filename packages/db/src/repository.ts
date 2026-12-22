@@ -95,7 +95,13 @@ import type {
   CreateAskInput,
   DecideAskReplyResult,
   HelpedRecord,
+  HelpTargetRecord,
+  HomeFeedKeyRecord,
   MyAskReplyRecord,
+  PollStandingRecord,
+  PostImageRecord,
+  PublicHelpAskRecord,
+  PublicHelpSeatRecord,
   RecordAskReplyInput,
   RecordAskReplyResult,
   UpdateProfileInput,
@@ -723,7 +729,8 @@ function roleOpeningOf(row: RoleOpeningRow): RoleOpeningRecord {
 /** An ask's columns, with its two reply counts beside them. `a` is the ask. */
 const ASK_COLUMNS = `a.id, a.profile_id, a.title, a.tag, a.time_label, a.description, a.crew_gets,
        a.helper_gets, a.audience, a.slots, a.prompt_1, a.prompt_2, a.asks_rating, a.credit_line,
-       a.status, a.created_at, a.updated_at, a.closed_at,
+       a.poll_choices, a.status, a.created_at, a.updated_at, a.closed_at,
+       (SELECT count(*) FROM openproduct.ask_replies r WHERE r.ask_id = a.id AND r.choice IS NOT NULL) AS poll_votes,
        (SELECT count(*) FROM openproduct.ask_replies r WHERE r.ask_id = a.id) AS reply_count,
        (SELECT count(*) FROM openproduct.ask_replies r WHERE r.ask_id = a.id AND r.status = 'new') AS new_reply_count`;
 
@@ -742,6 +749,8 @@ type AskRow = {
   prompt_2: string | null;
   asks_rating: boolean;
   credit_line: string;
+  poll_choices: unknown;
+  poll_votes: number | string | null;
   status: string;
   created_at: string | Date;
   updated_at: string | Date;
@@ -749,6 +758,21 @@ type AskRow = {
   reply_count: number | string;
   new_reply_count: number | string;
 };
+
+/** JSONB, parsed on some paths and a string on others (`postBlocksOf`). */
+function pollChoicesOf(value: unknown): string[] | null {
+  let parsed: unknown = value;
+  if (typeof value === "string" && value.length > 0) {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(parsed)) return null;
+  const choices = parsed.filter((entry): entry is string => typeof entry === "string");
+  return choices.length >= 2 ? choices : null;
+}
 
 function askOf(row: AskRow): AskRecord {
   return {
@@ -766,6 +790,8 @@ function askOf(row: AskRow): AskRecord {
     prompt2: row.prompt_2,
     asksRating: row.asks_rating === true,
     creditLine: row.credit_line,
+    pollChoices: pollChoicesOf(row.poll_choices),
+    pollVotes: Number(row.poll_votes ?? 0),
     status: row.status === "closed" ? "closed" : "open",
     createdAt: iso(row.created_at)!,
     updatedAt: iso(row.updated_at)!,
@@ -775,7 +801,7 @@ function askOf(row: AskRow): AskRecord {
   };
 }
 
-const ASK_REPLY_COLUMNS = `r.id, r.ask_id, r.profile_id, r.subject_id, r.answer_1, r.answer_2, r.rating,
+const ASK_REPLY_COLUMNS = `r.id, r.ask_id, r.profile_id, r.subject_id, r.answer_1, r.answer_2, r.rating, r.choice,
        r.status, r.named, r.created_at, r.decided_at, r.named_at`;
 
 type AskReplyRow = {
@@ -786,6 +812,7 @@ type AskReplyRow = {
   answer_1: string;
   answer_2: string | null;
   rating: string | null;
+  choice: number | string | null;
   status: string;
   named: boolean | null;
   created_at: string | Date;
@@ -803,6 +830,7 @@ function askReplyOf(row: AskReplyRow): AskReplyRecord {
     answer1: row.answer_1,
     answer2: row.answer_2,
     rating: row.rating === "yes" || row.rating === "maybe" || row.rating === "no" ? row.rating : null,
+    choice: row.choice === null || row.choice === undefined ? null : Number(row.choice),
     status,
     named: row.named === true ? true : row.named === false ? false : null,
     createdAt: iso(row.created_at)!,
@@ -1707,9 +1735,16 @@ function milestoneOf(row: MilestoneRow): ProductMilestoneRecord {
 }
 
 const PRODUCT_POST_COLUMNS = `id, profile_id, kind, author_subject_id, blocks, state, published_at,
-  milestone_id, role_opening_id, ask_id, launch_id, thread_id, created_at, updated_at`;
+  milestone_id, role_opening_id, ask_id, launch_id, thread_id, image_ref, image_alt, image_width, image_height, created_at, updated_at`;
 
-interface ProductPostRow extends SqlRow {
+interface PostImageColumns {
+  image_ref: string | null;
+  image_alt: string | null;
+  image_width: number | string | null;
+  image_height: number | string | null;
+}
+
+interface ProductPostRow extends SqlRow, PostImageColumns {
   id: string;
   profile_id: string;
   kind: string;
@@ -1724,6 +1759,12 @@ interface ProductPostRow extends SqlRow {
   thread_id: string | null;
   created_at: string | Date;
   updated_at: string | Date;
+}
+
+/** RD-4 — the four columns as one picture, or null. */
+function postImageOf(row: PostImageColumns): PostImageRecord | null {
+  if (!row.image_ref || !row.image_alt) return null;
+  return { ref: row.image_ref, alt: row.image_alt, width: Number(row.image_width), height: Number(row.image_height) };
 }
 
 /** `blocks` is JSONB: parsed on some paths, a string on others (the workers'
@@ -1762,12 +1803,13 @@ function productPostOf(row: ProductPostRow): ProductPostRecord {
     askId: row.ask_id,
     launchId: row.launch_id,
     threadId: row.thread_id,
+    image: postImageOf(row),
     createdAt: iso(row.created_at)!,
     updatedAt: iso(row.updated_at)!,
   };
 }
 
-interface PublicProductPostRow extends SqlRow {
+interface PublicProductPostRow extends SqlRow, PostImageColumns {
   id: string;
   kind: string;
   blocks: unknown;
@@ -1816,6 +1858,7 @@ function publicProductPostOf(row: PublicProductPostRow): PublicProductPostRecord
       row.ask_id !== null && row.ask_status !== null
         ? { id: row.ask_id, status: row.ask_status === "open" ? "open" : "closed" }
         : null,
+    image: postImageOf(row),
   };
 }
 
@@ -1841,6 +1884,7 @@ function publicProductPostOf(row: PublicProductPostRow): PublicProductPostRecord
  */
 const PUBLIC_PRODUCT_POST_SELECT = `
   SELECT pp.id, pp.kind, pp.blocks, pp.published_at, pp.thread_id, pp.author_subject_id,
+         pp.image_ref, pp.image_alt, pp.image_width, pp.image_height,
          au.handle AS author_handle, au.display_name AS author_name,
          p.slug, p.stage,
          -- The product's progress, so a feature card in the feed draws its
@@ -1887,6 +1931,66 @@ const PUBLIC_PRODUCT_POST_SELECT = `
     ) rc ON TRUE
    WHERE pp.state = 'published'
      AND ${listed("p")}`;
+
+/**
+ * RD-3 — what an ask and a seat have in common on a page: the product, the
+ * published post that announced it, and the conversation about it.
+ *
+ * THE ITEM'S OWN THREAD FIRST, then its post's. An item talked about before
+ * its post went up keeps the conversation it had; one whose post came first
+ * keeps the post's. A removed thread is no thread, so taking down one does
+ * not leave the item pointing at nothing (the next comment starts another).
+ */
+function helpPostJoin(link: string, alias: string): string {
+  return `LEFT JOIN LATERAL (
+             SELECT hp.published_at, hp.thread_id
+               FROM openproduct.product_posts hp
+              WHERE hp.${link} = ${alias}.id AND hp.profile_id = ${alias}.profile_id AND hp.state = 'published'
+              ORDER BY hp.published_at DESC
+              LIMIT 1
+           ) post ON TRUE
+           LEFT JOIN LATERAL (
+             SELECT ht.id
+               FROM openproduct.threads ht
+              WHERE ht.id IN (${alias}.thread_id, post.thread_id) AND ht.state <> 'removed' AND ${publicThread("ht")}
+              ORDER BY (ht.id = ${alias}.thread_id) DESC NULLS LAST
+              LIMIT 1
+           ) talk ON TRUE`;
+}
+
+const HELP_COLUMNS = `p.slug AS help_slug, p.stage AS help_stage, p.tagline AS help_tagline,
+          post.published_at AS help_published_at, talk.id AS help_thread_id,
+          (SELECT count(*) FROM openproduct.posts hc
+            WHERE hc.thread_id = talk.id AND hc.moderation_state = 'visible') AS help_comment_count`;
+
+type HelpRow = {
+  help_slug: string;
+  help_stage: string | null;
+  help_tagline: string | null;
+  help_published_at: string | Date | null;
+  help_thread_id: string | null;
+  help_comment_count: number | string | null;
+};
+
+function helpOf(row: HelpRow): Pick<PublicHelpAskRecord, "product" | "publishedAt" | "threadId" | "commentCount"> {
+  return {
+    product: { slug: row.help_slug, stage: stageOf(row.help_stage), tagline: row.help_tagline },
+    publishedAt: iso(row.help_published_at),
+    threadId: row.help_thread_id,
+    commentCount: Number(row.help_comment_count ?? 0),
+  };
+}
+
+/** An integer array, as the driver gives it or as Postgres prints it (`{0,2}`). */
+function intArrayOf(value: unknown): number[] {
+  if (Array.isArray(value)) return value.map(Number);
+  if (typeof value !== "string") return [];
+  return value
+    .replace(/[{}]/g, "")
+    .split(",")
+    .filter((part) => part !== "")
+    .map(Number);
+}
 
 /** The most posts one page of the feed holds. */
 const MAX_PRODUCT_POSTS_PAGE = 50;
@@ -4244,8 +4348,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         `WITH a AS (
            INSERT INTO openproduct.asks
              (id, profile_id, title, tag, time_label, description, crew_gets, helper_gets,
-              audience, slots, prompt_1, prompt_2, asks_rating, credit_line)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+              audience, slots, prompt_1, prompt_2, asks_rating, credit_line, poll_choices)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::text::jsonb)
            RETURNING *
          )
          SELECT ${ASK_COLUMNS} FROM a`,
@@ -4264,6 +4368,7 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           input.prompt2,
           input.asksRating,
           input.creditLine,
+          input.pollChoices ? JSON.stringify(input.pollChoices) : null,
         ],
       );
       return askOf(res.rows[0]!);
@@ -4278,7 +4383,16 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         `UPDATE openproduct.asks
             SET title = $3, tag = $4, time_label = $5, description = $6, crew_gets = $7,
                 helper_gets = $8, audience = $9, slots = $10, prompt_1 = $11, prompt_2 = $12,
-                asks_rating = $13, credit_line = $14, updated_at = now()
+                asks_rating = $13, credit_line = $14,
+                -- RD-1 — kept where the edit named no choices, and where
+                -- somebody has voted: core refuses that edit first, and this
+                -- is what holds when a vote lands between its read and here.
+                poll_choices = CASE
+                  WHEN $15::boolean AND NOT EXISTS (
+                    SELECT 1 FROM openproduct.ask_replies r WHERE r.ask_id = asks.id AND r.choice IS NOT NULL
+                  ) THEN $16::text::jsonb
+                  ELSE poll_choices END,
+                updated_at = now()
           WHERE profile_id = $1 AND id = $2 AND status = 'open'
           RETURNING id`,
         [
@@ -4296,6 +4410,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           input.prompt2,
           input.asksRating,
           input.creditLine,
+          input.pollChoices !== undefined,
+          input.pollChoices ? JSON.stringify(input.pollChoices) : null,
         ],
       );
       return res.rows[0] ? readAsk(profileId, askId) : null;
@@ -4383,7 +4499,10 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       >(
         `WITH target AS (
            SELECT a.id, a.profile_id, a.status,
-                  CASE WHEN a.audience = 'one' THEN ${ASK_OFFERS_MAX} ELSE a.slots END AS cap
+                  -- A poll has no last place: a vote is not a seat taken.
+                  CASE WHEN a.audience = 'one' THEN ${ASK_OFFERS_MAX}
+                       WHEN a.poll_choices IS NOT NULL THEN 2147483647
+                       ELSE a.slots END AS cap
              FROM openproduct.asks a
              JOIN openproduct.profiles p ON p.id = a.profile_id
             WHERE a.id = $2 AND ${listed("p")}
@@ -4399,8 +4518,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
              FROM target t
          ),
          r AS (
-           INSERT INTO openproduct.ask_replies (id, ask_id, profile_id, subject_id, answer_1, answer_2, rating)
-           SELECT $1, f.id, f.profile_id, $3, $4, $5, $6
+           INSERT INTO openproduct.ask_replies (id, ask_id, profile_id, subject_id, answer_1, answer_2, rating, choice)
+           SELECT $1, f.id, f.profile_id, $3, $4, $5, $6, $7::smallint
              FROM facts f
             WHERE f.status = 'open' AND NOT f.mine AND NOT f.crew AND NOT f.full
            ON CONFLICT (ask_id, subject_id) DO NOTHING
@@ -4409,7 +4528,7 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
          SELECT f.status AS ask_status, f.mine, f.crew, f.full, ${ASK_REPLY_COLUMNS}
            FROM facts f
            LEFT JOIN r ON true`,
-        [input.id, input.askId, input.subjectId, input.answer1, input.answer2, input.rating],
+        [input.id, input.askId, input.subjectId, input.answer1, input.answer2, input.rating, input.choice ?? null],
       );
       const row = res.rows[0];
       if (!row) return { outcome: "absent" };
@@ -4495,6 +4614,163 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         replyId: row.id,
         status: row.status === "accepted" || row.status === "thanked" || row.status === "passed" ? row.status : "new",
         named: row.named === true ? true : row.named === false ? false : null,
+      }));
+    },
+
+    async listPollStandings(subjectId, askIds): Promise<PollStandingRecord[]> {
+      if (askIds.length === 0) return [];
+      // WHO MAY SEE IT IS THE WHERE CLAUSE: a poll this subject voted on, or
+      // one their own crew opened. A poll that is neither gives no row, so no
+      // caller can hand somebody the percentages before they have picked.
+      const res = await sql.execute<{ id: string; poll_choices: unknown; choice: number | string | null; picks: unknown }>(
+        `SELECT a.id, a.poll_choices, mine.choice,
+                ARRAY(SELECT r.choice::int FROM openproduct.ask_replies r
+                       WHERE r.ask_id = a.id AND r.choice IS NOT NULL) AS picks
+           FROM openproduct.asks a
+           LEFT JOIN openproduct.ask_replies mine
+             ON mine.ask_id = a.id AND mine.subject_id = $1 AND mine.choice IS NOT NULL
+          WHERE a.id = ANY($2::uuid[])
+            AND a.poll_choices IS NOT NULL
+            AND (mine.id IS NOT NULL
+                 OR EXISTS (SELECT 1 FROM openproduct.listing_maintainers lm
+                             WHERE lm.profile_id = a.profile_id AND lm.subject_id = $1))`,
+        [subjectId, [...askIds]],
+      );
+      return res.rows.map((row) => {
+        const counts = (pollChoicesOf(row.poll_choices) ?? []).map(() => 0);
+        for (const pick of intArrayOf(row.picks)) if (pick >= 0 && pick < counts.length) counts[pick]! += 1;
+        return { askId: row.id, choice: row.choice === null ? null : Number(row.choice), counts };
+      });
+    },
+
+    async listPublicHelpAsks(input): Promise<PublicHelpAskRecord[]> {
+      const params: unknown[] = [Math.min(Math.max(1, Math.trunc(input.limit)), 500)];
+      if (input.ids) params.push([...input.ids]);
+      const res = await sql.execute<AskRow & HelpRow>(
+        `SELECT ${ASK_COLUMNS}, ${HELP_COLUMNS}
+           FROM openproduct.asks a
+           JOIN openproduct.profiles p ON p.id = a.profile_id
+           ${helpPostJoin("ask_id", "a")}
+          WHERE a.status = 'open' AND ${listed("p")}
+            ${input.ids ? "AND a.id = ANY($2::uuid[])" : ""}
+          ORDER BY COALESCE(post.published_at, a.created_at) DESC, a.id DESC
+          LIMIT $1`,
+        params,
+      );
+      return res.rows.map((row) => ({ ask: askOf(row), ...helpOf(row) }));
+    },
+
+    async listPublicHelpSeats(input): Promise<PublicHelpSeatRecord[]> {
+      const params: unknown[] = [Math.min(Math.max(1, Math.trunc(input.limit)), 500)];
+      if (input.ids) params.push([...input.ids]);
+      const res = await sql.execute<RoleOpeningRow & HelpRow & { created_at: string | Date }>(
+        `SELECT o.id, o.profile_id, o.title, o.description, o.commitment, o.status, o.join_link_ref,
+                o.sort_order, o.created_at, ${HELP_COLUMNS}
+           FROM openproduct.role_openings o
+           JOIN openproduct.profiles p ON p.id = o.profile_id
+           ${helpPostJoin("role_opening_id", "o")}
+          WHERE o.status = 'open' AND ${listed("p")}
+            ${input.ids ? "AND o.id = ANY($2::uuid[])" : ""}
+          ORDER BY COALESCE(post.published_at, o.created_at) DESC, o.id DESC
+          LIMIT $1`,
+        params,
+      );
+      return res.rows.map((row) => ({ opening: roleOpeningOf(row), createdAt: iso(row.created_at)!, ...helpOf(row) }));
+    },
+
+    async getHelpTarget(kind, id): Promise<HelpTargetRecord | null> {
+      const [table, link] = kind === "ask" ? ["asks", "ask_id"] : ["role_openings", "role_opening_id"];
+      const res = await sql.execute<{
+        profile_id: string;
+        slug: string;
+        title: string;
+        own_thread_id: string | null;
+        help_thread_id: string | null;
+      }>(
+        `SELECT i.profile_id, p.slug, i.title, i.thread_id AS own_thread_id, ${HELP_COLUMNS}
+           FROM openproduct.${table} i
+           JOIN openproduct.profiles p ON p.id = i.profile_id
+           ${helpPostJoin(link!, "i")}
+          WHERE i.id = $1 AND i.status = 'open' AND ${listed("p")}`,
+        [id],
+      );
+      const row = res.rows[0];
+      if (!row) return null;
+      return {
+        profileId: row.profile_id,
+        slug: row.slug,
+        title: row.title,
+        threadId: row.help_thread_id,
+        ownThreadId: row.own_thread_id,
+      };
+    },
+
+    async setHelpThread(kind, id, from, to): Promise<string | null> {
+      // COMPARE AND SET. Two first comments at once make two threads; one of
+      // them is hung here and the other caller is told which, so both comments
+      // land in one conversation.
+      const table = kind === "ask" ? "asks" : "role_openings";
+      await sql.execute(
+        `UPDATE openproduct.${table} SET thread_id = $3::uuid
+          WHERE id = $1 AND thread_id IS NOT DISTINCT FROM $2::uuid`,
+        [id, from, to],
+      );
+      const res = await sql.execute<{ thread_id: string | null }>(
+        `SELECT thread_id FROM openproduct.${table} WHERE id = $1`,
+        [id],
+      );
+      return res.rows[0]?.thread_id ?? null;
+    },
+
+    async listHomeFeedKeys(input): Promise<HomeFeedKeyRecord[]> {
+      // THREE KINDS OF ROW IN ONE ORDER, as ids only: what a page draws is
+      // read afterwards, for the page.
+      //
+      // A post that asks for help stands for its ask or its seat, so it is not
+      // a row of its own while it names one: the ask is, dated by its post. A
+      // closed ask and a filled seat leave the feed with that, because there
+      // is nothing left to help with. A help post that names neither is still
+      // a post somebody wrote, and stays.
+      //
+      // Dates are compared to the millisecond, which is what a cursor holds.
+      const params: unknown[] = [Math.min(Math.max(1, Math.trunc(input.limit)), 1000)];
+      let position = "";
+      if (input.anchor) {
+        params.push(input.anchor.at, input.anchor.id);
+        position = "WHERE (i.at, i.id) <= ($2::timestamptz, $3::uuid)";
+      }
+      const res = await sql.execute<{ type: string; id: string; at: string | Date; slug: string; help: boolean }>(
+        `SELECT i.type, i.id, i.at, i.slug, i.help FROM (
+           SELECT 'post' AS type, pp.id, date_trunc('milliseconds', pp.published_at) AS at, p.slug,
+                  pp.kind = 'seat' AS help
+             FROM openproduct.product_posts pp
+             JOIN openproduct.profiles p ON p.id = pp.profile_id
+            WHERE pp.state = 'published' AND ${listed("p")}
+              AND (pp.kind <> 'seat' OR (pp.ask_id IS NULL AND pp.role_opening_id IS NULL))
+           UNION ALL
+           SELECT 'ask', a.id, date_trunc('milliseconds', COALESCE(post.published_at, a.created_at)), p.slug, true
+             FROM openproduct.asks a
+             JOIN openproduct.profiles p ON p.id = a.profile_id
+             ${helpPostJoin("ask_id", "a")}
+            WHERE a.status = 'open' AND ${listed("p")}
+           UNION ALL
+           SELECT 'seat', o.id, date_trunc('milliseconds', COALESCE(post.published_at, o.created_at)), p.slug, true
+             FROM openproduct.role_openings o
+             JOIN openproduct.profiles p ON p.id = o.profile_id
+             ${helpPostJoin("role_opening_id", "o")}
+            WHERE o.status = 'open' AND ${listed("p")}
+         ) i
+         ${position}
+         ORDER BY i.at DESC, i.id DESC
+         LIMIT $1`,
+        params,
+      );
+      return res.rows.map((row) => ({
+        type: row.type === "ask" ? "ask" : row.type === "seat" ? "seat" : "post",
+        id: row.id,
+        at: iso(row.at)!,
+        slug: row.slug,
+        help: row.help === true,
       }));
     },
 
@@ -9798,6 +10074,30 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // gate (the handle resolved before this ran); this read never widens
       // what is public about a post.
       return publicProductPostsPage({ authorSubjectId: subjectId }, input);
+    },
+
+    async listPublicProductPostsByIds(ids) {
+      if (ids.length === 0) return [];
+      const res = await sql.execute<PublicProductPostRow>(
+        `${PUBLIC_PRODUCT_POST_SELECT}
+         AND pp.id = ANY($1::uuid[])`,
+        [[...ids]],
+      );
+      return res.rows.map(publicProductPostOf);
+    },
+
+    async setProductPostImage(profileId, id, image) {
+      // A draft or a published post, as an edit to its words is; and like an
+      // edit it does not move the post up the feed.
+      const res = await sql.execute<ProductPostRow>(
+        `UPDATE openproduct.product_posts
+            SET image_ref = $3, image_alt = $4, image_width = $5, image_height = $6, updated_at = now()
+          WHERE profile_id = $1 AND id = $2 AND state IN ('draft', 'published')
+         RETURNING ${PRODUCT_POST_COLUMNS}`,
+        [profileId, id, image?.ref ?? null, image?.alt ?? null, image?.width ?? null, image?.height ?? null],
+      );
+      const row = res.rows[0];
+      return row ? productPostOf(row) : null;
     },
 
     async getPublicProductPost(id) {

@@ -29,6 +29,7 @@ export const AGENT_EXCLUSIONS = {
   appeal: "Filing an appeal: a person's own words to the operator (risks Q4).",
   observation: "Written by openproduct itself after it reads a repository, never by a caller.",
   overlay: "The website's own per-page overlay; every fact in it has a tool of its own.",
+  post_image: "Putting a picture on a post: chosen and described in the post box, by somebody who can see it. An agent writes the post's words.",
   no_verbs: "The collection answers no method of its own; each member route has its tool.",
 } as const;
 export type AgentExclusion = keyof typeof AGENT_EXCLUSIONS;
@@ -60,6 +61,8 @@ export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
   PROFILE_PRODUCT_POSTS_RE: { GET: tool("list_posts"), POST: tool("create_post") },
   PROFILE_PRODUCT_POST_RE: { PATCH: tool("update_post"), DELETE: tool("delete_post") },
   PROFILE_PRODUCT_POST_PUBLISH_RE: { POST: tool("publish_post") },
+  // RD-4 — the post's one picture.
+  PROFILE_PRODUCT_POST_IMAGE_RE: { POST: excluded("post_image"), DELETE: excluded("post_image") },
   PROFILE_MILESTONES_RE: { GET: tool("list_milestones"), POST: tool("create_milestone"), PUT: tool("reorder_milestones") },
   PROFILE_MILESTONE_RE: { PATCH: tool("update_milestone"), DELETE: tool("delete_milestone") },
   PROFILE_MILESTONE_SHIPPED_RE: { PUT: tool("ship_milestone"), DELETE: tool("ship_milestone") },
@@ -105,6 +108,8 @@ export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
   ME_PRODUCT_POST_REACTION_RE: { PUT: tool("react"), DELETE: tool("react") },
   // AK-1 — a person answers an ask, and says whether their name may be shown.
   ME_ASK_REPLY_RE: { POST: tool("reply_to_ask") },
+  // RD-3 — `comment` with `helpId`.
+  ME_HELP_COMMENT_RE: { POST: tool("comment") },
   ME_ASK_REPLY_NAMED_RE: { PUT: tool("name_my_help") },
   ME_COLLECTIONS_PATH: { GET: tool("list_my_collections"), POST: tool("create_collection") },
   ME_COLLECTION_ITEMS_RE: { POST: tool("edit_collection") },

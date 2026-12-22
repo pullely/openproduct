@@ -21,6 +21,7 @@
 // PURE, and no JSX: every layer reads the same words and the same limits.
 
 import { DEMAND_FLOOR } from "./demand.js";
+import type { PublicPoll } from "./polls.js";
 
 // ─── the vocabulary ────────────────────────────────────────────────────────
 
@@ -203,6 +204,9 @@ export interface PublicAsk {
   readonly prompt1: string;
   readonly prompt2: string | null;
   readonly asksRating: boolean;
+  /** RD-1 — the choices, when the ask is a poll, and how many have voted.
+   *  How they voted is never in a public document (`polls.ts`). */
+  readonly poll: PublicPoll | null;
   readonly replies: AskReplyCount;
   readonly openedAt: string;
 }
@@ -215,6 +219,7 @@ export const PUBLIC_ASK_KEYS = [
   "helperGets",
   "id",
   "openedAt",
+  "poll",
   "prompt1",
   "prompt2",
   "replies",
@@ -259,6 +264,7 @@ export const CREW_ASK_KEYS = [
   "id",
   "newReplyCount",
   "openedAt",
+  "poll",
   "prompt1",
   "prompt2",
   "replyCount",

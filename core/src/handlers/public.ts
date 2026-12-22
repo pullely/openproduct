@@ -43,6 +43,7 @@ import {
   rankBoard,
   type PublicProfileCard,
   thumbnailOf,
+  coverOf,
   type MediaThumbnail,
   decodeCursor,
   encodeCursor,
@@ -170,7 +171,7 @@ function cardOf(row: {
   stage: ProductStage;
   milestoneCounts: { shipped: number; total: number };
   crewCount: number | null;
-}, metrics: PublicMetric[], thumbnail: MediaThumbnail | null): PublicProfileCard {
+}, metrics: PublicMetric[], thumbnail: MediaThumbnail | null, cover: MediaThumbnail | null, followers: number): PublicProfileCard {
   // Field by field, from the projection's own list — never by spreading the
   // record. CT1 widens this by four, and each one is a line somebody wrote.
   return {
@@ -185,6 +186,8 @@ function cardOf(row: {
     roleOpeningCount: row.roleOpeningCount,
     // AK-2 — a count of open asks; nothing anybody replied.
     openAskCount: row.openAskCount,
+    // RD-5 — a count from one read for the page; who they are is never read.
+    followers,
     // DS1 — DERIVED here rather than on the page, so the API and the website
     // filter by the same values. A facet the machine and the browser disagree
     // about is a facet whose count nobody can check.
@@ -203,6 +206,8 @@ function cardOf(row: {
     metrics,
     // MD3 — the tile's picture, or null for the monogram. Never an ordering input.
     thumbnail,
+    // RD-5 — the card's picture, from the same rows. Never an ordering input.
+    cover,
     // OPR-3 — idea or shipping. Read, never recomputed; never an ordering input.
     stage: row.stage,
     // OPR-3 — shipped of total, and the crew counted. Field by field; neither
@@ -556,6 +561,8 @@ function profileOf(
       prompt2: ask.prompt2,
       asksRating: ask.asksRating,
       replies: chooseAskReplyCount(ask.replyCount),
+      // RD-1 — how many voted, and never how.
+      poll: ask.pollChoices ? { choices: ask.pollChoices, votes: ask.pollVotes } : null,
       openedAt: ask.createdAt,
     })),
     // AK-1 — who helped: the repository returns only a reply the crew
@@ -610,17 +617,23 @@ export async function handlePublicDirectory(
   // would state a rule the estate is not applying — the same failure LC0's
   // scheduler avoided by having the API return the policy it enforces.
   const threshold = parseFreshnessThreshold(_env.OPENPRODUCT_FRESHNESS_THRESHOLD);
+  // RD-5 — the followers of every card on the page, in one grouped count. A
+  // failed read says zero, which a card leaves out, rather than no directory.
+  const followers = await deps.repo
+    .countFollowers("listing", cards.map((card) => card.slug))
+    .catch(() => new Map<string, number>());
   return successResponse(
     {
-      projects: cards.map((card) =>
-        cardOf(
+      projects: cards.map((card) => {
+        const media = (mediaBySlug.get(card.slug.toLowerCase()) ?? mediaBySlug.get(card.slug) ?? []).map(mediaFactOf);
+        return cardOf(
           card,
           metricsOf(bySlug.get(card.slug.toLowerCase()) ?? bySlug.get(card.slug) ?? [], now),
-          thumbnailOf(
-            (mediaBySlug.get(card.slug.toLowerCase()) ?? mediaBySlug.get(card.slug) ?? []).map(mediaFactOf),
-          ),
-        ),
-      ),
+          thumbnailOf(media),
+          coverOf(media),
+          followers.get(card.slug) ?? 0,
+        );
+      }),
       // OS1 — the page after this one, or null on the last; and the real
       // count over every listed row, never the page's length.
       next: page.next === null ? null : encodeCursor(page.next),

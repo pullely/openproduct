@@ -355,6 +355,8 @@ describe("the wire", () => {
       "blocks",
       "commentCount",
       "id",
+      // RD-4 — the picture its crew put on it.
+      "image",
       "kind",
       "product",
       "publishedAt",

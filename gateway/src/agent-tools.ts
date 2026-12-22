@@ -18,6 +18,7 @@ import {
   AGENT_UNTRUSTED_NOTE,
   ASK_ID_RE,
   ASK_REPLY_ID_RE,
+  HELP_ID_RE,
   AUTHORED_MEDIA_KINDS,
   MEDIA_ALT_MAX,
   MEDIA_MAX_BYTES,
@@ -660,7 +661,7 @@ const SUBJECT_RE = /^usr_[0-9a-f]{32}$/;
 /** AK-1 — what an ask's write carries, as `readAskInput` reads it. */
 const ASK_FIELDS = [
   "title", "tag", "template", "timeLabel", "description", "crewGets", "helperGets",
-  "audience", "slots", "prompt1", "prompt2", "asksRating", "creditLine",
+  "audience", "slots", "prompt1", "prompt2", "asksRating", "creditLine", "pollChoices",
 ] as const;
 const CREW_ROLES = ["lead", "maintainer", "member"];
 
@@ -882,6 +883,12 @@ const COMMUNITY_HANDLERS: Record<string, Handler> = {
     if (!text(args, "body")) return refusal("body is required.");
     const keyed = idempotencyOf(args);
     if (isRefusal(keyed)) return keyed;
+    // RD-3 — an ask or a seat has its own conversation.
+    if (args.helpId !== undefined) {
+      const id = idArg(args, "helpId", HELP_ID_RE);
+      if (isRefusal(id)) return id;
+      return answer(await ctx.asPerson("POST", `${ME}/help/${id}/comments`, pick(args, ["body"]), keyed));
+    }
     return answer(await ctx.asPerson("POST", "/v1/openproduct/comments", pick(args, ["slug", "body", "tag"]), keyed));
   },
   create_thread: async (args, ctx) => {

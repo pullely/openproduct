@@ -78,14 +78,14 @@ function harness() {
       return roles[subjectId] ?? null;
     },
     async createAsk(input: AskFieldsInput & { id: string; profileId: string }): Promise<AskRecord> {
-      const ask: AskRecord = { ...input, status: "open", createdAt: NOW, updatedAt: NOW, closedAt: null, replyCount: 0, newReplyCount: 0 };
+      const ask: AskRecord = { ...input, pollChoices: input.pollChoices ?? null, pollVotes: 0, status: "open", createdAt: NOW, updatedAt: NOW, closedAt: null, replyCount: 0, newReplyCount: 0 };
       asks.unshift(ask);
       return ask;
     },
     async updateAsk(profileId: string, id: string, input: AskFieldsInput) {
       const ask = asks.find((a) => a.id === id && a.profileId === profileId && a.status === "open");
       if (!ask) return null;
-      Object.assign(ask, input);
+      Object.assign(ask, { ...input, pollChoices: input.pollChoices === undefined ? ask.pollChoices : input.pollChoices });
       return counted(ask);
     },
     async closeAsk(profileId: string, id: string) {
@@ -109,16 +109,27 @@ function harness() {
       const ask = asks.find((a) => a.id === id);
       return ask && listed ? { ask: counted(ask), slug: "acme-thing" } : null;
     },
-    async recordAskReply(input: { id: string; askId: string; subjectId: string; answer1: string; answer2: string | null; rating: AskReplyRecord["rating"] }) {
+    async recordAskReply(input: { id: string; askId: string; subjectId: string; answer1: string; answer2: string | null; rating: AskReplyRecord["rating"]; choice?: number | null }) {
       const ask = asks.find((a) => a.id === input.askId);
       if (!ask || !listed) return { outcome: "absent" as const };
       if (ask.status !== "open") return { outcome: "closed" as const };
       if (roles[input.subjectId]) return { outcome: "crew" as const };
       if (replies.some((r) => r.askId === ask.id && r.subjectId === input.subjectId)) return { outcome: "duplicate" as const };
       if (replies.filter((r) => r.askId === ask.id).length >= ask.slots) return { outcome: "full" as const };
-      const reply: AskReplyRecord = { ...input, profileId: ask.profileId, status: "new", named: null, createdAt: NOW, decidedAt: null, namedAt: null };
+      const reply: AskReplyRecord = { ...input, choice: input.choice ?? null, profileId: ask.profileId, status: "new", named: null, createdAt: NOW, decidedAt: null, namedAt: null };
       replies.push(reply);
       return { outcome: "created" as const, reply };
+    },
+    // RD-1 — the read's own rule: a voter, or the crew.
+    async listPollStandings(subjectId: string, ids: readonly string[]) {
+      return asks
+        .filter((a) => ids.includes(a.id) && a.pollChoices)
+        .flatMap((a) => {
+          const votes = replies.filter((r) => r.askId === a.id && r.choice !== null);
+          const mine = votes.find((r) => r.subjectId === subjectId);
+          if (!mine && !roles[subjectId]) return [];
+          return [{ askId: a.id, choice: mine?.choice ?? null, counts: a.pollChoices!.map((_, i) => votes.filter((r) => r.choice === i).length) }];
+        });
     },
     async listAskReplies(profileId: string, id: string) {
       return replies
@@ -210,6 +221,8 @@ function harness() {
         prompt2: "Where did you get stuck?",
         asksRating: true,
         creditLine: "Tried it",
+        pollChoices: null,
+        pollVotes: 0,
         status: "open",
         createdAt: NOW,
         updatedAt: NOW,
@@ -230,6 +243,7 @@ function harness() {
         answer1: "I listed a small CLI.",
         answer2: "The stage step.",
         rating: "yes",
+        choice: null,
         status: "new",
         named: null,
         createdAt: NOW,
@@ -632,5 +646,53 @@ describe("PUT …/me/ask-replies/{reply}/named — the helper's half of a credit
     expect((await call(h, "PUT", address(3), STRANGER, { named: true })).status).toBe(404);
     expect((await call(h, "PUT", address(2), ARUN, { named: "yes" })).status).toBe(422);
     expect(h.replies.map((r) => r.named)).toEqual([null, null, null]);
+  });
+});
+
+// ─── polls (openproduct redesign RD-1) ─────────────────────────────────────
+
+describe("a poll", () => {
+  const CHOICES = ["Email sync", "Reports", "A mobile app"];
+  const reply = (n: number) => `${ORIGIN}/me/asks/${askId(n)}/reply`;
+
+  it("is an ask opened with choices, and refuses a list nobody could vote on", async () => {
+    const h = harness();
+    const made = await call<{ ask: CrewAsk }>(h, "POST", CREW_BASE, LEAD, { ...WORDS, pollChoices: CHOICES });
+    expect(made.status).toBe(201);
+    expect(made.data.ask.poll).toEqual({ choices: CHOICES, votes: 0 });
+    const refused = await call(h, "POST", CREW_BASE, LEAD, { ...WORDS, pollChoices: ["Only one"] });
+    expect([refused.status, refused.error?.details?.fields?.pollChoices]).toEqual([422, ["2 to 6 choices"]]);
+  });
+
+  it("takes a vote by number, answers with where the votes stand, and only once", async () => {
+    const h = harness();
+    h.seedAsk(1, { pollChoices: CHOICES });
+    const first = await call<{ reply: MyAskReply; poll: unknown }>(h, "POST", reply(1), MAYA, { choice: 2, answer2: "On the road a lot" });
+    expect(first.status).toBe(201);
+    expect(first.data.poll).toEqual({ askId: askId(1), choice: 2, counts: [0, 0, 1] });
+    expect(h.replies[0]).toMatchObject({ answer1: "A mobile app", answer2: "On the road a lot", choice: 2 });
+    const second = await call<{ poll: unknown }>(h, "POST", reply(1), ARUN, { answer1: "reports" });
+    expect(second.data.poll).toEqual({ askId: askId(1), choice: 1, counts: [0, 1, 1] });
+    expect((await call(h, "POST", reply(1), MAYA, { choice: 0 })).error?.details?.reason).toBe("duplicate");
+    expect((await call(h, "POST", reply(1), STRANGER, { choice: 9 })).status).toBe(422);
+  });
+
+  it("an ask answered in words says nothing about a poll", async () => {
+    const h = harness();
+    h.seedAsk(1);
+    const res = await call<Record<string, unknown>>(h, "POST", reply(1), MAYA, { answer1: "I tried it" });
+    expect(Object.keys(res.data).sort()).toEqual(["reply", "slug"]);
+  });
+
+  it("keeps its choices once somebody has voted", async () => {
+    const h = harness();
+    const ask = h.seedAsk(1, { pollChoices: CHOICES });
+    const url = `${CREW_BASE}/${askId(1)}`;
+    expect((await call(h, "PUT", url, LEAD, { ...WORDS, pollChoices: ["One", "Two"] })).status).not.toBe(409);
+    ask.pollVotes = 1;
+    const refused = await call(h, "PUT", url, LEAD, { ...WORDS, pollChoices: ["Three", "Four"] });
+    expect([refused.status, refused.error?.message]).toEqual([409, expect.stringContaining("Somebody has voted")]);
+    // The words around them can still be fixed.
+    expect((await call(h, "PUT", url, LEAD, WORDS)).status).toBe(200);
   });
 });

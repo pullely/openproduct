@@ -37,6 +37,10 @@ import {
   isProductPostReaction,
   parseHandle,
   parsePostBlocks,
+  MEDIA_ALT_MAX,
+  MEDIA_REFUSALS,
+  mediaShapeRefusal,
+  parseMediaRef,
   productPostsPageSize,
   publishedPostBlocks,
   validatePostBlocks,
@@ -55,6 +59,7 @@ import {
 } from "@openproduct/contracts";
 import type {
   OpenproductRepository,
+  PostImageRecord,
   ProductMilestoneRecord,
   ProductPostRecord,
   ProductPostsPageRecord,
@@ -108,6 +113,8 @@ export interface ProductPostHandlerDeps {
     | "updateProductPostBlocks"
     | "publishProductPost"
     | "removeProductPost"
+    // RD-4 — the post's one picture.
+    | "setProductPostImage"
     | "createThread"
     | "setThreadState"
     | "listRoleOpenings"
@@ -139,6 +146,11 @@ const SLUG_RE = /^[A-Za-z0-9-]{1,64}$/;
 // ---------------------------------------------------------------------------
 // Projections — field by field, from the pinned key sets (OD3)
 // ---------------------------------------------------------------------------
+
+/** RD-4 — a post's picture, field by field. */
+function imageOf(image: PostImageRecord | null): MediaThumbnail | null {
+  return image ? { ref: image.ref, alt: image.alt, width: image.width, height: image.height } : null;
+}
 
 /** A published post as every reader gets it. */
 export function publicProductPost(
@@ -172,6 +184,7 @@ export function publicProductPost(
     threadId: record.threadId,
     // AK-2 — the ask's public id and whether it is open; nothing more.
     ask: record.ask ? { id: askPublicId(record.ask.id), status: record.ask.status } : null,
+    image: imageOf(record.image),
   };
 }
 
@@ -204,6 +217,7 @@ function crewProductPost(record: ProductPostRecord): CrewProductPost {
     roleOpeningId: record.roleOpeningId ? roleOpeningPublicId(record.roleOpeningId) : null,
     askId: record.askId ? askPublicId(record.askId) : null,
     threadId: record.threadId,
+    image: imageOf(record.image),
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   };
@@ -611,6 +625,70 @@ export async function handleUpdateProductPost(
     "openproduct.product_post.updated",
     `openproduct ${updated.state} ${PRODUCT_POST_KIND_LABELS[updated.kind]} post edited on ${crew.ctx.profile.slug}`,
     { postId: productPostPublicId(updated.id), kind: updated.kind, state: updated.state },
+  );
+  return successResponse({ post: crewProductPost(updated) }, requestId);
+}
+
+/**
+ * POST …/product-posts/{id}/image — put a picture on the post: `{ref, alt,
+ * width, height}`, as the gateway sends it once the bytes are stored. DELETE
+ * takes it off.
+ *
+ * On a draft or a published post, like its words; a second picture replaces
+ * the first. The stored bytes stay where they are either way: they are kept
+ * under their own hash, and another post or listing may hold the same ones.
+ *
+ * A Help wanted post takes none: its card is the ask's, which has no place
+ * for one.
+ */
+export async function handleProductPostImage(
+  env: Env,
+  request: Request,
+  requestId: string,
+  actor: ActorContext,
+  orgId: Uuid,
+  profileId: Uuid,
+  postId: Uuid,
+  deps: ProductPostHandlerDeps,
+): Promise<Response> {
+  const crew = await crewOf(env, actor, orgId, profileId, deps, requestId);
+  if (!crew.ok) return crew.response;
+  const existing = await deps.repo.getProductPost(profileId, postId);
+  if (!existing) return errorResponse("not_found", "Not found", 404, requestId);
+
+  let image: PostImageRecord | null = null;
+  if (request.method !== "DELETE") {
+    const body = await jsonBody(request);
+    if (body === null) return errorResponse("bad_request", "Invalid JSON body", 400, requestId);
+    if (existing.kind === "seat") {
+      return validationError(requestId, { image: ["A Help wanted post does not take an image"] });
+    }
+    const fields: Record<string, string[]> = {};
+    const alt = typeof body.alt === "string" ? body.alt.trim() : "";
+    if (alt === "") fields.alt = ["Say in a few words what the image shows"];
+    else if (alt.length > MEDIA_ALT_MAX) fields.alt = [`At most ${MEDIA_ALT_MAX} characters`];
+    const ref = typeof body.ref === "string" ? body.ref : "";
+    if (!parseMediaRef(ref)) fields.ref = ["A content reference the gateway produced"];
+    const width = Number(body.width);
+    const height = Number(body.height);
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
+      fields.dimensions = ["The picture's width and height"];
+    } else {
+      const shape = mediaShapeRefusal("gallery", width, height);
+      if (shape) fields.dimensions = [MEDIA_REFUSALS[shape]];
+    }
+    if (Object.keys(fields).length > 0) return validationError(requestId, fields);
+    image = { ref, alt, width, height };
+  }
+
+  const updated = await deps.repo.setProductPostImage(profileId, postId, image);
+  if (!updated) return errorResponse("not_found", "Not found", 404, requestId);
+  await auditProductWrite(
+    deps,
+    crew.ctx,
+    image ? "openproduct.product_post.image_added" : "openproduct.product_post.image_removed",
+    `openproduct ${PRODUCT_POST_KIND_LABELS[updated.kind]} post image ${image ? "added" : "removed"} on ${crew.ctx.profile.slug}`,
+    { postId: productPostPublicId(updated.id), kind: updated.kind, state: updated.state, ref: image?.ref ?? existing.image?.ref ?? null },
   );
   return successResponse({ post: crewProductPost(updated) }, requestId);
 }

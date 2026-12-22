@@ -254,8 +254,18 @@ export interface ProductPostRecord {
   launchId: string | null;
   /** The thread holding the post's comments; null until it is published. */
   threadId: string | null;
+  /** RD-4 — the post's picture, all of it or null. */
+  image: PostImageRecord | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** RD-4 — a post's one picture, as stored. */
+export interface PostImageRecord {
+  ref: string;
+  alt: string;
+  width: number;
+  height: number;
 }
 
 export interface CreateProductPostInput {
@@ -321,6 +331,8 @@ export interface PublicProductPostRecord {
    * nothing anybody replied.
    */
   ask: { id: string; status: "open" | "closed" } | null;
+  /** RD-4 — the picture its crew put on it. */
+  image: PostImageRecord | null;
 }
 
 /** A position in the feed: the last post a page held. */
@@ -528,6 +540,10 @@ export interface AskRecord {
   prompt2: string | null;
   asksRating: boolean;
   creditLine: string;
+  /** RD-1 — the choices, when the ask is a poll. */
+  pollChoices: string[] | null;
+  /** RD-1 — how many replies picked a choice. Zero on an ask that is no poll. */
+  pollVotes: number;
   status: AskStatusName;
   createdAt: string;
   updatedAt: string;
@@ -551,6 +567,9 @@ export interface AskFieldsInput {
   prompt2: string | null;
   asksRating: boolean;
   creditLine: string;
+  /** RD-1 — null for an ask answered in words; `undefined` keeps what an
+   *  edited ask already holds. */
+  pollChoices?: string[] | null | undefined;
 }
 
 export interface CreateAskInput extends AskFieldsInput {
@@ -567,6 +586,8 @@ export interface AskReplyRecord {
   answer1: string;
   answer2: string | null;
   rating: AskRatingName | null;
+  /** RD-1 — which choice, on a poll. */
+  choice: number | null;
   status: AskReplyStatusName;
   /** The helper's own answer to "show your name?"; null until they give one. */
   named: boolean | null;
@@ -588,6 +609,7 @@ export interface RecordAskReplyInput {
   answer1: string;
   answer2: string | null;
   rating: AskRatingName | null;
+  choice?: number | null | undefined;
 }
 
 /**
@@ -619,6 +641,61 @@ export interface MyAskReplyRecord {
   replyId: string;
   status: AskReplyStatusName;
   named: boolean | null;
+}
+
+/** RD-1 — how a poll stands, for somebody who voted on it or whose crew opened it. */
+export interface PollStandingRecord {
+  askId: string;
+  /** Null for the crew, who do not vote. */
+  choice: number | null;
+  /** One count per choice, in order. */
+  counts: number[];
+}
+
+/** RD-3 — an open ask with the product and the conversation around it. */
+export interface PublicHelpAskRecord {
+  ask: AskRecord;
+  product: HelpProductRecord;
+  /** The published post about it: its date is the item's. */
+  publishedAt: string | null;
+  threadId: string | null;
+  commentCount: number;
+}
+
+/** RD-3 — an open seat, the same way. */
+export interface PublicHelpSeatRecord {
+  opening: RoleOpeningRecord;
+  product: HelpProductRecord;
+  createdAt: string;
+  publishedAt: string | null;
+  threadId: string | null;
+  commentCount: number;
+}
+
+export interface HelpProductRecord {
+  slug: string;
+  stage: ProductStageName;
+  tagline: string | null;
+}
+
+/** RD-3 — what a comment on an ask or a seat needs to find its thread. */
+export interface HelpTargetRecord {
+  profileId: string;
+  slug: string;
+  title: string;
+  /** The thread readers see now, whichever row it hangs on. */
+  threadId: string | null;
+  /** The item's own column, which a new thread replaces (compare and set). */
+  ownThreadId: string | null;
+}
+
+/** RD-2 — one entry of the home feed's order, before anything is drawn. */
+export interface HomeFeedKeyRecord {
+  type: "post" | "ask" | "seat";
+  id: string;
+  at: string;
+  slug: string;
+  help: boolean;
 }
 
 export interface PublishedMaintainerRecord {
@@ -2778,6 +2855,23 @@ export interface OpenproductRepository {
   setAskReplyNamed(subjectId: string, replyId: Uuid, named: boolean, now: string): Promise<{ reply: AskReplyRecord; slug: string } | null>;
   /** The overlay's bounded question: my replies on these asks. */
   listMyAskReplies(subjectId: string, askIds: readonly Uuid[]): Promise<MyAskReplyRecord[]>;
+  /** RD-1 — the standing of each named poll this subject voted on or is crew of. */
+  listPollStandings(subjectId: string, askIds: readonly Uuid[]): Promise<PollStandingRecord[]>;
+  /** RD-3 — every open ask on a public listing, or the named ones. */
+  listPublicHelpAsks(input: { limit: number; ids?: readonly string[] }): Promise<PublicHelpAskRecord[]>;
+  /** RD-3 — every open seat on a public listing, or the named ones. */
+  listPublicHelpSeats(input: { limit: number; ids?: readonly string[] }): Promise<PublicHelpSeatRecord[]>;
+  /** RD-3 — an open ask or seat on a public listing, for a comment on it. */
+  getHelpTarget(kind: "ask" | "seat", id: Uuid): Promise<HelpTargetRecord | null>;
+  /** RD-3 — hang a new thread on an item, only if `from` is still what it
+   *  held; the thread it holds afterwards either way. */
+  setHelpThread(kind: "ask" | "seat", id: Uuid, from: string | null, to: string): Promise<string | null>;
+  /** RD-2 — the newest entries of the home feed at or before a position. */
+  listHomeFeedKeys(input: { anchor: { at: string; id: string } | null; limit: number }): Promise<HomeFeedKeyRecord[]>;
+  /** RD-2 — published posts by id, as the feed draws them. */
+  listPublicProductPostsByIds(ids: readonly string[]): Promise<PublicProductPostRecord[]>;
+  /** RD-4 — put a picture on a post, or take it off; null when there is no such post. */
+  setProductPostImage(profileId: Uuid, id: Uuid, image: PostImageRecord | null): Promise<ProductPostRecord | null>;
   /** Who the product's page names under Helped: accepted AND named, newest first. */
   listPublicHelped(profileId: string): Promise<HelpedRecord[]>;
 
