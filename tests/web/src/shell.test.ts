@@ -35,6 +35,7 @@ import {
   resolveCrumb,
   signInHref,
 } from "@openproduct-web/app/shell/shell";
+import { MAKER_LINKS } from "@openproduct-web/app/shell/maker-links";
 
 import { railCurrent } from "@openproduct-web/app/shell/section-for";
 
@@ -340,6 +341,15 @@ describe("the footer holds what left the bar", () => {
     expect(footer).toContain("FOOTER_LINKS.map");
     expect(footer).toContain("<ThemeToggle />");
     for (const link of FOOTER_LINKS) expect(footer).not.toContain(`"${link.href}"`);
+  });
+
+  it("links the platform, the company and the site's LinkedIn page beside its sentence", () => {
+    expect(MAKER_LINKS.map((link) => link.href)).toEqual([
+      "https://orunbase.com",
+      "https://sourceplane.ai",
+      "https://www.linkedin.com/company/openproduct-live",
+    ]);
+    expect(markupOf("shell/site-footer.tsx")).toContain("MAKER_LINKS.map");
   });
 });
 

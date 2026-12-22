@@ -1,7 +1,7 @@
 // The text of `llms.txt`, pure, so the web lane can call it directly.
 // `route.ts` beside it says what the document is for.
 
-import { SITE_DESCRIPTION, SITE_NAME } from "@openproduct/contracts";
+import { SITE_DESCRIPTION, SITE_LINKEDIN_URL, SITE_MAKER, SITE_NAME } from "@openproduct/contracts";
 
 import { ARTICLES, BLOG_PATH, articlePath } from "../blog/articles";
 
@@ -13,6 +13,8 @@ export function llmsTxt(origin: string, apiBase: string): string {
     `> ${SITE_DESCRIPTION}`,
     "",
     "Anyone can browse listings, people, discussions and the weekly digest without signing in. Makers list products from public Orunbase workspaces; contributors follow, upvote, comment, answer asks and apply for open seats. A product's address is `/<slug>` and a person's is `/@<handle>`.",
+    "",
+    `${SITE_NAME} is made by [${SITE_MAKER.name}](${SITE_MAKER.url}), the company behind [Orunbase](https://orunbase.com). LinkedIn: ${SITE_LINKEDIN_URL}.`,
     "",
     "## Directory",
     "",
