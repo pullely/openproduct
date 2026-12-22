@@ -180,13 +180,15 @@ describe("the standalone links that had to be told", () => {
     // OB1, seven at CL2). Since openproduct-redesign OPR1 the footer maps a
     // list (`FOOTER_LINKS`), so the floor is ONE class string that both
     // kinds of link take — a link added to the list cannot arrive without it.
+    // The company links beside the sentence (`MAKER_LINKS`) are a third.
     const footer = read("shell/site-footer.tsx")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");
     expect(footer).toMatch(/const link = "tap /);
     expect(footer).toContain("FOOTER_LINKS.map");
+    expect(footer).toContain("MAKER_LINKS.map");
     const anchors = footer.match(/<(?:a|AppLink)\b[^>]*>/g) ?? [];
-    expect(anchors.length).toBe(2);
+    expect(anchors.length).toBe(3);
     for (const anchor of anchors) expect(anchor).toContain("className={link}");
   });
 

@@ -1,3 +1,4 @@
+import { MAKER_LINKS } from "./maker-links";
 import { FOOTER_LINKS } from "./shell";
 
 import { AppLink } from "../ui/link";
@@ -49,8 +50,17 @@ export function SiteFooter() {
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
           <span className="max-w-[60ch]">
             Products built in the open. Every build is a public repo and a public workspace on
-            Orunbase.
+            Orunbase. openproduct and Orunbase are both made by Sourceplane.
           </span>
+          {/* The sentence's own addresses, beside it rather than inside it, so
+              each keeps the 44px target the other links have on a phone. */}
+          <nav aria-label="Made by" className="flex flex-wrap items-center gap-x-5 gap-y-1 max-sm:gap-y-0">
+            {MAKER_LINKS.map((item) => (
+              <a key={item.href} className={link} href={item.href} rel="noopener">
+                {item.label}
+              </a>
+            ))}
+          </nav>
           {/* FR1 — the theme control, at the end of the page. A preference
               that is not content belongs here on a text-first site; the
               account menu carries it too, for a signed-in visitor. */}

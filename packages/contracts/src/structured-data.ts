@@ -249,12 +249,25 @@ export const SITE_NAME = "openproduct";
 export const SITE_DESCRIPTION =
   "A public directory of products built in public: each listing shows its code, its plan and its work in progress while it happens, and says what help it is looking for.";
 
+/** The site's own LinkedIn page. The footer links it too. */
+export const SITE_LINKEDIN_URL = "https://www.linkedin.com/company/openproduct-live";
+
 /**
- * Where else the site is, as addresses this repository already names. Only
- * the source repository today; an address is added here when it exists, never
- * guessed.
+ * Where else the site is: its source repository and its LinkedIn page. An
+ * address is added here when it exists, never guessed.
  */
-export const SITE_SAME_AS = ["https://github.com/pullely/openproduct"] as const;
+export const SITE_SAME_AS = ["https://github.com/pullely/openproduct", SITE_LINKEDIN_URL] as const;
+
+/**
+ * The company that makes openproduct. `id` is the `@id` sourceplane.ai gives
+ * its own Organization record, and orunbase.com names the same one as its
+ * parent, so a crawler reads the three sites as one company's.
+ */
+export const SITE_MAKER = {
+  id: "https://sourceplane.ai/#organization",
+  name: "Sourceplane",
+  url: "https://sourceplane.ai",
+} as const;
 
 /**
  * The site's own record: the organisation behind the site and the site itself,
@@ -279,6 +292,12 @@ export function siteJsonLd(origin: string | null): Record<string, unknown> | nul
         url: `${origin}/`,
         logo: `${origin}/icon-512.png`,
         description: SITE_DESCRIPTION,
+        parentOrganization: {
+          "@type": "Organization",
+          "@id": SITE_MAKER.id,
+          name: SITE_MAKER.name,
+          url: SITE_MAKER.url,
+        },
         sameAs: [...SITE_SAME_AS],
       },
       {

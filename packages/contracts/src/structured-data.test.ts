@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import {
   FORBIDDEN_JSONLD_FIELDS,
   NO_RATING_NOTE,
+  SITE_MAKER,
   SITE_SAME_AS,
   blogPostingJsonLd,
   breadcrumbJsonLd,
@@ -434,6 +435,12 @@ describe("the site, a person and a guide (SEO pass, 2026-12-20)", () => {
     expect(graph.map((node) => node["@type"])).toEqual(["Organization", "WebSite"]);
     expect(graph[0]!.url).toBe(`${APEX}/`);
     expect(graph[0]!.sameAs).toEqual([...SITE_SAME_AS]);
+    expect(graph[0]!.parentOrganization).toEqual({
+      "@type": "Organization",
+      "@id": SITE_MAKER.id,
+      name: SITE_MAKER.name,
+      url: SITE_MAKER.url,
+    });
     const action = graph[1]!.potentialAction as { target: { urlTemplate: string } };
     expect(action.target.urlTemplate).toBe(`${APEX}/search?q={search_term_string}`);
     expect(graph[1]!.publisher).toEqual({ "@id": `${APEX}/#organization` });
