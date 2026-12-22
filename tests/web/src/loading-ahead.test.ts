@@ -87,10 +87,9 @@ describe("a tab left open", () => {
   it("on the reader's return, never on a timer, and only while the page is in front", () => {
     const warm = code("shell/warm-sections.tsx");
     expect(warm).not.toMatch(/setInterval|setTimeout/);
-    expect(warm).toMatch(/document\.visibilityState !== "visible" \|\| !goneStale\(readAt, Date\.now\(\)\)\) return;/);
-    expect(warm).toContain('addEventListener("visibilitychange", back)');
-    expect(warm).toContain('removeEventListener("visibilitychange", back)');
-    expect(warm.match(/window\.(add|remove)EventListener\(sign, back/g)).toHaveLength(2);
+    expect(warm).toContain("if (!document.hidden && goneStale(readAt, Date.now())) start();");
+    expect(warm).toContain('"visibilitychange"');
+    expect(warm.match(/document\.(add|remove)EventListener\(sign, back/g)).toHaveLength(2);
   });
 });
 

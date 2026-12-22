@@ -8,7 +8,7 @@ import { whenIdle } from "../ui/lightly";
 import { WARM_ATTRIBUTE, goneStale, warmTargets } from "./warm-targets";
 
 /** A reader is back at the page. */
-const SIGNS = ["pointermove", "touchstart", "scroll", "keydown", "focus"] as const;
+const SIGNS = ["pointermove", "touchstart", "keydown", "visibilitychange"];
 
 /**
  * Reads the other sections, and the links the page marked, while it sits idle
@@ -22,16 +22,16 @@ const SIGNS = ["pointermove", "touchstart", "scroll", "keydown", "focus"] as con
  *
  * AND AGAIN WHEN A READER COMES BACK. A tab left open for longer than that
  * holds pages that have gone stale, and the first press would wait. So the
- * first sign of the reader after it (a move, a touch, a scroll, a key, the
- * tab in front again) reads them once more. Never on a timer: a page nobody
- * is looking at asks for nothing.
+ * first sign of the reader after it (a move, a touch, a key, the tab in front
+ * again) reads them once more. Never on a timer: a page nobody is looking at
+ * asks for nothing.
  */
 export function WarmSections() {
   const router = useRouter();
   const pathname = usePathname();
   React.useEffect(() => {
-    let left: string[] | null = null;
-    let readAt = Date.now();
+    let left: string[] | null;
+    let readAt: number;
     let cancel = () => {};
     const step = () => {
       left ??= [
@@ -45,20 +45,20 @@ export function WarmSections() {
       router.prefetch(href, { kind: PrefetchKind.FULL });
       cancel = whenIdle(step);
     };
-    const back = () => {
-      if (document.visibilityState !== "visible" || !goneStale(readAt, Date.now())) return;
+    const start = () => {
       readAt = Date.now();
       left = null;
       cancel();
       cancel = whenIdle(step);
     };
-    cancel = whenIdle(step);
-    for (const sign of SIGNS) window.addEventListener(sign, back, { passive: true });
-    document.addEventListener("visibilitychange", back);
+    const back = () => {
+      if (!document.hidden && goneStale(readAt, Date.now())) start();
+    };
+    start();
+    SIGNS.forEach((sign) => document.addEventListener(sign, back, { passive: true }));
     return () => {
       cancel();
-      for (const sign of SIGNS) window.removeEventListener(sign, back);
-      document.removeEventListener("visibilitychange", back);
+      SIGNS.forEach((sign) => document.removeEventListener(sign, back));
     };
   }, [pathname, router]);
   return null;
