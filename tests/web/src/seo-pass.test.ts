@@ -111,8 +111,9 @@ describe("the blog's guides", () => {
     }
   });
 
-  it("strips link syntax when counting words", () => {
+  it("strips link and bold syntax when counting words", () => {
     expect(plainText("see [the docs](/docs) now")).toBe("see the docs now");
+    expect(plainText("**Build in the open.** Post as you ship")).toBe("Build in the open. Post as you ship");
   });
 
   it("are in the sitemap with their dates, and the index is too", () => {

@@ -621,6 +621,16 @@ const BUDGETS = {
  *   /product-00/posts/ppo_00000000000000000000000000000001 doc   16_589 →   16_698  (measured 16,598)
  *   /people/ada                                          doc   18_208 →   18_556  (measured 18,456)
  */
+  /* ─── 2026-12-22: THE PRODUCT PAGE HAD TWO BYTES LEFT ───
+ *
+ * A blog post changed no product page, but the asset names in a document
+ * change with every build and compress a few bytes differently: all five
+ * product routes read 1 to 6 bytes heavier than on main. /product-00 stood
+ * at 29,315 of 29,317 there (job 156258307502) and read 29,319 here (job
+ * 157538735217). It moves to the measurement plus 100 bytes, as before.
+ *
+ *   /product-00                                          doc   29_317 →   29_419  (measured 29,319)
+ */
   "/": { js: 169_662, doc: 19_294, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // THREE, AND IT HAS BEEN THREE SINCE CB1 — the number here was stale, and
   // it took a lane that failed on one run and passed on the next to notice.
@@ -744,7 +754,7 @@ const BUDGETS = {
   // so Crew also carries the Helped card. Measured, and each limit is that
   // plus 150 B:
   //   /product-00 29,167 · /updates 28,923 · /crew 26,818 · /talk 30,477
-  [`/${SAMPLE_SLUG}`]: { js: 185_677, doc: 29_317, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  [`/${SAMPLE_SLUG}`]: { js: 185_677, doc: 29_419, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   [`/${SAMPLE_SLUG}/updates`]: { js: 185_677, doc: 29_073, cls: 0.02, lcp: 2000, reads: 3, images: 400_000 },
   // AK-1 — the Asks tab, budgeted the day it was added: the tabs' one
   // bundle, and a document of the header and the asks' rows (measured

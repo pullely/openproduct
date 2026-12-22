@@ -4,6 +4,7 @@
 // read one list and cannot disagree about which guides exist or when they
 // were written. A paragraph is a string; `[words](address)` inside it is a
 // link, an address starting `/` being one of this site's own.
+// `**words**` inside it is bold, and holds no link.
 //
 // WHAT THESE GUIDES MAY SAY ABOUT OTHER SITES. Every fact about another site
 // is something that site says about itself on the page listed under the
@@ -59,9 +60,9 @@ export function articlePath(slug: string): string {
 
 const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
 
-/** A paragraph's words with its link syntax removed. */
+/** A paragraph's words with its link and bold syntax removed. */
 export function plainText(text: string): string {
-  return text.replace(LINK, "$1");
+  return text.replace(LINK, "$1").replace(/\*\*([^*]+)\*\*/g, "$1");
 }
 
 /** One paragraph as text and links, in order. */
@@ -92,6 +93,192 @@ export function wordCount(article: Article): number {
 }
 
 // ─── the guides ────────────────────────────────────────────────────────────
+
+const REWRITE_CHALLENGE: Article = {
+  slug: "rewrite-challenge",
+  title: "The rewrite revolution: an open challenge to rebuild the software we depend on",
+  metaTitle: "The rewrite revolution: take the challenge",
+  description:
+    "An open challenge: take open source software people already use, rebuild it on a leaner architecture, and do it in public. Why now, what we look for, and how.",
+  keyword: "rewrite open source software",
+  keywords: ["rewrite open source software", "self-hosted software", "open source challenge", "software rewrite", "build in public"],
+  published: "2026-12-22",
+  updated: "2026-12-22",
+  checked: "2026-12-22",
+  body: [
+    {
+      kind: "p",
+      text: "For decades, software has been expensive to build and even more expensive to replace. Teams made compromises to save development time, servers ran around the clock because that was how servers worked, and products grew more complex every year because starting again was never worth it.",
+    },
+    {
+      kind: "p",
+      text: "That is changing. AI-assisted development has cut the cost of writing code, and there are now platforms where an application can run without a server that is always on. Architectures that were out of reach for a small team no longer are.",
+    },
+    {
+      kind: "p",
+      text: "We think that opens up something worth trying: **rebuilding established software on better foundations, without losing the features and reliability people already depend on.** We are calling it the rewrite revolution, and today we are opening a challenge to the open source community to take part.",
+    },
+    { kind: "h2", text: "Why rebuild software that already exists?" },
+    {
+      kind: "p",
+      text: "Open source has produced remarkable software. Products started by small teams and independent developers now run businesses, infrastructure and communities. Many have had years of work, and their users rely on them.",
+    },
+    {
+      kind: "p",
+      text: "The architecture underneath often reflects the time they were made. A typical self-hosted application needs a server, an application process that never stops, a database, a cache and background workers. When nobody is using it, all of that is still running, still costing money, and still needs patching. It made sense when the alternatives were limited. Today there are more:",
+    },
+    {
+      kind: "ul",
+      items: [
+        "**Pay for what you use.** Cloudflare Workers, for example, [bills for requests and CPU time](https://developers.cloudflare.com/workers/platform/pricing/) and makes no charge for duration.",
+        "**One installation, many teams.** A single application can serve many organisations and keep their data apart, where each would otherwise run its own copy.",
+        "**Leaner languages and runtimes.** The same job can often be done with less memory and fewer moving parts.",
+        "**AI-assisted engineering.** Coding agents can read a large codebase, write code and tests, and help check the result, which makes work of this size possible for a small team.",
+      ],
+    },
+    {
+      kind: "p",
+      text: "The opportunity is not to translate an application from one language to another. It is to question the assumptions behind its architecture.",
+    },
+    { kind: "h2", text: "The economics have changed" },
+    {
+      kind: "p",
+      text: "The usual advice was never to rewrite a working product, and it was sound. Rewrites took years, often failed to match the original, and the original kept moving in the meantime.",
+    },
+    {
+      kind: "p",
+      text: "Cloudflare's [vinext project](https://blog.cloudflare.com/vinext) shows how much the first part has shifted. One engineer directing AI rebuilt the Next.js API on top of Vite in under a week, for roughly $1,100 in tokens, and reported covering 94% of the Next.js 16 API surface. Its author calls it experimental. It does not prove that any large product can be rewritten in a week, and matching an API is not the same as being ready for production. It does show how fast the cost of writing software is falling.",
+    },
+    {
+      kind: "p",
+      text: "**Writing the code is getting cheaper. Matching the behaviour, reliability and accumulated knowledge of an established product is still the hard part.** That is why open source is such a good place to start. The code can be read, the tests can be studied, and the original can run next to yours as the reference.",
+    },
+    { kind: "h2", text: "It is already happening" },
+    {
+      kind: "ul",
+      items: [
+        "**Vaultwarden, a lighter server for Bitwarden apps.** [Vaultwarden](https://github.com/dani-garcia/vaultwarden) is written in Rust and works with the official Bitwarden clients. Its README says it suits people hosting it themselves, where the official service might be too heavy to run.",
+        "**Pingora, a new foundation for a global network.** [Pingora](https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/) is the Rust proxy Cloudflare built after outgrowing NGINX. It reported about 70% less CPU and 67% less memory than its old service.",
+        "**Freeploy, our own example.** [Freeploy](/freeploy) is a TypeScript port of Coolify, the popular self-hosted deployment platform. It set out to keep Coolify's features, including its catalogue of one-click services, on a different architecture. The control panel [runs on Cloudflare Workers with its data in Supabase Postgres](https://github.com/pullely/freeploy) and serves many teams from one installation. Apps and databases still run on servers their owners control. Freeploy is independent and not affiliated with Coolify.",
+      ],
+    },
+    { kind: "h2", text: "The challenge: rebuild what matters, rethink how it works" },
+    {
+      kind: "p",
+      text: "Choose an established open source product. Understand what makes people value it. Then rebuild it on an architecture that makes it cheaper to run, easier to scale or simpler to look after, while keeping what made people choose it. A successful rewrite should show a real improvement in at least one of these:",
+    },
+    {
+      kind: "ul",
+      items: [
+        "**Infrastructure efficiency.** It uses fewer resources, has less running all the time, or costs measurably less.",
+        "**Operational simplicity.** There are fewer parts to deploy, monitor, patch and back up.",
+        "**Scalability.** It can take on more users or organisations without its infrastructure growing at the same rate.",
+        "**Modern architecture.** It makes good use of serverless, edge or distributed designs that were not practical when the original was written.",
+        "**Developer experience.** It is easier to deploy, extend and contribute to.",
+      ],
+    },
+    {
+      kind: "p",
+      text: "You can use any language, cloud provider or stack. The architecture should serve the product, not the other way around. This is an open challenge rather than a contest: we have not set a deadline, a prize or a panel of judges, and you join by opening a build.",
+    },
+    { kind: "h2", text: "Engineering standards matter" },
+    {
+      kind: "p",
+      text: "We want this to produce software people can trust. A rewrite is not ready because the code compiles or the screens look alike. We encourage every project to work towards these:",
+    },
+    {
+      kind: "ul",
+      items: [
+        "**Compatibility.** Pick one version of the original and test against it. [Freeploy's README](https://github.com/pullely/freeploy) describes comparing each screen with a running Coolify, building API tests from Coolify's own API description, and checking the commands it sends to servers byte for byte. Write down any differences.",
+        "**Data portability.** Give people a way to bring their data over, and a way to take it out again.",
+        "**Honest benchmarks.** Measure both versions under the same conditions and publish how you did it. Include the results where yours is worse.",
+        "**Security.** Treat sign-in, permissions, secrets and the separation between teams as core work. Give people a private way to report a vulnerability.",
+        "**Openness.** Keep the repository public, write down the big decisions, and say what is finished, what is missing and what is not supported.",
+      ],
+    },
+    { kind: "h2", text: "How to take part" },
+    { kind: "p", text: "[openproduct](/) is the public home for the challenge." },
+    {
+      kind: "ol",
+      items: [
+        "**Choose a project.** Look for software with real users and a clear way to make it better. Read its licence before you begin.",
+        "**Open a build.** [Give it a name and a pitch](/submit): what you are rebuilding, the direction you are taking and what should improve. The form continues on Orunbase, where you sign in and set up the public workspace your listing comes from.",
+        "**Link a public repository.** A listing needs one that anyone can read.",
+        "**Post the idea.** An [idea post](/docs/posting) says what the problem is, who has it and why now. Link to the longer proposal in your repository.",
+        "**Build in the open.** Add milestones, and post features and versions as they ship. Keep your decisions and benchmarks in the repository, where people can check them.",
+        "**Find collaborators.** Open a seat for someone to join the crew, or an ask for a one-off job. Both appear on [Help wanted](/help-wanted).",
+        "**Launch.** When people can use it, choose a day and your build goes on that day's launch board.",
+      ],
+    },
+    { kind: "p", text: "Along the way, your build moves through four stages:" },
+    {
+      kind: "ul",
+      items: [
+        "**Idea:** a problem worth building for.",
+        "**Building:** there is code and a first milestone.",
+        "**On stage:** people can try it.",
+        "**In production:** real people use it.",
+      ],
+    },
+    {
+      kind: "p",
+      text: "You do not need to have everything worked out before you start. The point is to make the whole process visible, including the difficult parts.",
+    },
+    { kind: "h2", text: "Choose the right project" },
+    { kind: "p", text: "Not every application is a good candidate. The promising ones tend to have:" },
+    {
+      kind: "ul",
+      items: [
+        "Features that people already value.",
+        "More infrastructure or upkeep than the job seems to need.",
+        "Readable code, a documented API or a test suite to check against.",
+        "A scope you can split into milestones that are useful on their own.",
+      ],
+    },
+    {
+      kind: "p",
+      text: "Start with software you know well, because you will notice when something is missing. And have a reason beyond preferring another language. If a patch to the original would bring the same gain, send the patch.",
+    },
+    { kind: "h2", text: "Respect the work that came before" },
+    {
+      kind: "p",
+      text: "Every successful open source product stands on years of engineering, feedback and community work. A rewrite builds on that, so treat the people behind it well.",
+    },
+    {
+      kind: "ul",
+      items: [
+        "**Follow the licence.** They differ. [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) asks you to pass on the licence, mark changed files and keep the notices. [AGPL-3.0](https://choosealicense.com/licenses/agpl-3.0/) also asks you to keep the same licence and offer your source to people who use it over a network. With no licence at all, [GitHub's documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) says nobody may create derivative works.",
+        "**Use your own name and look,** unless you have permission. Vaultwarden was once called Bitwarden_RS, and was renamed to avoid confusion and trademark issues.",
+        "**Give credit.** Name the original and its maintainers where people will see it, and say plainly that yours is independent.",
+        "**Give back.** Talk to the original community, report the bugs you find, and share improvements.",
+      ],
+    },
+    { kind: "p", text: "This is general guidance, not legal advice. Ask a qualified person if you plan to sell or distribute what you build commercially." },
+    { kind: "h2", text: "The rewrite revolution starts with you" },
+    {
+      kind: "p",
+      text: "For a long time, the cost of building software made old compromises permanent. That is starting to change. The opportunity is not to replace open source. It is to build on what the community has already made, and find out what becomes possible now.",
+    },
+    {
+      kind: "p",
+      text: "**We want to see what you can rebuild.** Choose a project, gather a crew, open a repository and [start a build](/submit).",
+    },
+    {
+      kind: "p",
+      text: "openproduct is built on Orunbase, the foundation for your software factory.",
+    },
+  ],
+  sources: [
+    { label: "Cloudflare Docs: Workers pricing", href: "https://developers.cloudflare.com/workers/platform/pricing/" },
+    { label: "Cloudflare: rebuilding Next.js on Vite (vinext)", href: "https://blog.cloudflare.com/vinext" },
+    { label: "Vaultwarden: README", href: "https://github.com/dani-garcia/vaultwarden" },
+    { label: "Cloudflare: how we built Pingora", href: "https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/" },
+    { label: "Freeploy: README", href: "https://github.com/pullely/freeploy" },
+    { label: "Apache License 2.0", href: "https://www.apache.org/licenses/LICENSE-2.0" },
+    { label: "Choose a License: AGPL-3.0", href: "https://choosealicense.com/licenses/agpl-3.0/" },
+    { label: "GitHub Docs: licensing a repository", href: "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository" },
+  ],
+};
 
 const FIND_CONTRIBUTORS: Article = {
   slug: "how-to-find-contributors-for-open-source-projects",
@@ -501,7 +688,12 @@ const WHERE_TO_LAUNCH: Article = {
 };
 
 /** Every guide, newest first (and, for a tie, in the order they are best read). */
-export const ARTICLES: readonly Article[] = [FIND_CONTRIBUTORS, BUILD_IN_PUBLIC, WHERE_TO_LAUNCH];
+export const ARTICLES: readonly Article[] = [
+  REWRITE_CHALLENGE,
+  FIND_CONTRIBUTORS,
+  BUILD_IN_PUBLIC,
+  WHERE_TO_LAUNCH,
+];
 
 export function articleBySlug(slug: string): Article | null {
   return ARTICLES.find((article) => article.slug === slug) ?? null;

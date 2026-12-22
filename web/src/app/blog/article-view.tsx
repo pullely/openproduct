@@ -23,15 +23,17 @@ export function articleDate(day: string): string {
   });
 }
 
-/** A paragraph's text with its links drawn: this site's own through the
+/** A paragraph's text with its links and bold drawn: this site's own through the
  *  router, anything else as a plain anchor that opens in place. */
 export function Inline({ text }: { text: string }) {
   return (
     <>
       {inlineParts(text).map((part, index) => {
-        if (!("href" in part)) return part.text.split(/(`[^`]+`)/g).map((piece, at) =>
+        if (!("href" in part)) return part.text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((piece, at) =>
           piece.startsWith("`") && piece.endsWith("`") ? (
             <code key={`${index}-${at}`} className="font-mono text-[14px] text-foreground">{piece.slice(1, -1)}</code>
+          ) : piece.startsWith("**") && piece.endsWith("**") ? (
+            <strong key={`${index}-${at}`} className="font-semibold text-foreground">{piece.slice(2, -2)}</strong>
           ) : (
             piece
           ),
