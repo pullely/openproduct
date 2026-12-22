@@ -196,6 +196,10 @@ const REWRITE_CHALLENGE: Article = {
         "**Openness.** Keep the repository public, write down the big decisions, and say what is finished, what is missing and what is not supported.",
       ],
     },
+    {
+      kind: "p",
+      text: "If coding agents write much of your code, keep these standards as files that the agents and your pipeline can both read. That is the idea behind a software factory: a known starting point, written rules, and automatic checks before anything ships. Orunbase explains it in [why every team needs a software factory](https://orunbase.com/blog/rewrite-revolution/).",
+    },
     { kind: "h2", text: "How to take part" },
     { kind: "p", text: "[openproduct](/) is the public home for the challenge." },
     {
@@ -265,7 +269,7 @@ const REWRITE_CHALLENGE: Article = {
     },
     {
       kind: "p",
-      text: "openproduct is built on Orunbase, the foundation for your software factory.",
+      text: "openproduct is built on [Orunbase](https://orunbase.com/), the foundation for your software factory.",
     },
   ],
   sources: [
@@ -274,6 +278,8 @@ const REWRITE_CHALLENGE: Article = {
     { label: "Vaultwarden: README", href: "https://github.com/dani-garcia/vaultwarden" },
     { label: "Cloudflare: how we built Pingora", href: "https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/" },
     { label: "Freeploy: README", href: "https://github.com/pullely/freeploy" },
+    { label: "Orunbase: why every team needs a software factory", href: "https://orunbase.com/blog/rewrite-revolution/" },
+    { label: "Orunbase", href: "https://orunbase.com/" },
     { label: "Apache License 2.0", href: "https://www.apache.org/licenses/LICENSE-2.0" },
     { label: "Choose a License: AGPL-3.0", href: "https://choosealicense.com/licenses/agpl-3.0/" },
     { label: "GitHub Docs: licensing a repository", href: "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository" },
