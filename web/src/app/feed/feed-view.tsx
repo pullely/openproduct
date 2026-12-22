@@ -13,6 +13,8 @@ import {
   FEED_EMPTY_TITLE,
   FEED_FOCUS_CSS,
   HOME_HEADING,
+  HOME_LIST_PRODUCT,
+  HOME_WELCOME,
   feedPosts,
   openSeatsLine,
 } from "./feed-copy";
@@ -77,6 +79,20 @@ export function FeedView({
         <h1 id="feed-title" className="sr-only">
           {HOME_HEADING}
         </h1>
+        {/* THE WELCOME, for a visitor who is not signed in. In the document
+            for everybody (I6), and gone for a browser with a session: the
+            class is on the root before the first paint, so nothing moves.
+            `display`, not the shared auth-branch rule, which would keep an
+            empty box above a signed-in reader's first post. */}
+        <div
+          data-feed-welcome
+          className="flex items-center justify-between gap-x-5 gap-y-3 rounded-[16px] border border-border bg-card px-5 py-4 max-sm:flex-col max-sm:items-start max-sm:px-4 [.op-signed-in_&]:hidden"
+        >
+          <p className="m-0 text-[15px] leading-[1.5] text-foreground">{HOME_WELCOME}</p>
+          <AppLink href={HOME_LIST_PRODUCT.href} className={`${BTN_INK} max-sm:w-full ${FOCUS}`}>
+            {HOME_LIST_PRODUCT.label}
+          </AppLink>
+        </div>
         {posts.length > 0 ? (
           <FeedPosts held={posts.map((post) => post.id)} next={page.next} returnTo={returnTo}>
             <FeedCards posts={posts} returnTo={returnTo} />

@@ -63,8 +63,10 @@ out.
   card (`openAsks`); the two lists are still exempt from the catalog API's I8
   test by name, and join `/v1/products/{slug}` with their own release line.
   `helped` carries `listPublicHelped`'s consent rule with it.
-- **Posts written before AK2.** An ask opened before 2340 has a draft post
-  that names no ask; nothing links or publishes it.
+- **Posts written before AK2.** An ask opened before 2340 has a post that
+  names no ask. Migration 2345 links the fifteen that were published by hand;
+  one still in draft stays unlinked, and would read as a seat if it were
+  published.
 - **Seats as roles.** The word on the site is still "seat". Renaming it, a
   tag on a seat and on a crew member, and a seat's own pop-up are one change.
 - **"Can help with" on a person's page**, and a person's helped history

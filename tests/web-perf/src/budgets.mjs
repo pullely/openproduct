@@ -631,7 +631,15 @@ const BUDGETS = {
  *
  *   /product-00                                          doc   29_317 →   29_419  (measured 29,319)
  */
-  "/": { js: 169_662, doc: 19_294, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  /* ─── 2026-12-22: THE FRONT PAGE SAYS WHAT THE SITE IS ───
+ *
+ * One sentence and "List your product" above the feed, for a visitor who is
+ * not signed in, and in the document for everybody (I6). Measured in CI (job
+ * 157692190146); it moves to the measurement plus 100 bytes, as before.
+ *
+ *   /                                                    doc   19_294 →   19_548  (measured 19,448)
+ */
+  "/": { js: 169_662, doc: 19_548, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // THREE, AND IT HAS BEEN THREE SINCE CB1 — the number here was stale, and
   // it took a lane that failed on one run and passed on the next to notice.
   //
