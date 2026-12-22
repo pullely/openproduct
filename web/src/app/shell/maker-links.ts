@@ -7,6 +7,6 @@ import { SITE_LINKEDIN_URL, SITE_MAKER } from "@openproduct/contracts";
  */
 export const MAKER_LINKS: readonly { readonly label: string; readonly href: string }[] = [
   { label: "Orunbase", href: "https://orunbase.com" },
-  { label: SITE_MAKER.name, href: SITE_MAKER.url },
+  { label: `Made by ${SITE_MAKER.name}`, href: SITE_MAKER.url },
   { label: "LinkedIn", href: SITE_LINKEDIN_URL },
 ] as const;
