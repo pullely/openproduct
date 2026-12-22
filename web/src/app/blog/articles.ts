@@ -93,6 +93,157 @@ export function wordCount(article: Article): number {
 
 // ─── the guides ────────────────────────────────────────────────────────────
 
+const REWRITE_CHALLENGE: Article = {
+  slug: "rewrite-challenge",
+  title: "The rewrite revolution: a challenge to rebuild the software we self-host",
+  metaTitle: "The rewrite revolution: take the challenge",
+  description:
+    "Rebuilding popular self-hosted software on a leaner architecture is now within reach. Why it makes sense, how to do it fairly, and how to take part in public.",
+  keyword: "rewrite open source software",
+  keywords: ["rewrite open source software", "self-hosted software", "open source challenge", "software rewrite", "build in public"],
+  published: "2026-12-22",
+  updated: "2026-12-22",
+  checked: "2026-12-22",
+  body: [
+    {
+      kind: "p",
+      text: "Much of the software people run on their own servers was designed when writing code was the expensive part. Nobody built the same product twice if they could help it. That has changed. We think many good self-hosted products are now worth building a second time, on an architecture that costs less to run and takes less looking after. This post explains why, and invites you to try it in public.",
+    },
+    { kind: "h2", text: "Why rewrite something that already works?" },
+    {
+      kind: "p",
+      text: "The best self-hosted products have years of bug reports, careful decisions and loyal users behind them. A rewrite is not a verdict on that work. It starts from it.",
+    },
+    {
+      kind: "p",
+      text: "What can often be better is the cost of keeping one running. A typical self-hosted app is a group of processes that never stop: a web server, a database, a queue, a cache. They use memory at three in the morning when nobody is signed in, and somebody has to patch and back up every one of them. That was a sensible design when it was chosen. Today there are other options:",
+    },
+    {
+      kind: "ul",
+      items: [
+        "Platforms that charge for work done, not for being switched on. Cloudflare Workers, for example, [bills for requests and CPU time](https://developers.cloudflare.com/workers/platform/pricing/) and makes no charge for duration.",
+        "One installation that safely serves many teams, where each team would otherwise run its own copy.",
+        "Leaner programs that do the same job on a much smaller machine.",
+      ],
+    },
+    { kind: "h2", text: "What changed" },
+    {
+      kind: "p",
+      text: "The usual advice is to never rewrite from scratch, and there were good reasons for it. Rewrites took years, new features stopped while they went on, and the new version forgot things the old one knew.",
+    },
+    {
+      kind: "p",
+      text: "Coding agents have changed the first part. Earlier this year Cloudflare described [rebuilding the Next.js API on top of Vite](https://blog.cloudflare.com/vinext): one engineer directing AI, in under a week, for roughly $1,100 in tokens, covering 94% of the Next.js 16 API surface. Its author calls the result experimental, and that is the right word for any rewrite that young.",
+    },
+    {
+      kind: "p",
+      text: "The last part has not changed. Writing the code is now cheap, but knowing that it behaves like the original is not. This is why open source products are such good candidates. The code, the tests, the documentation and a copy you can run are all there to check your version against.",
+    },
+    { kind: "h2", text: "Rewrites that show it can work" },
+    {
+      kind: "ul",
+      items: [
+        "[Vaultwarden](https://github.com/dani-garcia/vaultwarden) is a server written in Rust that works with the official Bitwarden apps. Its README says it is meant for people hosting it themselves, where the official service might be too heavy to run.",
+        "[Pingora](https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/) is the proxy Cloudflare wrote in Rust to replace NGINX in its own network. Cloudflare reported about 70% less CPU and 67% less memory than its old service. Your numbers will differ, but it shows how large the gap can be.",
+        "[Freeploy](/freeploy) is a TypeScript port of Coolify, the self-hosted deploy panel. The panel [runs on Cloudflare Workers with its data in Postgres](https://github.com/pullely/freeploy), so there is no panel server to look after, and your apps still run on servers you own. It comes from the team behind openproduct, so read it as our own example. It is not affiliated with Coolify.",
+      ],
+    },
+    { kind: "h2", text: "The challenge" },
+    {
+      kind: "p",
+      text: "Pick an open source product that people host themselves. Rebuild it on a more efficient architecture. Do it in public on openproduct, from the first idea to something people can use.",
+    },
+    { kind: "p", text: "“More efficient” should mean something you can measure. For example:" },
+    {
+      kind: "ul",
+      items: [
+        "It costs less to run, above all when nobody is using it.",
+        "It needs a smaller server, or no server of its own.",
+        "One installation serves many teams.",
+        "There are fewer moving parts to patch, back up and restart.",
+      ],
+    },
+    {
+      kind: "p",
+      text: "This is an open challenge, not a contest. There is no entry form, and we have not set a deadline, a prize or a panel of judges. You join by opening a build. If any of that changes, we will update this page.",
+    },
+    { kind: "h2", text: "How to take part" },
+    {
+      kind: "ol",
+      items: [
+        "Choose the product, and read its licence before you read its code.",
+        "[Open a build](/submit). Give it a name and one line on what it does. In the pitch, say which product you are rebuilding and what will be more efficient. The form continues on Orunbase, where you sign in and set up the public workspace your listing comes from.",
+        "Link a public repository. A listing needs one that anyone can read.",
+        "Post the idea before the code. An [idea post](/docs/posting) says what the problem is, who has it and why now, so people can tell you what they would miss.",
+        "Ask for help. Open a seat for someone who wants to join the crew, or an ask for a one-off job such as testing one screen. Both appear on [Help wanted](/help-wanted).",
+        "Show the work. Post each feature and version as it ships, and move the stage along: Idea, Building, On stage, In production.",
+        "Launch when people can use it. You choose the day, and your build goes on that day's launch board.",
+      ],
+    },
+    {
+      kind: "p",
+      text: "If you have not shared unfinished work before, our guide on [building in public](/blog/building-in-public-guide) covers what to post and what to keep private.",
+    },
+    { kind: "h2", text: "What makes a good rewrite" },
+    {
+      kind: "ul",
+      items: [
+        "Proof that it behaves the same. Pick one version of the original and test against it. [Freeploy's README](https://github.com/pullely/freeploy) describes comparing each screen with a running Coolify, building API tests from Coolify's own API description, and checking the commands it sends to servers byte for byte.",
+        "A way in and a way out. People should be able to bring their data over, and take it away again.",
+        "Honest numbers. Measure both versions doing the same work on the same day, and publish how you did it. Say where yours is slower.",
+        "A clear list of what is missing. Nobody expects everything in the first release, but they do need to know before they switch.",
+        "Care with security. People may trust you with their servers and passwords. Give them a private way to report a problem.",
+        "A real reason to exist. A new language is not enough. If a patch to the original would bring the same gain, send the patch.",
+      ],
+    },
+    { kind: "h2", text: "Respect the original" },
+    {
+      kind: "p",
+      text: "The people who made the original did the hardest part: they worked out what the product should be. Treat them the way you would want to be treated.",
+    },
+    {
+      kind: "ul",
+      items: [
+        "Follow the licence. If you port code or copy text and designs, assume the original's licence applies to your version. [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0), for example, asks you to pass on the licence, mark the files you changed and keep the notices. [AGPL-3.0](https://choosealicense.com/licenses/agpl-3.0/) also asks you to keep the same licence and to offer the source of your modified version to people who use it over a network.",
+        "Check that there is a licence. If a repository has none, [GitHub's documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) says nobody may reproduce it, distribute it or create derivative works from it. Some projects also keep a few folders under different terms, so read the whole licence file.",
+        "Use your own name and logo. A code licence rarely covers the brand. Vaultwarden used to be called Bitwarden_RS, and [its README](https://github.com/dani-garcia/vaultwarden) says it was renamed to avoid confusion and trademark issues.",
+        "Give credit where people will see it: at the top of the README and on your listing. Say plainly whether you are affiliated with the original.",
+        "Talk to the maintainers before you launch. If you find a bug in the original along the way, report it to them.",
+      ],
+    },
+    {
+      kind: "p",
+      text: "This is general guidance, not legal advice. If you plan to sell what you build, ask someone qualified to read the licence with you.",
+    },
+    { kind: "h2", text: "Choosing your product" },
+    { kind: "p", text: "A good first choice is usually one that:" },
+    {
+      kind: "ul",
+      items: [
+        "You use yourself, so you will notice when something is wrong.",
+        "Has a clear open source licence.",
+        "Has tests, an API description or good documentation to check against.",
+        "Uses more server than the job seems to need.",
+        "Is small enough that you can finish a useful first version.",
+      ],
+    },
+    {
+      kind: "p",
+      text: "Got one in mind? [Open a build](/submit) and post the idea. If you would rather join someone else's, look through [Help wanted](/help-wanted) for a crew that needs you.",
+    },
+  ],
+  sources: [
+    { label: "Cloudflare Docs: Workers pricing", href: "https://developers.cloudflare.com/workers/platform/pricing/" },
+    { label: "Cloudflare: rebuilding Next.js on Vite (vinext)", href: "https://blog.cloudflare.com/vinext" },
+    { label: "Vaultwarden: README", href: "https://github.com/dani-garcia/vaultwarden" },
+    { label: "Cloudflare: how we built Pingora", href: "https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/" },
+    { label: "Freeploy: README", href: "https://github.com/pullely/freeploy" },
+    { label: "Apache License 2.0", href: "https://www.apache.org/licenses/LICENSE-2.0" },
+    { label: "Choose a License: AGPL-3.0", href: "https://choosealicense.com/licenses/agpl-3.0/" },
+    { label: "GitHub Docs: licensing a repository", href: "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository" },
+  ],
+};
+
 const FIND_CONTRIBUTORS: Article = {
   slug: "how-to-find-contributors-for-open-source-projects",
   title: "How to find contributors for your open source project",
@@ -501,7 +652,12 @@ const WHERE_TO_LAUNCH: Article = {
 };
 
 /** Every guide, newest first (and, for a tie, in the order they are best read). */
-export const ARTICLES: readonly Article[] = [FIND_CONTRIBUTORS, BUILD_IN_PUBLIC, WHERE_TO_LAUNCH];
+export const ARTICLES: readonly Article[] = [
+  REWRITE_CHALLENGE,
+  FIND_CONTRIBUTORS,
+  BUILD_IN_PUBLIC,
+  WHERE_TO_LAUNCH,
+];
 
 export function articleBySlug(slug: string): Article | null {
   return ARTICLES.find((article) => article.slug === slug) ?? null;
