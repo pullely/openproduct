@@ -40,12 +40,11 @@ export const HOME_DESCRIPTION =
 
 /**
  * The front page's welcome (platform review, 2026-12-22): what the site is,
- * in one sentence a first-time visitor can see, and the way to list a
- * product. The heading above is only read out, and a signed-out visitor on a
+ * in one short line (the owner's rule: no more text than that), and the way to
+ * list a product. The heading above is only read out, and a signed-out visitor on a
  * computer had no button to `/submit` anywhere on the page.
  */
-export const HOME_WELCOME =
-  "openproduct is a public directory of products built in the open, where you can try them, follow the work and help their makers.";
+export const HOME_WELCOME = "A directory of products built in the open.";
 export const HOME_LIST_PRODUCT = { label: "List your product", href: "/submit" } as const;
 
 /**

@@ -197,10 +197,10 @@ describe("an empty feed and a failed read are different pages", () => {
 });
 
 describe("the front page says what the site is, and offers the way in", () => {
-  it("one sentence and one button, above the first post", () => {
-    expect(HOME_WELCOME.startsWith("openproduct is ")).toBe(true);
-    // ONE sentence: its only full stop is the last character.
-    expect(HOME_WELCOME.indexOf(".")).toBe(HOME_WELCOME.length - 1);
+  it("one short line and one button, above the first post", () => {
+    expect(HOME_WELCOME).toBe("A directory of products built in the open.");
+    // It stays one line beside its button (the owner's rule).
+    expect(HOME_WELCOME.length).toBeLessThanOrEqual(50);
     expect(HOME_LIST_PRODUCT).toEqual({ label: "List your product", href: "/submit" });
     expect(existsSync(resolve(APP_DIR, "submit/page.tsx"))).toBe(true);
     const view = code(VIEW);
