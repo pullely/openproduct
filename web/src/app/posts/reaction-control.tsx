@@ -212,7 +212,7 @@ export function ReactionPicker({
           data-react-button
           title={mine ? PRODUCT_POST_REACTION_LABELS[mine] : "React"}
           className={`flex h-[40px] w-[40px] cursor-pointer list-none items-center justify-center rounded-full transition-colors max-sm:h-[44px] max-sm:w-[44px] [&::-webkit-details-marker]:hidden ${FOCUS} ${
-            mine ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+            mine ? "bg-secondary text-foreground" : "text-foreground hover:bg-secondary"
           }`}
         >
           {/* An icon alone (LR3, design §5.2); the word is its name. */}

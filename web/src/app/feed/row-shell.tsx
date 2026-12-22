@@ -104,7 +104,7 @@ export function RowShell({
             names to one destination — and once the title covers the row, this
             one is underneath the stretch and unreachable anyway. */}
         {entry.tagline ? (
-          <p className="m-0 mt-[2px] text-[15px] leading-[1.45] text-copy">{entry.tagline}</p>
+          <p className="m-0 mt-[2px] text-[14px] leading-[1.45] text-copy">{entry.tagline}</p>
         ) : null}
 
         <Meta entry={entry} />

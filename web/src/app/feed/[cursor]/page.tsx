@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { breadcrumbJsonLd } from "@openproduct/contracts";
+import { breadcrumbJsonLd, homeFeedItemId } from "@openproduct/contracts";
 
-import { fetchFeedPage } from "../../posts/posts-api";
+import { fetchHomeFeed } from "../../help/help-api";
 import { publicApexOrigin } from "../../public-api";
 import { BTN_SOFT, FOCUS } from "../../ui/design";
 import { JsonLd } from "../../ui/json-ld";
 import { AppLink } from "../../ui/link";
 
-import { FEED_CARD_ATTRIBUTE, FEED_TITLE, feedPagePath, feedPosts } from "../feed-copy";
+import { FEED_CARD_ATTRIBUTE, FEED_TITLE, feedPagePath } from "../feed-copy";
 import { FeedCards } from "../feed-cards";
 import { FeedPosts } from "../feed-posts";
 
@@ -47,9 +47,8 @@ export async function generateMetadata({ params }: { params: Promise<{ cursor: s
 
 export default async function FeedContinuedPage({ params }: { params: Promise<{ cursor: string }> }) {
   const { cursor } = await params;
-  const page = await fetchFeedPage(cursor);
+  const page = await fetchHomeFeed(cursor);
   if (page === null) notFound();
-  const posts = feedPosts(page.posts);
   const here = feedPagePath(cursor);
 
   return (
@@ -69,12 +68,12 @@ export default async function FeedContinuedPage({ params }: { params: Promise<{ 
           First page
         </AppLink>
       </nav>
-      {posts.length > 0 ? (
-        <FeedPosts held={posts.map((post) => post.id)} next={page.next} returnTo={here}>
-          <FeedCards posts={posts} returnTo={here} />
+      {page.items.length > 0 ? (
+        <FeedPosts held={page.items.map(homeFeedItemId)} next={page.next} heldHelp={page.heldHelp} returnTo={here}>
+          <FeedCards items={page.items} returnTo={here} />
         </FeedPosts>
       ) : (
-        <p className="m-0 rounded-[16px] bg-card px-7 py-9 text-center text-[15px] text-muted-foreground">Nothing on this page.</p>
+        <p className="m-0 rounded-[16px] bg-card px-7 py-9 text-center text-[14px] text-muted-foreground">Nothing on this page.</p>
       )}
     </main>
   );

@@ -15,7 +15,6 @@
 // opposite sides of the page, so the answer is kept in a module store and
 // asked for once.
 
-import * as React from "react";
 import { useSyncExternalStore } from "react";
 
 import { FOCUS, SIDE_CARD, SIDE_TITLE } from "../ui/design";
@@ -25,58 +24,13 @@ import { ProductTile } from "../ui/product-tile";
 import { isBuilt } from "../ui/stage";
 import { MilestoneSegments, StageMark } from "../ui/stage-mark";
 import { useOverlay } from "../ui/use-overlay";
-import { hintedSignedIn } from "../ui/use-toggle";
 import { subscribeVisitor, unknownVisitor, visitorSnapshot } from "../ui/visitor";
 
-import { FEED_MINE_PATH, followingCount, openSeatsLine, parseFeedMine, type FeedMine } from "./feed-copy";
-
-/** The narrowest window that draws a side column (`feed-view.tsx`). */
-const COLUMNS_QUERY = "(min-width: 900px)";
+import { followingCount, openSeatsLine } from "./feed-copy";
+import { useFeedMine } from "./use-feed-mine";
 
 /** How many followed products and people the Following card lists. */
 const FOLLOWING_SHOWN = 8;
-
-let mine: FeedMine | null = null;
-let asked = false;
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function ask(): void {
-  if (asked) return;
-  asked = true;
-  fetch(FEED_MINE_PATH, { headers: { accept: "application/json" }, credentials: "same-origin", cache: "no-store" })
-    // 204 is "signed out, or it could not be read": one answer, and the page
-    // is already the right page for it.
-    .then((response) => (response.status === 200 ? response.json() : null))
-    .then((body: unknown) => {
-      mine = parseFeedMine(body);
-      for (const listener of listeners) listener();
-    })
-    .catch(() => {});
-}
-
-const current = (): FeedMine | null => mine;
-const nothing = (): FeedMine | null => null;
-
-function useFeedMine(): FeedMine | null {
-  const state = useSyncExternalStore(subscribe, current, nothing);
-  // THE HINT, OR THE AUTHORITY. The cookie the boot script read is a guess
-  // made before paint; `/auth/session` is the answer, and the shell publishes
-  // it (`ui/visitor.ts`). Asking on either means a session whose hint cookie
-  // is missing or stale still gets its columns, one round trip later, rather
-  // than never until a reload.
-  const signedIn = useSyncExternalStore(subscribeVisitor, visitorSnapshot, unknownVisitor).signedIn;
-  React.useEffect(() => {
-    if ((hintedSignedIn() || signedIn) && window.matchMedia(COLUMNS_QUERY).matches) ask();
-  }, [signedIn]);
-  return state;
-}
 
 /**
  * The left column, signed in: the profile card (band, avatar, name, both to
@@ -94,7 +48,7 @@ export function FeedYou() {
 
   return (
     <div className="flex flex-col gap-3" data-feed-you>
-      <section aria-label="Your profile" className="overflow-hidden rounded-[16px] bg-card">
+      <section aria-label="Your profile" className="overflow-hidden rounded-[16px] border border-border bg-card">
         <div aria-hidden="true" className="h-[56px] bg-[linear-gradient(120deg,oklch(var(--amber-soft)),oklch(var(--sunken)))]" />
         <div className="-mt-8 flex flex-col items-center gap-1 px-4 pb-4 text-center">
           <AppLink
@@ -122,7 +76,7 @@ export function FeedYou() {
       </section>
 
       {data.products.length > 0 ? (
-        <section aria-labelledby="feed-your-products" className="flex flex-col gap-1 rounded-[16px] bg-card px-3 py-3.5">
+        <section aria-labelledby="feed-your-products" className="flex flex-col gap-1 rounded-[16px] border border-border bg-card px-3 py-3.5">
           <div className="flex items-baseline justify-between px-1.5 pb-1.5">
             <h2 id="feed-your-products" className="m-0 font-mono text-mono-label font-normal uppercase text-muted-foreground">
               Your products
@@ -139,7 +93,7 @@ export function FeedYou() {
                   <span className="flex items-center gap-2.5">
                     <ProductTile slug={product.slug} thumbnail={product.logo} size={32} />
                     <span className="flex min-w-0 flex-1 flex-col leading-[1.25]">
-                      <span className="truncate text-[15px] font-semibold">{product.slug}</span>
+                      <span className="truncate text-[14px] font-semibold">{product.slug}</span>
                       <StageMark stage={product.stage} counts={product.milestoneCounts} short />
                     </span>
                   </span>
@@ -189,7 +143,7 @@ export function FeedFollowing() {
           <li key={`product:${product.slug}`}>
             <AppLink
               href={`/${product.slug}`}
-              className={`flex min-h-[40px] items-center gap-2.5 text-[15px] font-semibold text-foreground no-underline hover:underline ${FOCUS}`}
+              className={`flex min-h-[40px] items-center gap-2.5 text-[14px] font-semibold text-foreground no-underline hover:underline ${FOCUS}`}
             >
               <ProductTile slug={product.slug} thumbnail={product.logo} size={32} />
               <span className="truncate">{product.name}</span>
@@ -200,7 +154,7 @@ export function FeedFollowing() {
           <li key={`person:${person.handle}`}>
             <AppLink
               href={`/@${person.handle}`}
-              className={`flex min-h-[40px] items-center gap-2.5 text-[15px] font-semibold text-foreground no-underline hover:underline ${FOCUS}`}
+              className={`flex min-h-[40px] items-center gap-2.5 text-[14px] font-semibold text-foreground no-underline hover:underline ${FOCUS}`}
             >
               <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sunken text-muted-foreground">
                 <PersonIcon className="h-4 w-4" />

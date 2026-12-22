@@ -13,10 +13,13 @@
  */
 import {
   BUILD_ORDER_LABEL,
+  TOPIC_FACET,
+  labelOf,
   type BuildOrder,
-  type ProductStage,
   type PublicProfileCard,
 } from "@openproduct/contracts";
+
+import { PUBLIC_STAGES, PUBLIC_STAGE_LABEL, publicStage, type PublicStage } from "../ui/stage";
 
 /**
  * The sorts the page offers, in the control's order.
@@ -74,15 +77,11 @@ export function productSortOfSegment(segment: unknown): ProductSort | null {
 }
 
 /**
- * The stage filter (openproduct-redesign OPR-3; boards `Products`,
- * `PhoneProducts`): everything, then each of the four stages in order
- * (openproduct-stages-crew SC-2). `all` is no filter; the others are the
- * contract's own stages.
+ * What the Stage filter offers: everything, and the three stages a reader is
+ * told (`ui/stage.ts`, `publicStage`). `on-stage` keeps its address below, so
+ * a link to it still opens, and lists the products being built.
  */
-export const PRODUCT_STAGE_FILTERS = ["all", "idea", "building", "stage", "production"] as const satisfies readonly (
-  | "all"
-  | ProductStage
-)[];
+export const PRODUCT_STAGE_FILTERS = ["all", ...PUBLIC_STAGES] as const;
 export type ProductStageFilter = (typeof PRODUCT_STAGE_FILTERS)[number];
 
 /** No filter: the page as it was before there were stages. */
@@ -91,10 +90,7 @@ export const DEFAULT_PRODUCT_STAGE: ProductStageFilter = "all";
 /** The filter's words (board `Products`). */
 export const PRODUCT_STAGE_FILTER_LABEL: Record<ProductStageFilter, string> = {
   all: "Everything",
-  idea: "Ideas",
-  building: "Building",
-  stage: "On stage",
-  production: "In production",
+  ...PUBLIC_STAGE_LABEL,
 };
 
 /**
@@ -113,7 +109,6 @@ export const PRODUCTS_STAGE_SEGMENT = "stage";
 export const PRODUCT_STAGE_SEGMENT: Record<Exclude<ProductStageFilter, "all">, string> = {
   idea: "ideas",
   building: "building",
-  stage: "on-stage",
   production: "in-production",
 };
 
@@ -125,6 +120,7 @@ export const PRODUCT_STAGE_SEGMENTS = Object.values(PRODUCT_STAGE_SEGMENT);
 /** The stage a `/products/stage/<segment>` address names, or null — and null
  *  is a 404, as an unpublished order is (`productSortOfSegment`). */
 export function productStageOfSegment(segment: unknown): Exclude<ProductStageFilter, "all"> | null {
+  if (segment === "on-stage") return "building";
   for (const [stage, word] of Object.entries(PRODUCT_STAGE_SEGMENT)) {
     if (segment === word) return stage as Exclude<ProductStageFilter, "all">;
   }
@@ -170,19 +166,18 @@ export type ProductStageCounts = Readonly<Record<ProductStageFilter, number>>;
  *  before OPR-3), or one that says a stage there no longer is, counts in
  *  `all` only: it is not guessed into any. */
 export function productStageCounts(cards: readonly Pick<PublicProfileCard, "stage">[]): ProductStageCounts {
-  const count = (stage: ProductStage) => cards.filter((card) => card.stage === stage).length;
+  const count = (stage: PublicStage) => filterByStage(cards, stage).length;
   return {
     all: cards.length,
     idea: count("idea"),
     building: count("building"),
-    stage: count("stage"),
     production: count("production"),
   };
 }
 
 /** The cards a stage filter keeps. `all` keeps every one. */
 export function filterByStage<T extends Pick<PublicProfileCard, "stage">>(cards: readonly T[], stage: ProductStageFilter): T[] {
-  return stage === "all" ? [...cards] : cards.filter((card) => card.stage === stage);
+  return stage === "all" ? [...cards] : cards.filter((card) => publicStage(card.stage) === stage);
 }
 
 const plural = (count: number, one: string, many: string) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
@@ -199,7 +194,7 @@ const plural = (count: number, one: string, many: string) => `${count.toLocaleSt
 export function productsCountLine(count: number, belowFloor = 0, stages: ProductStageCounts | null = null): string {
   const parts = [plural(count, "product", "products")];
   if (stages !== null) {
-    const built = stages.building + stages.stage + stages.production;
+    const built = stages.building + stages.production;
     parts.push(`${built.toLocaleString("en-US")} built`, plural(stages.idea, "idea", "ideas"));
   }
   if (belowFloor > 0) parts.push(`${belowFloor.toLocaleString("en-US")} more below the floor`);
@@ -219,23 +214,25 @@ export function openSeatsLabel(count: number): string {
   return plural(count, "open seat", "open seats");
 }
 
-/**
- * Does a card match what was typed into *Search products*?
- *
- * The board's own rule: the name or the pitch contains the words, without
- * regard to case. An empty search keeps everything. It filters the cards the
- * page holds; the header's search is the one that reads the whole catalogue.
- */
-export function matchesProductQuery(card: Pick<PublicProfileCard, "slug" | "tagline">, query: string): boolean {
-  const words = query.trim().toLowerCase();
-  if (words.length === 0) return true;
-  return card.slug.toLowerCase().includes(words) || (card.tagline ?? "").toLowerCase().includes(words);
+/** How many people upvoted a product: the public total, already discounted. */
+export function upvotesOf(card: Pick<PublicProfileCard, "metrics">): number {
+  const total = card.metrics.find((metric) => metric.key === "endorsements.total")?.value ?? 0;
+  return Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0;
 }
 
-/** What the list says when the search keeps nothing — the board's sentence. */
-export function noProductsMatch(query: string): string {
-  return `No products match “${query.trim()}”.`;
+/** Whether a product answers the search box: its name, what it is, its
+ *  category and what it is built with. */
+export function matchesProductQuery(
+  card: Pick<PublicProfileCard, "slug" | "tagline"> & Partial<Pick<PublicProfileCard, "category" | "stack">>,
+  query: string,
+): boolean {
+  const words = query.trim().toLowerCase();
+  if (words.length === 0) return true;
+  const category = card.category ? (labelOf(TOPIC_FACET, card.category) ?? card.category) : "";
+  return `${card.slug} ${card.tagline ?? ""} ${category} ${(card.stack ?? []).join(" ")}`.toLowerCase().includes(words);
 }
+
+export const PRODUCTS_NONE_MATCH = "No product matches. Clear the search or the stage filter to see them all.";
 
 /** What the list says when there is nothing listed at all. */
 export const PRODUCTS_EMPTY = "No products are listed yet.";

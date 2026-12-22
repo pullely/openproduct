@@ -3,19 +3,22 @@
 //
 // ONE CARD PER KIND, AND THE KIND IS THE CARD'S SHAPE, NOT A LABEL (design §2,
 // the owner's rule). Nothing here prints "Feature shipped" on a card for a
-// reader — the article carries the kind's name for a screen reader only:
+// reader — the article carries the kind's name for a screen reader only
+// (the shapes are the redesign's, RD-2):
 //
-//   feature  the launch card: an amber glow in its corner, the check badge,
-//            the feature's name, what it does, the milestone bars, "Try it"
+//   feature  a check badge and the feature's name, what it does, who it is
+//            for, "Try it"
 //   version  the release-notes panel: the version big and mono, then a row
 //            per line under Added / Changed / Fixed / Security
-//   idea     the lavender note with one square corner: "an idea, not built
-//            yet", the problem as a serif italic quote
-//   seat     the ticket: two notches, a dashed empty seat, "Take the seat";
-//            or, when the post is an ask's (AK-2), "Help with this" to the
-//            ask's row on the Asks tab, and "Closed" once the ask is
+//   idea     "An idea, not built yet", the problem as an italic quote, and
+//            who it is looking for
+//   seat     one short row in the help card's shape: "Help with this" to the
+//            ask it is about (AK-2), "See the role" to the crew's seats, and
+//            "Closed" once the ask is
 //   demo     in the vocabulary, recorded not typed (OPR4): a plain card with
 //            whatever it carries, so a demo in a feed never breaks the page
+//
+// Any of them can carry one picture (RD-4), drawn the same way on each.
 //
 // SERVER COMPONENTS. Everything a reader reads is drawn here from the post's
 // own blocks, the same bytes for everybody. The three islands are the ones
@@ -33,6 +36,7 @@ import type * as React from "react";
 
 import {
   PRODUCT_POST_KIND_LABELS,
+  helpItemPath,
   makerPath,
   productPostPagePath,
   type MilestoneCounts,
@@ -40,15 +44,13 @@ import {
 } from "@openproduct/contracts";
 
 import { PersonName } from "../ui/bits";
-import { BTN_SEAT, FOCUS, SEAT_RING } from "../ui/design";
+import { FOCUS } from "../ui/design";
 import { FollowButton } from "../ui/follow-button";
-import { PlusIcon } from "../ui/icons";
 import { AppLink } from "../ui/link";
 import { ProductTile } from "../ui/product-tile";
 import { IDEA_MARK, IDEA_NEEDS_BUILDER } from "../ui/stage";
 import { MilestoneSegments } from "../ui/stage-mark";
 import { absoluteOf } from "../ui/time";
-import { askRowHref } from "../[slug]/asks/asks-view";
 
 import {
   blockLines,
@@ -61,6 +63,7 @@ import {
   productSeatsPath,
 } from "./blocks";
 
+import { pictureSrc } from "./post-share-subject";
 import { commentCountLine, reactionCountLine, safeCounts } from "./reactions";
 
 /**
@@ -76,11 +79,21 @@ import { commentCountLine, reactionCountLine, safeCounts } from "./reactions";
  */
 export type PostCardVariant = "feed" | "product" | "person";
 
+/** A picture that is still in the writer's browser. */
+export interface LocalPicture {
+  readonly src: string;
+  readonly width: number;
+  readonly height: number;
+  readonly alt: string;
+}
+
 export interface PostCardProps {
   post: PublicProductPost;
   variant?: PostCardVariant;
   /** The page the card is on. Sign-in returns here, at the control pressed. */
   returnTo: string;
+  /** The look before posting: a picture not uploaded yet. */
+  picture?: LocalPicture | null;
   /**
    * The product's milestone counts, when the page holds fresher ones than the
    * post's own (`post.product.milestoneCounts`, which every post carries). A
@@ -176,9 +189,9 @@ export function ProductPostCard(props: PostCardProps) {
       aria-label={`${PRODUCT_POST_KIND_LABELS[post.kind]}: ${postHeadline(post)}`}
       data-post-card={post.kind}
       data-post-variant={variant}
-      className={`${POST_CARD_SHELL[post.kind]} scroll-mt-[80px] ${compact && post.kind !== "seat" ? "flex flex-col gap-3 px-[22px] py-5 max-sm:gap-2.5 max-sm:p-[14px]" : ""}`}
+      className={`${POST_CARD_SHELL[post.kind]} scroll-mt-[76px] ${compact && post.kind !== "seat" ? "flex flex-col gap-3 px-[22px] py-5 max-sm:gap-2.5 max-sm:p-[14px]" : ""}`}
     >
-      {compact ? null : <PostHead post={post} returnTo={props.returnTo} />}
+      {compact || post.kind === "seat" ? null : <PostHead post={post} returnTo={props.returnTo} />}
       <PostBody {...props} variant={variant} />
       {compact ? (
         post.kind === "seat" ? null : <CompactFooter post={post} actions={props.actions} />
@@ -217,7 +230,7 @@ function PostBody(props: PostCardProps & { variant: PostCardVariant }) {
 export function PostHead({ post, returnTo }: { post: PublicProductPost; returnTo: string }) {
   const href = `/${post.product.slug}`;
   return (
-    <div data-post-head className="flex items-center gap-3 px-4 pb-2 pt-3.5 max-sm:gap-2.5 max-sm:px-[14px] max-sm:pb-1.5 max-sm:pt-[14px]">
+    <div data-post-head className="flex items-center gap-3 px-4 pb-2 pt-3.5">
       <AppLink href={href} tabIndex={-1} aria-hidden="true" className="shrink-0">
         <ProductTile slug={post.product.slug} thumbnail={post.product.logo} size={44} />
       </AppLink>
@@ -226,7 +239,7 @@ export function PostHead({ post, returnTo }: { post: PublicProductPost; returnTo
         <AppLink href={href} className={`inline-flex min-h-[24px] items-center self-start font-semibold text-foreground no-underline hover:underline ${FOCUS}`}>
           {post.product.name}
         </AppLink>
-        <span className="text-[13px] text-muted-foreground">
+        <span className="text-[12px] text-muted-foreground">
           <Byline post={post} /> <time dateTime={post.publishedAt}>{postDate(post.publishedAt)}</time>
         </span>
       </div>
@@ -360,20 +373,57 @@ function linkHost(href: string): string {
   }
 }
 
+/**
+ * The picture a crew put on a post (RD-4): the same on every kind, cropped
+ * from the top at 420px so one tall screenshot cannot take the page. Its
+ * words are the crew's own description.
+ */
+function PostPicture({ post, picture }: { post: PublicProductPost; picture?: LocalPicture | null | undefined }) {
+  const shown = post.image ? { ...post.image, src: pictureSrc(post.image, 800) } : (picture ?? null);
+  if (!shown) return null;
+  return (
+    <figure data-post-picture className="m-0 overflow-hidden rounded-[12px] border border-border bg-secondary">
+      <img
+        src={shown.src}
+        srcSet={post.image && post.image.width > 800 ? `${pictureSrc(post.image, 800)} 800w, ${pictureSrc(post.image, 1600)} 1600w` : undefined}
+        sizes="(max-width: 640px) 92vw, 780px"
+        width={shown.width}
+        height={shown.height}
+        alt={shown.alt}
+        loading="lazy"
+        decoding="async"
+        className="block h-auto max-h-[420px] w-full object-cover object-top"
+      />
+    </figure>
+  );
+}
+
+/** The feed card's one line of small print: "For small teams". */
+function FactLine({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <p className="m-0 text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
+      <span className="font-semibold">{label}</span> {children}
+    </p>
+  );
+}
+
+const FEED_PAD = "grid gap-3 px-4 pt-1";
+const FEED_KICKER = "font-mono text-[12px] font-medium leading-[1.4] text-muted-foreground";
+
 function CheckBadge() {
   return (
     <span
       aria-hidden="true"
-      className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-secondary text-foreground max-sm:h-[26px] max-sm:w-[26px]"
+      className="grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-secondary text-foreground"
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="h-4 w-4 max-sm:h-3 max-sm:w-3">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="h-4 w-4">
         <path d="M5 12l5 5 9-10" />
       </svg>
     </span>
   );
 }
 
-function FeatureBody({ post, variant, milestoneCounts, headingLevel }: PostCardProps & { variant: PostCardVariant }) {
+function FeatureBody({ post, variant, milestoneCounts, headingLevel, picture }: PostCardProps & { variant: PostCardVariant }) {
   const compact = variant !== "feed";
   const what = blockText(post.blocks, "what");
   const forWho = blockText(post.blocks, "for");
@@ -382,36 +432,23 @@ function FeatureBody({ post, variant, milestoneCounts, headingLevel }: PostCardP
   const screenshot = blockLink(post.blocks, "screenshot");
   const demo = blockLink(post.blocks, "demo");
   return (
-    <div className={compact ? "contents" : "flex flex-col gap-3 px-4 pt-1 max-sm:gap-2 max-sm:px-[14px]"}>
-      <div className="flex items-center gap-2.5 max-sm:gap-2">
+    <div className={compact ? "contents" : FEED_PAD}>
+      <div className="flex items-center gap-2.5">
         <CheckBadge />
         <div className="flex min-w-0 flex-col">
           <PostTitle level={headingLevel}
-            className={`m-0 font-semibold leading-[1.2] tracking-[-0.02em] text-foreground [overflow-wrap:anywhere] max-sm:text-card-title ${
-              compact ? "text-[20px]" : "text-[21px]"
-            }`}
+            className="m-0 text-card-title font-semibold text-foreground [overflow-wrap:anywhere]"
           >
             {postHeadline(post)}
           </PostTitle>
           {compact ? <CompactMeta post={post} variant={variant} lead={milestone} /> : null}
         </div>
       </div>
-      {what ? <p className="m-0 whitespace-pre-line text-[15px] text-copy">{what}</p> : null}
-      {!compact && (forWho || milestone) ? (
-        <div className="flex flex-wrap gap-x-[18px] gap-y-1 text-[13px] text-muted-foreground">
-          {forWho ? (
-            <span>
-              <span className="font-semibold text-foreground">For</span> {forWho}
-            </span>
-          ) : null}
-          {milestone ? (
-            <span>
-              <span className="font-semibold text-foreground">Milestone</span> {milestone}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-      <MilestoneSegments counts={milestoneCounts ?? post.product.milestoneCounts} />
+      {what ? <p className="m-0 whitespace-pre-line text-[14px] text-copy">{what}</p> : null}
+      <PostPicture post={post} picture={picture} />
+      {!compact && forWho ? <FactLine label="For">{forWho}</FactLine> : null}
+      {!compact && milestone ? <FactLine label="Milestone">{milestone}</FactLine> : null}
+      {compact ? <MilestoneSegments counts={milestoneCounts ?? post.product.milestoneCounts} /> : null}
       {!compact && (screenshot || demo) ? (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
           {screenshot ? <OutLink href={screenshot}>See the screenshot</OutLink> : null}
@@ -426,11 +463,11 @@ function FeatureBody({ post, variant, milestoneCounts, headingLevel }: PostCardP
           href={tryLink}
           rel="nofollow noopener"
           data-post-try
-          className={`flex min-h-[52px] items-center justify-between gap-3 rounded-[12px] bg-secondary px-4 py-2.5 text-foreground no-underline transition-colors hover:bg-border ${FOCUS}`}
+          className={`flex min-h-[56px] items-center justify-between gap-3 rounded-[12px] bg-secondary px-4 py-2.5 text-foreground no-underline transition-colors hover:bg-border ${FOCUS}`}
         >
           <span className="flex min-w-0 flex-col">
-            <span className="text-[12px] font-semibold text-muted-foreground">Try it</span>
-            <span className="truncate text-[15px]">{linkHost(tryLink)}</span>
+            <span className="text-[12px] text-muted-foreground">Try it</span>
+            <span className="truncate text-[14px]">{linkHost(tryLink)}</span>
           </span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0">
             <path d="M7 17L17 7M9 7h8v8" />
@@ -452,210 +489,179 @@ const VERSION_GROUPS = [
   { block: "security", label: "Security", glyph: "!" },
 ] as const;
 
-function VersionBody({ post, variant, headingLevel }: PostCardProps & { variant: PostCardVariant }) {
+function VersionBody({ post, variant, headingLevel, picture }: PostCardProps & { variant: PostCardVariant }) {
   const compact = variant !== "feed";
   const breaking = blockText(post.blocks, "breaking");
   const rows = VERSION_GROUPS.flatMap((group) =>
     blockLines(post.blocks, group.block).map((text) => ({ ...group, text })),
   );
   return (
-    <div
-      data-release-notes
-      className={`flex flex-col gap-3 rounded-[14px] bg-version-soft px-[18px] py-4 max-sm:px-[14px] max-sm:py-3 ${
-        compact ? "" : "mx-[18px] mt-1 max-sm:mx-[14px]"
-      }`}
-    >
-      <div className="flex flex-col">
-        <span className="font-mono text-mono-label uppercase text-version">Release notes</span>
-        <PostTitle level={headingLevel}
-          className="m-0 font-mono text-[30px] font-medium leading-[1.1] tracking-[-0.02em] text-foreground [overflow-wrap:anywhere] max-sm:text-[24px]"
-        >
-          {postHeadline(post)}
-        </PostTitle>
-        {compact ? <CompactMeta post={post} variant={variant} tone="text-copy" /> : null}
+    <div className={compact ? "grid gap-3" : FEED_PAD}>
+      <div data-release-notes className="grid gap-2.5 rounded-[14px] bg-secondary px-[18px] py-4">
+        <div className="grid">
+          <span className={FEED_KICKER}>Release notes</span>
+          <PostTitle level={headingLevel} className="m-0 font-mono text-[28px] font-medium leading-[1.2] text-foreground [overflow-wrap:anywhere]">
+            {postHeadline(post)}
+          </PostTitle>
+          {compact ? <CompactMeta post={post} variant={variant} /> : null}
+        </div>
+        {rows.length > 0 ? (
+          <ul className="m-0 grid list-none p-0">
+            {rows.map((row, index) => (
+              <li key={`${row.block}-${index}`} className="grid grid-cols-[16px_60px_minmax(0,1fr)] gap-1.5 border-t border-dashed border-border-strong py-1.5">
+                <span aria-hidden="true" className="text-success">
+                  {row.glyph}
+                </span>
+                <span className="text-[13px] text-muted-foreground">{row.label}</span>
+                <span className="text-foreground [overflow-wrap:anywhere]">{row.text}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {breaking ? (
+          <p className="m-0 whitespace-pre-line border-t border-dashed border-border-strong pt-2 text-foreground">
+            <span className="font-semibold">Breaking change.</span> {breaking}
+          </p>
+        ) : null}
       </div>
-      {rows.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-          {rows.map((row, index) => (
-            <li key={`${row.block}-${index}`} className="flex gap-2.5 border-t border-dashed border-version/20 py-1.5">
-              <span aria-hidden="true" className={`w-3.5 shrink-0 font-mono text-label ${row.block === "security" ? "text-seat" : "text-success"}`}>
-                {row.glyph}
-              </span>
-              <span className="w-[70px] shrink-0 font-mono text-label text-version">{row.label}</span>
-              <span className="min-w-0 flex-1 text-[15px] text-foreground [overflow-wrap:anywhere]">{row.text}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {breaking ? (
-        <p className="m-0 whitespace-pre-line border-t border-dashed border-version/20 pt-2 text-[15px] text-foreground">
-          <span className="font-semibold">Breaking change.</span> {breaking}
-        </p>
-      ) : null}
-      {/* The deploy strip goes here (OPR5): where this version is running. */}
+      <PostPicture post={post} picture={picture} />
     </div>
   );
 }
 
-// ─── New idea: the lavender note ───────────────────────────────────────────
-
-function IdeaBody({ post, variant, seatHref, headingLevel }: PostCardProps & { variant: PostCardVariant }) {
+function IdeaBody({ post, variant, seatHref, headingLevel, picture }: PostCardProps & { variant: PostCardVariant }) {
   const compact = variant !== "feed";
   const detail = blockText(post.blocks, "detail");
   const who = blockText(post.blocks, "who");
   const whyNow = blockText(post.blocks, "why-now");
   const seats = blockText(post.blocks, "seats");
   const evidence = blockLink(post.blocks, "evidence");
+  const words = "m-0 text-[21px] font-normal italic leading-[1.35] text-foreground [overflow-wrap:anywhere]";
   return (
-    <div className={compact ? "contents" : "flex flex-col gap-3.5 px-[18px] pt-1 max-sm:gap-2.5 max-sm:px-4"}>
-      <span data-stage-mark="idea" className="font-mono text-mono-label uppercase text-idea">
+    <div className={compact ? "contents" : FEED_PAD}>
+      <span data-stage-mark="idea" className={FEED_KICKER}>
         {IDEA_MARK}
       </span>
       {headingLevel === 1 ? (
-        // On the post's own page the quote is the page's heading.
-        <h1
-          data-post-title
-          className="m-0 font-serif text-[22px] font-normal italic leading-[1.35] text-idea-deep [overflow-wrap:anywhere] max-sm:text-card-title"
-        >
+        <h1 data-post-title className={words}>
           {`“${postHeadline(post)}”`}
         </h1>
       ) : (
-        <blockquote
-          data-post-title
-          className="m-0 font-serif text-[22px] italic leading-[1.35] text-idea-deep [overflow-wrap:anywhere] max-sm:text-card-title"
-        >
+        <blockquote data-post-title className={words}>
           {`“${postHeadline(post)}”`}
         </blockquote>
       )}
       {compact ? <CompactMeta post={post} variant={variant} /> : null}
-      {detail ? <p className="m-0 whitespace-pre-line text-[15px] text-idea-deep">{detail}</p> : null}
-      {who || whyNow || evidence ? (
-        <div className="flex flex-col gap-1 text-[13px] text-idea-deep">
-          {who ? (
-            <span>
-              <span className="font-semibold">Who has it:</span> {who}
-            </span>
-          ) : null}
-          {whyNow ? (
-            <span>
-              <span className="font-semibold">Why now:</span> {whyNow}
-            </span>
-          ) : null}
-          {evidence ? (
-            <span>
-              <OutLink href={evidence} className="text-idea">
-                Evidence
-              </OutLink>
-            </span>
-          ) : null}
-        </div>
+      {detail ? <p className="m-0 whitespace-pre-line text-[14px] text-copy">{detail}</p> : null}
+      {who ? <FactLine label="Who has it:">{who}</FactLine> : null}
+      {whyNow ? <FactLine label="Why now:">{whyNow}</FactLine> : null}
+      {/* The whole line is the way to the seats: an idea asks for people, and
+          a second button on the card would say it twice. */}
+      <p className="m-0 text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
+        Looking for:{" "}
+        <AppLink
+          href={seatHref ?? productSeatsPath(post.product.slug, post.product.stage)}
+          data-post-seat
+          className={`text-muted-foreground no-underline hover:text-foreground hover:underline ${FOCUS}`}
+        >
+          {seats ?? IDEA_NEEDS_BUILDER}
+        </AppLink>
+      </p>
+      <PostPicture post={post} picture={picture} />
+      {evidence ? (
+        <p className="m-0 text-[13px]">
+          <OutLink href={evidence}>Evidence</OutLink>
+        </p>
       ) : null}
-      {compact ? null : (
-        <div className="flex items-center justify-between gap-2.5 rounded-[14px] border-[1.5px] border-dashed border-idea/35 px-3.5 py-3 text-[13px] text-idea-deep max-sm:px-3 max-sm:py-2.5">
-          <span className="min-w-0 [overflow-wrap:anywhere]">{seats ?? IDEA_NEEDS_BUILDER}</span>
-          <AppLink
-            href={seatHref ?? productSeatsPath(post.product.slug, post.product.stage)}
-            data-post-seat
-            className={`flex min-h-[40px] shrink-0 items-center rounded-full bg-idea-deep px-3.5 font-semibold text-idea-wash no-underline hover:opacity-90 max-sm:min-h-[44px] ${FOCUS}`}
-          >
-            Take a seat
-          </AppLink>
-        </div>
-      )}
     </div>
   );
 }
 
-// ─── Help wanted: the ticket ───────────────────────────────────────────────
-
-/**
- * What the ticket offers. A seat's post: "Take the seat". An ask's post
- * (AK-2) — an ask joins nobody to the crew — "Help with this", to the ask's
- * row on the product's Asks tab while the ask is open, and a plain "Closed"
- * once it is: the post stays, and there is nothing left to offer.
- */
-function SeatAction({ post, seatHref, className }: { post: PublicProductPost; seatHref: string | undefined; className: string }) {
-  if (post.ask) {
-    if (post.ask.status !== "open") {
-      return (
-        <span data-post-ask-closed className={`inline-flex h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-border px-[18px] text-[15px] font-semibold text-muted-foreground max-sm:h-[44px]`}>
-          Closed
-        </span>
-      );
-    }
+/** A seat post's one act: the ask it was published about, or the crew's open
+ *  seats. A closed ask says so and leads nowhere. */
+function SeatAction({ post, seatHref }: { post: PublicProductPost; seatHref: string | undefined }) {
+  if (post.ask && post.ask.status !== "open") {
     return (
-      <AppLink href={askRowHref(post.product.slug, post.ask.id)} data-post-ask className={`${BTN_SEAT} ${className} ${FOCUS}`}>
-        Help with this
-      </AppLink>
+      <span data-post-ask-closed className="inline-flex h-[40px] shrink-0 items-center whitespace-nowrap rounded-full border border-border px-[17px] text-[14px] text-muted-foreground max-sm:h-[44px]">
+        Closed
+      </span>
     );
   }
+  const target = post.ask
+    ? { href: helpItemPath(post.product.slug, post.ask.id), label: "Help with this", mark: { "data-post-ask": true } }
+    : { href: seatHref ?? productSeatsPath(post.product.slug, post.product.stage), label: "See the role", mark: { "data-post-seat": true } };
   return (
-    <AppLink href={seatHref ?? productSeatsPath(post.product.slug, post.product.stage)} data-post-seat className={`${BTN_SEAT} ${className} ${FOCUS}`}>
-      Take the seat
+    <AppLink
+      href={target.href}
+      {...target.mark}
+      className={`inline-flex h-[40px] shrink-0 items-center whitespace-nowrap rounded-full bg-secondary px-[17px] text-[14px] text-foreground no-underline hover:bg-border max-sm:h-[44px] ${FOCUS}`}
+    >
+      {target.label}
     </AppLink>
   );
 }
 
-/** The ticket's two notches: the page colour, half outside the card. */
+/**
+ * A post that asks for help: one short row, in the shape of the help card
+ * (`help/help-card.tsx`), on every surface. It was a tall ticket with a
+ * dashed ring; the owner asked for it to stop taking the screen (RD-3).
+ *
+ * Home draws the ask itself rather than the post about it, so this is what a
+ * product's Updates, a person's page and the post's own page show.
+ */
 function SeatBody({ post, variant, seatHref, headingLevel }: PostCardProps & { variant: PostCardVariant }) {
   const what = blockText(post.blocks, "what");
   const sub = [blockText(post.blocks, "time"), blockText(post.blocks, "return"), blockText(post.blocks, "skills")]
     .filter((part): part is string => part !== null)
     .join(" · ");
-  // An ask is one-off help, not a seat on the crew: the kicker says which.
-  const kicker = post.ask ? "One-off help" : "Open seat";
-  if (variant !== "feed") {
-    // The list's ticket (boards `Product`, `Person`): the seat on its side.
-    return (
-      <div className="flex flex-wrap items-center gap-4 px-5 py-3.5 max-sm:px-[18px] max-sm:py-[14px]">
-        <span aria-hidden="true" className={`flex h-[52px] w-[52px] items-center justify-center border-2 text-seat max-sm:h-[44px] max-sm:w-[44px] ${SEAT_RING}`}>
-          <PlusIcon className="h-5 w-5 shrink-0" />
-        </span>
-        <div className="flex min-w-0 flex-[1_1_220px] flex-col border-l-2 border-dashed border-border pl-4">
-          <span className="font-mono text-mono-label uppercase text-seat-ink">
-            {variant === "person" ? `${kicker} · ${post.product.name}` : kicker}
-          </span>
-          <PostTitle level={headingLevel} className="m-0 text-card-title font-semibold tracking-[-0.015em] text-foreground [overflow-wrap:anywhere]">
-            {postHeadline(post)}
-          </PostTitle>
-          {sub ? <span className="text-[13px] text-muted-foreground">{sub}</span> : null}
-        </div>
-        <SeatAction post={post} seatHref={seatHref} className="max-sm:text-[13px]" />
-      </div>
-    );
-  }
+  const whole = headingLevel === 1;
   return (
-    <div className="mx-[22px] mt-1.5 flex flex-col items-center gap-2.5 border-t-2 border-dashed border-border pb-1 pt-[18px] text-center max-sm:mx-[14px]">
-      <span aria-hidden="true" data-empty-seat className={`flex h-16 w-16 items-center justify-center border-2 text-seat ${SEAT_RING}`}>
-        <PlusIcon className="h-6 w-6 shrink-0" />
-      </span>
-      <span className="font-mono text-mono-label uppercase text-seat-ink">{post.ask ? kicker : "Open seat on the crew"}</span>
-      <PostTitle level={headingLevel} className="m-0 text-[21px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground [overflow-wrap:anywhere] max-sm:text-card-title">
-        {postHeadline(post)}
-      </PostTitle>
-      {what ? <p className="m-0 max-w-[440px] whitespace-pre-line text-[15px] text-copy">{what}</p> : null}
-      {sub ? <span className="text-[13px] text-muted-foreground">{sub}</span> : null}
-      <SeatAction post={post} seatHref={seatHref} className="px-[22px]" />
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-3 ${whole ? "px-4 pt-1" : "px-6 py-[18px] max-sm:px-4"}`}>
+      {whole ? null : (
+        <AppLink href={`/${post.product.slug}`} tabIndex={-1} aria-hidden="true" className="shrink-0 self-start">
+          <ProductTile slug={post.product.slug} thumbnail={post.product.logo} size={48} />
+        </AppLink>
+      )}
+      <div className="grid min-w-0 flex-[1_1_220px] justify-items-start gap-2">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[14px]">
+          {whole ? null : (
+            <AppLink href={`/${post.product.slug}`} className={`font-medium text-foreground no-underline hover:underline ${FOCUS}`}>
+              {post.product.name}
+            </AppLink>
+          )}
+          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-secondary px-[11px] py-[3px] text-[13px] font-medium text-foreground">
+            Help wanted · {post.ask ? "Ask" : "Open seat"}
+          </span>
+        </div>
+        <PostTitle level={headingLevel} className="m-0 text-card-title font-semibold text-foreground [overflow-wrap:anywhere]">
+          {postHeadline(post)}
+        </PostTitle>
+        {whole && what ? <p className="m-0 whitespace-pre-line text-[14px] text-copy">{what}</p> : null}
+        {sub ? <span className="text-[13px] text-muted-foreground">{sub}</span> : null}
+        {variant === "feed" ? null : <CompactMeta post={post} variant={variant} />}
+      </div>
+      <SeatAction post={post} seatHref={seatHref} />
     </div>
   );
 }
 
 // ─── Demo: in the vocabulary, drawn plainly until OPR4 ─────────────────────
 
-function DemoBody({ post, variant, headingLevel }: PostCardProps & { variant: PostCardVariant }) {
+function DemoBody({ post, variant, headingLevel, picture }: PostCardProps & { variant: PostCardVariant }) {
   const compact = variant !== "feed";
   const blocks = drawnBlocks("demo", post.blocks, ["title"]);
   return (
-    <div className={compact ? "contents" : "flex flex-col gap-1 px-4 pt-0.5 max-sm:px-[14px]"}>
+    <div className={compact ? "contents" : FEED_PAD}>
       <PostTitle level={headingLevel} className="m-0 text-card-title font-semibold tracking-[-0.015em] text-foreground [overflow-wrap:anywhere]">
         {postHeadline(post)}
       </PostTitle>
       {compact ? <CompactMeta post={post} variant={variant} /> : null}
       {blocks.map((entry) => (
-        <p key={entry.spec.id} className="m-0 whitespace-pre-line text-[15px] text-copy">
+        <p key={entry.spec.id} className="m-0 whitespace-pre-line text-[14px] text-copy">
           {entry.text}
         </p>
       ))}
+      <PostPicture post={post} picture={picture} />
     </div>
   );
 }
@@ -674,7 +680,7 @@ export function PostBlocks({ post, skip = [] }: { post: Pick<PublicProductPost, 
       {blocks.map((entry) => (
         <div key={entry.spec.id} className="flex flex-col gap-0.5">
           <dt className="text-[13px] font-semibold text-foreground">{entry.spec.label}</dt>
-          <dd className="m-0 text-[15px] text-copy [overflow-wrap:anywhere]">
+          <dd className="m-0 text-[14px] text-copy [overflow-wrap:anywhere]">
             {entry.spec.type === "lines" ? (
               <ul className="m-0 flex list-disc flex-col gap-0.5 pl-5">
                 {entry.lines.map((line, index) => (

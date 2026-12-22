@@ -6,12 +6,13 @@
 
 import {
   POSTING_DOCS_PATH,
+  homeFeedItemId,
   isProductStage,
   type FollowedProduct,
+  type HomeFeedItem,
   type MediaThumbnail,
   type MilestoneCounts,
   type ProductStage,
-  type PublicProductPost,
   type PublicProductPostAuthor,
 } from "@openproduct/contracts";
 
@@ -57,7 +58,7 @@ export function feedPagePath(cursor: string): string {
   return `/feed/${encodeURIComponent(cursor)}`;
 }
 
-/** The same page as JSON, for *Show more* to append in place. */
+/** The same page as JSON, for the list to append in place. */
 export function feedPageDataPath(cursor: string): string {
   return `${feedPagePath(cursor)}/posts`;
 }
@@ -85,45 +86,27 @@ export const FEED_FAILED_LINE =
 // ─── the list ──────────────────────────────────────────────────────────────
 
 /**
- * The posts a feed list draws: PUBLISHED ones only, each once.
- *
- * The public read only ever sends published posts; this is the page's own
- * check on top of it, so a draft handed over by mistake is not counted, not
- * keyed and not asked about — the card would draw nothing for it either.
- * `more` is a page appended after the first: a post that moved between two
- * reads could arrive twice, and is drawn once.
+ * The cards a page appended after the first adds: each once, and none the
+ * list already holds (`heldIds`: the server-drawn page's cards, by id; a post
+ * that moved between two reads could arrive twice).
  */
-export function feedPosts(
-  held: readonly PublicProductPost[],
-  more: readonly PublicProductPost[] = [],
-): PublicProductPost[] {
-  const seen = new Set<string>();
-  const out: PublicProductPost[] = [];
-  for (const post of [...held, ...more]) {
-    if (!isPublishedPost(post) || seen.has(post.id)) continue;
-    seen.add(post.id);
-    out.push(post);
+export function feedMoreItems(heldIds: readonly string[], more: readonly HomeFeedItem[]): HomeFeedItem[] {
+  const seen = new Set<string>(heldIds);
+  const out: HomeFeedItem[] = [];
+  for (const item of more) {
+    if (item.type === "post" && !isPublishedPost(item.post)) continue;
+    const id = homeFeedItemId(item);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(item);
   }
   return out;
 }
 
-/**
- * The posts a page appended by *Show more* adds: published, each once, and
- * none the list already holds (`heldIds` — the server-drawn page's posts, by
- * id; a post that moved between two reads could arrive twice).
- */
-export function feedMorePosts(
-  heldIds: readonly string[],
-  more: readonly PublicProductPost[],
-): PublicProductPost[] {
-  const seen = new Set<string>(heldIds);
-  const out: PublicProductPost[] = [];
-  for (const post of more) {
-    if (!isPublishedPost(post) || seen.has(post.id)) continue;
-    seen.add(post.id);
-    out.push(post);
-  }
-  return out;
+/** The feed's last line, when the one-in-four rule kept some help posts back:
+ *  they are not gone, they are on Help wanted. */
+export function heldHelpLine(held: number): string {
+  return `${held} more ${held === 1 ? "way" : "ways"} to help ${held === 1 ? "is" : "are"} on Help wanted`;
 }
 
 // ─── the side columns ──────────────────────────────────────────────────────
@@ -215,28 +198,5 @@ export function parseFeedMine(body: unknown): FeedMine | null {
   return { products: mine, following: { products: followedProducts, people: followedPeople } };
 }
 
-// ─── focus as you scroll ───────────────────────────────────────────────────
-
-/** The attribute a feed card's list item wears; the rule below finds it. */
+/** The attribute a feed card's list item wears, for a test and a style. */
 export const FEED_CARD_ATTRIBUTE = "data-feed-card";
-
-/**
- * The board's "focus as you scroll": a card fully on screen is at rest, and
- * one entering or leaving sits very slightly back (scale .985).
- *
- * A SCROLL-DRIVEN ANIMATION, AS THE BOARD HAS IT, and nothing else: no
- * script, no observer, no state. It is a transform, so it moves no layout
- * (nothing for CLS to count), and it is inside `@supports` and
- * `prefers-reduced-motion: no-preference`, so a browser without view
- * timelines and a reader who asked for less motion both get the plain list.
- *
- * THE BOARD ALSO DIMS (opacity .85). That half is deliberately absent: the
- * muted text is 4.5:1 on the card at full opacity (design §3), so any
- * dimming puts the words of a card that is half on screen under AA — and the
- * first card below the fold is in exactly that state when the page loads.
- */
-export const FEED_FOCUS_CSS =
-  "@media (prefers-reduced-motion: no-preference){@supports (animation-timeline: view()){" +
-  "@keyframes op-feed-focus{entry 0%{transform:scale(.985)}entry 100%{transform:scale(1)}exit 0%{transform:scale(1)}exit 100%{transform:scale(.985)}}" +
-  `[${FEED_CARD_ATTRIBUTE}]{transform-origin:50% 50%;animation:op-feed-focus linear both;animation-timeline:view();animation-range:entry 0% exit 100%}` +
-  "}}";

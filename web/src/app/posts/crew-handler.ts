@@ -62,6 +62,7 @@ import {
   reorderCrewMilestones,
   resolveCrew,
   setCrewMilestoneShipped,
+  setCrewPostImage,
   updateCrewMilestone,
   updateCrewPost,
   updateCrewProfile,
@@ -322,6 +323,21 @@ export async function handlePostWrite(call: CrewCall): Promise<CrewAnswer> {
       ? productPostPagePath(call.slug, post.id)
       : withQuery(composePostPagePath(call.slug), { draft: post.id });
   return { kind: "redirect", to: withQuery(returnTarget(call.fields, fallback), { notice, post: post.id }) };
+}
+
+/** Put a picture on a post, or take it off (RD-4). Always JSON: a form
+ *  without script writes a post without one. */
+export async function handlePostImage(
+  call: CrewCall,
+  postId: string,
+  picture: { readonly bytes: ArrayBuffer; readonly type: string; readonly alt: string } | null,
+): Promise<CrewAnswer> {
+  if (!call.token) return json(401, null);
+  const crew = await crewFor(call, `/${call.slug}`);
+  if (!crew.ok) return crew.answer.kind === "signin" ? json(401, null) : crew.answer;
+  const result = await setCrewPostImage(crew.token, crew.ids, postId, picture, call.fetchImpl);
+  if (result.kind === "unauthorized") return json(401, null);
+  return result.kind === "ok" ? json(200, { data: result.data }) : failure(call, `/${call.slug}`, result);
 }
 
 /** `GET /{slug}/manage/posts` — the product's posts, drafts included. */

@@ -69,14 +69,14 @@ export type CrewIds = Pick<OverlayCrew, "org" | "profile">;
 async function crewRequest<T>(
   token: string,
   path: string,
-  init: { method: string; body?: unknown },
+  init: { method: string; body?: unknown; raw?: { bytes: ArrayBuffer; type: string } },
   fetchImpl: CrewFetch = fetch,
 ): Promise<CrewResult<T>> {
   try {
     const res = await fetchImpl(`${publicApiBase()}${path}`, {
       method: init.method,
-      headers: meHeaders(token, init.body !== undefined),
-      ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+      headers: init.raw ? { ...meHeaders(token, false), "content-type": init.raw.type } : meHeaders(token, init.body !== undefined),
+      ...(init.raw ? { body: init.raw.bytes } : init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
       cache: "no-store",
     });
     if (res.status === 401) return { kind: "unauthorized" };
@@ -181,6 +181,20 @@ export function updateCrewPost(
     { method: "PATCH", body: { blocks } },
     fetchImpl,
   );
+}
+
+/** RD-4 — the post's one picture: its bytes to the gateway, or nothing to
+ *  take it off. */
+export function setCrewPostImage(
+  token: string,
+  ids: CrewIds,
+  postId: string,
+  picture: { readonly bytes: ArrayBuffer; readonly type: string; readonly alt: string } | null,
+  fetchImpl?: CrewFetch,
+): Promise<CrewResult<{ post: CrewProductPost }>> {
+  const path = PRODUCT_POST_API.crewPostImage(ids.org, ids.profile, postId);
+  if (!picture) return crewRequest(token, path, { method: "DELETE" }, fetchImpl);
+  return crewRequest(token, `${path}?alt=${encodeURIComponent(picture.alt)}`, { method: "POST", raw: picture }, fetchImpl);
 }
 
 /** Publish a draft. Nothing publishes without a crew member pressing Post. */
