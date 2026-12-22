@@ -100,7 +100,7 @@ import {
 } from "./media";
 import { BuiltWithCard, DetailsCard, SimilarCard, builtWithOf, longDay } from "./product-side";
 import { MakerReserveBoot } from "./reserve-boot";
-import { SECTION_ATTRIBUTE } from "./sections";
+import { SECTION_ATTRIBUTE, SECTION_PROSE } from "./sections";
 import {
   PRODUCT_HOME_TAB,
   PRODUCT_TABS_LABEL,
@@ -360,7 +360,7 @@ async function ShippingPage({
                   <Fragment key={fact}>
                     {index > 0 ? " · " : null}
                     {index === 0 && profile.category ? (
-                      <AppLink href={topicPath(profile.category)} className={`tap-h text-muted-foreground no-underline hover:underline ${FOCUS}`}>
+                      <AppLink href={topicPath(profile.category)} className={`tap text-muted-foreground no-underline hover:underline ${FOCUS}`}>
                         {fact}
                       </AppLink>
                     ) : (
@@ -503,7 +503,7 @@ function AboutTab({ profile, now }: { profile: PublicProfile; now: number }) {
           // The maintainer's own words, as plain text. Deliberately NOT
           // markdown-to-HTML: this string comes from a form and ends up on a
           // page anyone can read.
-          <p className="m-0 whitespace-pre-wrap text-[14px] leading-[1.55] text-foreground [overflow-wrap:anywhere]">{profile.pitch}</p>
+          <p className={`m-0 whitespace-pre-wrap [overflow-wrap:anywhere] ${SECTION_PROSE}`}>{profile.pitch}</p>
         ) : (
           <p className="m-0 text-[14px] leading-[1.55] text-muted-foreground">Nothing written here yet.</p>
         )}
@@ -535,7 +535,7 @@ function AboutTab({ profile, now }: { profile: PublicProfile; now: number }) {
       {/* PV4 — WHAT CHANGED. Absent entirely when there is no earlier
           snapshot — see `changes.tsx`. */}
       <Changes changes={profile.changes} now={now} />
-      <LaunchesCard launches={profile.launches} />
+      <LaunchesCard launches={profile.launches} latest={profile.launch} />
     </>
   );
 }
@@ -629,7 +629,7 @@ function MilestonesCard({
 /** PP5 — LAUNCHES, newest first, each with where the board put it and how
  *  many spoke under it — READ from the feed's own rows (OL-2a). Absent when
  *  there is none. */
-function LaunchesCard({ launches }: { launches: PublicProfile["launches"] }) {
+function LaunchesCard({ launches, latest }: { launches: PublicProfile["launches"]; latest: PublicProfile["launch"] }) {
   if (launches.length === 0) return null;
   return (
     <section id="launches" aria-labelledby="launches-heading" className={TAB_CARD} {...{ [SECTION_ATTRIBUTE]: true }}>
@@ -649,7 +649,12 @@ function LaunchesCard({ launches }: { launches: PublicProfile["launches"] }) {
             </span>
             <span className="flex items-baseline gap-4 text-[13px] tabular-nums text-muted-foreground">
               {entry.rank !== null && entry.of !== null ? (
-                <span className="text-foreground" title={`${entry.counted ?? 0} upvotes counted on ${entry.day}`}>
+                <span
+                  className="text-foreground"
+                  title={`${entry.counted ?? 0} upvotes counted on ${entry.day}${
+                    latest?.day === entry.day && latest.ineligible > 0 ? `, and ${latest.ineligible} from accounts younger than the launch` : ""
+                  }`}
+                >
                   {ordinal(entry.rank)} of {entry.of}
                 </span>
               ) : (
@@ -804,7 +809,9 @@ function CrewTab({ profile, help }: { profile: PublicProfile; help: readonly Hel
           <AddSeatLink slug={slug} />
           <SectionEditLink slug={slug} card="people" what="the open seats" />
         </div>
-        {seats.length === 0 ? (
+        {help === null ? (
+          <p className={EMPTY}>Couldn&rsquo;t load the open seats just now.</p>
+        ) : seats.length === 0 ? (
           <p className={EMPTY}>No open seats right now.</p>
         ) : (
           <ul className={HELP_ITEMS}>

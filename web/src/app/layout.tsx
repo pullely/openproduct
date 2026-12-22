@@ -152,7 +152,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // The light page's own colour (`--background`, #FFFFFF since LR1). Light is the
+  // The top bar's own colour (`--card`), which is what a phone's status bar sits on. Light is the
   // default ramp — a reader gets dark only by choosing it (globals.css) — and
   // this is a build-time fact in the document, the same for every visitor.
   themeColor: "#ffffff",

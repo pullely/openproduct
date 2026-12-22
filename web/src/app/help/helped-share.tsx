@@ -18,7 +18,8 @@ import { BTN_PRIMARY, BTN_SOFT, FOCUS } from "../ui/design-core";
 export function HelpedShare({ item, mine }: { item: HelpItem; mine: MyAskReply | null }) {
   const credited = mine !== null && askCredited(mine);
   const tag = item.tag;
-  const url = shareAddress(siteOrigin(), `/${item.product.slug}`);
+  const origin = siteOrigin();
+  const url = shareAddress(origin ?? "", `/${item.product.slug}`);
   const written = React.useMemo(
     () =>
       tag === null
@@ -32,7 +33,7 @@ export function HelpedShare({ item, mine }: { item: HelpItem; mine: MyAskReply |
   // follows, since the words before it said less than is now true.
   React.useEffect(() => setText(written), [written]);
   const field = React.useId();
-  if (mine === null || !askShareable(mine) || tag === null) return null;
+  if (origin === null || mine === null || !askShareable(mine) || tag === null) return null;
   const links = askShareLinks(text);
   const button = `cursor-pointer border-0 no-underline ${FOCUS}`;
   return (

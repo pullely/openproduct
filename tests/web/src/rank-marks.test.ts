@@ -1,9 +1,9 @@
 // Rank marks on the listing page and the share card (openproduct-worldclass-v2 PP4).
 //
 // The rule lives in the contract (`marks.ts`, tested there). What is pinned
-// here is what the web layer owns: the page renders marks only through
-// `rankMarks` and never a hand-written badge; each pill links the board it
-// came from; the share card carries only `cardMark`'s dated form.
+// here is what the web layer owns: the product page says a launch's place from
+// the document and never by hand, beside a link to the board it came from; the
+// share card carries only `cardMark`'s dated form.
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,15 +19,21 @@ const code = (file: string) =>
     .replace(/^\s*\/\/.*$/gm, "");
 
 describe("the page", () => {
-  it("renders marks from the contract, never a literal badge", () => {
+  it("says where a launch placed from the document's own rank, never a literal badge", () => {
+    // RD-5: the product page has no pill in its header. Each launch is a line
+    // on About, with its place among that day's launches, and the day links
+    // to the board it came from.
     const page = code("[slug]/product-page.tsx");
-    expect(page).toContain("const marks = rankMarks(profile.launch, dayOf(now));");
-    expect(page).toMatch(/\{marks\.map\(\(mark\) => \(/);
-    expect(page).toContain("href={mark.href}");
-    expect(page).toContain("title={mark.title}");
-    expect(page).toContain("formulaHref(mark.formula)");
-    // The old hand-written pill is gone; a badge the contract did not derive
-    // is a badge somebody conferred.
+    const launches = page.slice(page.indexOf("function LaunchesCard("), page.indexOf("function UpdatesTab("));
+    expect(page).toContain("<LaunchesCard launches={profile.launches} latest={profile.launch} />");
+    expect(launches).toContain("if (launches.length === 0) return null;");
+    expect(launches).toContain("{entry.rank !== null && entry.of !== null ? (");
+    expect(launches).toContain("{ordinal(entry.rank)} of {entry.of}");
+    expect(launches).toContain("title={`${entry.counted ?? 0} upvotes counted on ${entry.day}${");
+    expect(launches).toContain("href={`/launches/${entry.day}`}");
+    // A day nobody has ranked yet says that, rather than nothing.
+    expect(launches).toContain("not yet ranked");
+    // A badge the contract did not derive is a badge somebody conferred.
     expect(page).not.toMatch(/>\s*#1 today\s*</);
     expect(page).not.toMatch(/firstToday/);
   });

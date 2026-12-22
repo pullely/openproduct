@@ -129,6 +129,8 @@ describe("the rail cannot offer a value whose page would be empty", () => {
     indexable: true,
     publishedAt: "2026-08-01T00:00:00Z",
     metrics: [],
+    followers: 0,
+    cover: null,
     thumbnail: null,
   });
 

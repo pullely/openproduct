@@ -20,10 +20,9 @@ export interface ShareSubject {
   readonly image: { readonly src: string; readonly alt: string } | null;
 }
 
-/** The page's whole address: the site's own when this build knows it. */
-export function shareAddress(origin: string | null, path: string): string {
-  const base = origin ?? (typeof window === "undefined" ? "" : window.location.origin);
-  return `${base}${path}`;
+/** The page's whole address, on the site's own public host. */
+export function shareAddress(origin: string, path: string): string {
+  return `${origin}${path}`;
 }
 
 /** LinkedIn takes the address and nothing else: its page reads the title and

@@ -1,4 +1,4 @@
-import { MARK_SHAPES } from "../shell/logomark";
+import { MARK_SHAPES } from "../shell/mark-shapes";
 
 /**
  * openproduct's own browser-tab mark: the header's logo, from the same

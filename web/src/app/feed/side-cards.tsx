@@ -1,6 +1,7 @@
 import type * as React from "react";
 import { helpCensus, type HelpItem, type PublicProfileCard } from "@openproduct/contracts";
 
+import { SECTION_ATTRIBUTE } from "../[slug]/sections";
 import { BTN_SOFT, FOCUS, SIDE_CARD, SIDE_TITLE } from "../ui/design";
 import { AppLink } from "../ui/link";
 import { ProductTile } from "../ui/product-tile";
@@ -18,8 +19,12 @@ export function ProductRow({ product, line, returnTo }: { product: Pick<WorthFol
   return (
     <li className="flex items-center gap-2.5" data-side-product={product.slug}>
       <ProductTile slug={product.slug} thumbnail={product.thumbnail} size={40} />
-      <span className="grid min-w-0 flex-1">
-        <AppLink href={`/${product.slug}`} className={`truncate font-semibold text-foreground no-underline hover:underline ${FOCUS}`}>
+      <span className="relative grid min-w-0 flex-1">
+        {/* The whole of the name and its line is the link, 44px on a phone. */}
+        <AppLink
+          href={`/${product.slug}`}
+          className={`truncate font-semibold text-foreground no-underline after:absolute after:inset-0 after:content-[''] hover:underline max-sm:after:-inset-y-1 ${FOCUS}`}
+        >
           {product.slug}
         </AppLink>
         <span className="truncate text-[12px] text-muted-foreground">{line}</span>
@@ -42,7 +47,7 @@ export function SideCard({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-heading`} className={`${SIDE_CARD} scroll-mt-[80px] !gap-3.5`} data-side-card={id}>
+    <section id={id} aria-labelledby={`${id}-heading`} className={`${SIDE_CARD} scroll-mt-[80px] !gap-3.5`} data-side-card={id} {...{ [SECTION_ATTRIBUTE]: true }}>
       <div className="flex items-center justify-between gap-2.5">
         <h2 id={`${id}-heading`} tabIndex={-1} className={`${SIDE_TITLE} outline-none`}>
           {title}

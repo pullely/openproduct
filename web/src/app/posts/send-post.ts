@@ -61,6 +61,7 @@ export async function sendPost(
 ): Promise<SendResult> {
   try {
     let id = draft;
+    const resumed = id !== null;
     if (id === null) {
       const made = await act(slug, { intent: "create", kind: post.kind, blocks: post.blocks }, null);
       if (made.kind !== "ok") return made;
@@ -69,6 +70,10 @@ export async function sendPost(
     if (post.picture) {
       const put = await sendPicture(slug, id, post.picture);
       if (put.kind !== "ok") return put;
+    } else if (resumed) {
+      // The draft may hold a picture the maker has since taken off.
+      const taken = await sendPicture(slug, id, null);
+      if (taken.kind !== "ok") return taken;
     }
     return await act(slug, { intent: "publish", post: id, kind: post.kind, blocks: post.blocks }, id);
   } catch {

@@ -199,12 +199,12 @@ export default async function ProductPostPage({ params }: PageProps) {
             <ReactionPicker postId={post.id} returnTo={here} />
             <a
               href={`#${POST_COMMENT_ID}`}
-              aria-label="Comment"
               title="Comment"
               data-post-comment-count={comments}
               className={`inline-flex h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-full px-[11px] text-[13px] text-foreground no-underline hover:bg-secondary max-sm:h-[44px] max-sm:min-w-[44px] ${FOCUS}`}
             >
               <Glyph d={G_COMMENT} />
+              <span className="sr-only">Comment</span>
               <LiveBump base={comments} conversation={conversationKey("thread", post.threadId ?? post.id)} />
             </a>
             <ShareButton subject={postShare(post)} />

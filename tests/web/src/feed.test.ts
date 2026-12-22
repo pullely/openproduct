@@ -3,8 +3,7 @@
 // The GROUPING is tested in packages/contracts and the READ in tests/core.
 // What is pinned here is what the web layer is responsible for:
 //
-//   - `/` lists the products under the title Products (it becomes the feed
-//     of posts in OPR2); `/products` is the same view, with its other sorts at
+//   - `/` is the feed; `/products` lists the products, with its other sorts at
 //     `/products/by/<order>`; `/launches` redirects to `/` from next.config.mjs
 //   - nothing on the page decides an order (OL-2a)
 //   - the row is the design's fourteen measurements, and a fact it does not
@@ -20,11 +19,12 @@ import { fileURLToPath } from "node:url";
 import { BUILD_ORDERS, catalogueMomentCopy } from "@openproduct/contracts";
 import {
   PRODUCTS_EMPTY,
+  PRODUCTS_NONE_MATCH,
   PRODUCT_SORTS,
   PRODUCT_SORT_LABEL,
   openSeatsLabel,
 } from "@openproduct-web/app/feed/products";
-import { stageMarkText } from "@openproduct-web/app/ui/stage";
+import { PUBLIC_STAGE_LABEL, publicStage, stageMarkText } from "@openproduct-web/app/ui/stage";
 import { ordinal } from "@openproduct-web/app/ui/ordinal";
 import { hueFor, initialsOf } from "@openproduct-web/app/feed/tile";
 
@@ -45,8 +45,10 @@ describe("`/` is the feed, and `/products` lists the products (openproduct-redes
     // Through OPR1 this address drew the Products view; that list is
     // `/products` now and nothing here draws it. `feed-of-posts.test.ts`
     // holds what the feed itself must do.
-    expect(page).toContain('<FeedView page={page} directory={directory?.projects ?? null} returnTo="/" />');
-    expect(page).toContain("fetchFeedPage()");
+    expect(page).toContain('<FeedView page={page} directory={directory?.projects ?? null} help={help ?? []} returnTo="/" />');
+    // Home's own order (`contracts/feed-mix.ts`), read once, with the two
+    // side columns' reads beside it.
+    expect(page).toContain("Promise.all([fetchHomeFeed(), fetchDirectoryPage(), fetchHelp()])");
     // SEO pass (2026-12-20): the front page's title says what the site is.
     expect(page).toContain('title: "openproduct — a directory of products built in public"');
     expect(page).not.toContain("ProductsView");
@@ -65,13 +67,13 @@ describe("`/` is the feed, and `/products` lists the products (openproduct-redes
     expect(existsSync(resolve(APP_DIR, "feed/feed.tsx"))).toBe(false);
   });
 
-  it("the view is titled Products, with one h1, the count beside it and the sort", () => {
+  it("the view is titled Products, with one h1, the sort, the stage filter and the count", () => {
     const view = read("feed/products-view.tsx");
     expect(view.match(/<h1\b/g)).toHaveLength(1);
-    expect(view).toContain("<h1 className={PAGE_TITLE}>Products</h1>");
-    expect(view).toContain("{productsCountLine(products.count, products.belowFloor, products.stages)}");
+    expect(view).toContain("<h1 className={`${PAGE_TITLE} mb-4`}>Products</h1>");
+    // The count is said, not drawn: each stage's own count is on the filter.
+    expect(view).toMatch(/<p className="sr-only" data-products-count>\s*\{productsCountLine\(products\.count, products\.belowFloor, products\.stages\)\}/);
     // OPR-3 — the sort keeps the stage filter the page is on.
-    expect(view).toContain("<SortMenu current={sort} stage={stage} />");
     expect(view).toContain("sort={<SortControl current={sort} stage={stage} />}");
     // The default sort is the catalogue's first page, continued by cursor;
     // any other sort is the whole catalogue, ordered by the contract.
@@ -80,35 +82,44 @@ describe("`/` is the feed, and `/products` lists the products (openproduct-redes
     expect(view).toContain("orderBuilds(directory.projects, sort)");
     expect(view).toContain("orderBuilds(all, sort)");
     expect(view).toContain("ordered.slice(0, BUILD_ORDER_PAGE_SIZE)");
-    // OPR-3 — the stage filter is drawn, beside the list, from the stage the
-    // catalogue's cards carry (`products-and-seats.test.ts` holds its
-    // addresses). Its words live in `products.ts`, not in the view.
-    expect(view).toContain("<StageFilter current={stage} sort={sort} counts={products.stages} />");
+    // The stage filter is drawn from the stage the catalogue's cards carry
+    // (`products-and-seats.test.ts` holds its addresses), inside the panel the
+    // Filters button opens. The button says whether the panel is open and
+    // names it, and the panel starts open on an address that picks a stage.
+    // Its words live in `products.ts`, not in the view.
+    expect(view).toContain("filter={<StageFilter current={stage} sort={sort} counts={products.stages} />}");
+    expect(view).toContain("filtered={stage !== DEFAULT_PRODUCT_STAGE}");
+    const list = read("feed/product-list.tsx");
+    expect(list).toContain("aria-expanded={open}");
+    expect(list).toContain('aria-controls="products-filters"');
+    expect(list).toContain('<div id="products-filters" hidden={!open}>');
+    expect(list).toContain("React.useState(filtered || panelOpen)");
     expect(code("feed/products-view.tsx")).not.toMatch(/Shipping|Ideas/);
   });
 
-  it("the card is the board's: face, name, category, stage, pitch, seats and Follow", () => {
+  it("the card says what the product is, how far along it is, and what it wants, and offers Follow", () => {
     const card = read("feed/product-card.tsx");
-    expect(card).toContain("<ProductTile slug={card.slug} thumbnail={card.thumbnail} size={44} />");
-    expect(card).toContain("text-card-title font-semibold");
-    // OPR-3 — the stage mark sits where OPR1 put a line of facts (the board
-    // has the stage there; a listing had none then).
-    // …with the product's progress from the card's own counts: "3 OF 4" in
-    // the mark and the bars under it, for a shipping product.
-    expect(card).toContain("<StageMark stage={card.stage} counts={card.milestoneCounts} short />");
-    expect(card).toContain("{!idea ? <MilestoneSegments counts={card.milestoneCounts} /> : null}");
-    expect(card).not.toContain("productFacts");
-    // Two lines of pitch at most.
-    expect(card).toContain("line-clamp-2");
-    // The seats link is drawn only when a seat is open, and goes to Help wanted.
-    expect(card).toMatch(/card\.roleOpeningCount > 0 \? \(\s*<AppLink\s+href="\/help-wanted"/);
-    expect(card).toContain("{openSeatsLabel(card.roleOpeningCount)}");
+    expect(card).toContain("<ProductTile slug={card.slug} thumbnail={card.thumbnail} size={52} />");
+    expect(card).toContain("<Cover slug={card.slug} cover={card.cover ?? null} logo={card.thumbnail} eager={eager} />");
+    // The name is a heading, under the page's one h1.
+    expect(card).toMatch(/<h2 className="[^"]*text-\[20px\] font-semibold/);
+    // The stage, only when the card says one, and the milestones it counted.
+    expect(card).toContain("{isProductStage(card.stage) ? <StageTag stage={card.stage} /> : null}");
+    expect(card).toContain("<MilestoneBars counts={card.milestoneCounts} />");
+    // A few lines of pitch at most, so one product cannot take the page.
+    expect(card).toContain("line-clamp-3");
+    // The help link is drawn only when a seat or an ask is open, and goes to
+    // that product's own list on Help wanted.
+    expect(card).toContain("const ways = card.roleOpeningCount + card.openAskCount;");
+    expect(card).toMatch(/ways > 0 \? \(\s*<AppLink\s+href=\{helpOfProduct\(card\.slug\)\}/);
     // Follow follows the LISTING, through the overlay.
     expect(card).toContain("<FollowProduct slug={card.slug} returnTo={returnTo} />");
     const follow = read("feed/follow-product.tsx");
     expect(follow).toContain('followKey({ kind: "listing", value: slug })');
     expect(follow).toContain('useToggle("follows", key, !following)');
     expect(follow).toContain("aria-pressed={following}");
+    // The two counts are the card's own metrics, never a number made here.
+    expect(card).toContain("upvotes={upvotesOf(card)}");
     // The card invents nothing: no rank, no comment count, no vote — and the
     // stage's words are `ui/stage.ts`'s, never spelt on the card.
     expect(card).not.toContain("#discussion");
@@ -119,10 +130,17 @@ describe("`/` is the feed, and `/products` lists the products (openproduct-redes
     expect(existsSync(resolve(APP_DIR, "feed/build-tile.tsx"))).toBe(false);
   });
 
-  it("the card says the stage in the stage's own words, and counts its open seats", () => {
-    // OPR-3 — the line of observed facts (changes, upvotes, 7 days) left the
-    // card with the board's stage mark; what is observed about a product is
-    // on its own page. The mark's words are one function's.
+  it("a stage is said in the stage's own words, and three of them to a visitor", () => {
+    // The tag on a card and on a product's page reads one table, which folds
+    // the crew's "On stage" into the product being built.
+    expect(read("ui/stage-tag.tsx")).toContain("{PUBLIC_STAGE_LABEL[shown]}");
+    expect((["idea", "building", "stage", "production"] as const).map((stage) => PUBLIC_STAGE_LABEL[publicStage(stage)])).toEqual([
+      "Idea",
+      "Being built",
+      "Being built",
+      "In production",
+    ]);
+    // The mark, where a list still draws it, has one function's words.
     expect(stageMarkText("building", null, { short: true })).toBe("Building");
     expect(stageMarkText("stage", { shipped: 3, total: 4 }, { short: true })).toBe("On stage · 3 of 4");
     expect(stageMarkText("production", null, { short: true })).toBe("In production");
@@ -136,11 +154,15 @@ describe("`/` is the feed, and `/products` lists the products (openproduct-redes
     expect([...PRODUCT_SORTS]).toEqual(["most-active", "newest", "upvoted"]);
     expect(PRODUCT_SORTS.map((sort) => PRODUCT_SORT_LABEL[sort])).toEqual(["Most active", "Newest", "Upvoted"]);
     const control = read("feed/sort-control.tsx");
-    expect(control.match(/href=\{productsPath\(sort, stage\)\}/g)).toHaveLength(2);
-    expect(control).toContain('aria-current={sort === current ? "page" : undefined}');
+    // One control at every width: three links, so it needs no script to open
+    // on a phone either, and the row is a labelled landmark.
+    expect(control.match(/href=\{productsPath\(sort, stage\)\}/g)).toHaveLength(1);
+    expect(control).toContain("PRODUCT_SORTS.map((sort) => {");
+    expect(control).toContain("const on = sort === current;");
+    expect(control).toContain('aria-current={on ? "page" : undefined}');
+    expect(control).toContain('<nav aria-label="Sort"');
     expect(control).not.toContain('"use client"');
-    // The phone's control opens without JavaScript.
-    expect(control).toContain("<details data-product-sort-menu");
+    expect(control).not.toMatch(/<details|<button|max-sm:hidden/);
     expect(control).not.toMatch(/endorse/);
   });
 
@@ -195,21 +217,22 @@ describe("`/` is the feed, and `/products` lists the products (openproduct-redes
     );
   });
 
-  it("Help wanted is its own page of seats, and the old address redirects", () => {
-    // OPR-3 — the page's body is `seats-view.tsx`, which its two filtered
-    // addresses (`stage/[stage]`) also draw.
+  it("Help wanted is its own page of everything a product asks for, and the old address redirects", () => {
+    // The page's body is `seats-view.tsx`, which its filtered addresses
+    // (`stage/[stage]`) also draw.
     const page = read("help-wanted/page.tsx");
     expect(page).toContain("return <HelpWantedView />;");
     const view = read("help-wanted/seats-view.tsx");
     expect(view.match(/<h1\b/g)).toHaveLength(1);
-    expect(view).toContain("<h1 className={PAGE_TITLE}>Help wanted</h1>");
-    // The products with a seat or an ask open: the Most active order the
-    // contract's Roles order keeps, narrowed to those that want help (AK-2).
-    expect(view).toContain('orderBuilds(cards, "most-active").filter(wantsHelp)');
-    expect(view).toContain(
-      "<SeatCard key={entry.seat.id} seat={entry.seat} action={seatAction(entry.seat, { consoleOrigin: origin })} />",
-    );
-    expect(view).toContain("<AskCard key={entry.ask.id} ask={entry.ask} />");
+    expect(view).toContain("<h1 className={`${PAGE_TITLE} mb-4`}>Help wanted</h1>");
+    // Every ask, poll and open seat, in the order the API gives them: the
+    // page narrows to a stage and never re-orders.
+    expect(view).toContain("const items = await fetchHelp();");
+    expect(view).toContain("<HelpList key={stage} items={atSeatStage(items, stage)} />");
+    // A list that could not be read says so; it is not an empty one (OD5).
+    expect(view).toContain("if (items === null) {");
+    expect(view).toContain("<FailurePanel");
+    expect(read("help-wanted/help-list.tsx")).toContain("<HelpCard");
     expect(view).not.toMatch(/searchParams|cookies\(|headers\(/);
     expect(page).toContain("export const revalidate = 60;");
     expect(page).toContain("${publicApexOrigin()}/help-wanted`");
@@ -224,7 +247,10 @@ describe("`/` is the feed, and `/products` lists the products (openproduct-redes
     // An empty room and a locked door look nothing alike to a visitor (OD5).
     expect(view).toContain("if (products === null) {");
     expect(view).toContain("<FailurePanel");
-    expect(read("feed/product-list.tsx")).toContain("{searching ? noProductsMatch(query) : PRODUCTS_EMPTY}");
+    expect(read("feed/product-list.tsx")).toContain("{searching || filtered ? PRODUCTS_NONE_MATCH : PRODUCTS_EMPTY}");
+    // A search or a stage with nothing in it is a third answer, and says how
+    // to get back to the whole list.
+    expect(PRODUCTS_NONE_MATCH).toBe("No product matches. Clear the search or the stage filter to see them all.");
     expect(PRODUCTS_EMPTY).toBe("No products are listed yet.");
   });
 });
@@ -350,7 +376,7 @@ describe("the row is the design's own measurements", () => {
       "rounded-[6px]", // `#1 today`
       "text-[11.5px]", // badges and licence
       "tracking-[0.04em]", // licence letter-spacing
-      "text-[15px] leading-[1.45]", // tagline
+      "text-[14px] leading-[1.45]", // tagline: the page's own text size
       "text-[13px]", // meta
     ]) {
       expect([measurement, row.includes(measurement)]).toEqual([measurement, true]);
@@ -452,12 +478,12 @@ describe("no link promises a directory that no longer exists", () => {
     expect(day).not.toMatch(/DIRECTORY_PATH|topicDirectoryPath/);
   });
 
-  it("the wordmark and the Feed pill point at the root; Products has an address of its own", () => {
+  it("the wordmark and the Home row point at the root; Products has an address of its own", () => {
     expect(read("shell/top-panel.tsx")).toContain('href="/"');
     const shell = read("shell/shell.ts");
-    // OPR1 — the header is Feed, Products, Help wanted. `/products` is in
+    // The sections are Home, Products, Help wanted. `/products` is in
     // the shell again, and this time it is a page (above), not a promise.
-    expect(shell).toContain('{ id: "feed", label: "Feed", href: "/", icon: "feed" }');
+    expect(shell).toContain('{ id: "feed", label: "Home", href: "/", icon: "feed" }');
     expect(shell).toContain('{ id: "products", label: "Products", href: "/products", icon: "products" }');
     expect(existsSync(resolve(APP_DIR, "products/page.tsx"))).toBe(true);
   });
@@ -466,33 +492,31 @@ describe("no link promises a directory that no longer exists", () => {
 describe("UV1 — where a listing placed on the day it launched", () => {
   const page = read("[slug]/product-page.tsx");
 
-  it("renders the row only when there IS a placement", () => {
-    // OL3 left this row out because the rank was not unmeasured — it did not
-    // exist. UV1 gives it one, and keeps the same rule: no launch, or a day
-    // the sweep has not reached, renders NO ROW rather than a dash (OPC-C).
-    expect(page).toContain("{profile.launch ? (");
-    expect(page).toContain("Rank that day");
-    // And the absence is the projection's, not a conditional invented here:
-    // the wire carries no `launch` key at all when there is nothing to say.
-    expect(page).not.toMatch(/profile\.launch\s*\?\?/);
-    expect(page).not.toMatch(/launch\s*===\s*null/);
+  it("renders the launches only when there ARE some, and says when a day is not ranked yet", () => {
+    // No launch renders NO CARD rather than a dash (OPC-C). A day the sweep
+    // has not reached has no position, and says that in words.
+    expect(page).toContain("if (launches.length === 0) return null;");
+    expect(page).toContain("entry.rank !== null && entry.of !== null ? (");
+    expect(page).toContain("not yet ranked");
+    // And the absence is the projection's, not a fallback invented here.
+    expect(page).not.toMatch(/entry\.(rank|of)\s*\?\?/);
   });
 
   it("scales the ordinal, and links the day to its own board", () => {
     // A position a reader cannot scale is a number they have to take on
     // trust. "2nd of 11" says how crowded the day was; "2nd" does not.
-    expect(page).toContain("{ordinal(profile.launch.rank)} of {profile.launch.of}");
+    expect(page).toContain("{ordinal(entry.rank)} of {entry.of}");
     // OPC-4 — the claim is checkable in one click, against the board that
     // made it.
-    expect(page).toContain("`/launches/${profile.launch.day}`");
+    expect(page).toContain("href={`/launches/${entry.day}`}");
   });
 
   it("carries the accountability pair where a maker can find it", () => {
     // LC3 published `ineligible` beside `counted` so a maker whose launch was
     // shared somewhere popular can reconcile the position against the total
-    // on their own page. The row is small, so the pair rides as its title.
-    expect(page).toContain("profile.launch.counted");
-    expect(page).toContain("profile.launch.ineligible > 0");
+    // on their own page. The pair rides as the position's title.
+    expect(page).toMatch(/entry\.counted|profile\.launch\.counted/);
+    expect(page).toMatch(/ineligible > 0/);
   });
 });
 
@@ -521,7 +545,7 @@ describe("the ordinal", () => {
 describe("OS5 — the catalogue's moment is on the page", () => {
   it("the heading's line says when the catalogue was computed, from the contract, and says nothing on the live join", () => {
     const source = read("feed/products-view.tsx");
-    // The line beside the title is the count and the moment.
+    // The count and the moment it was computed go together.
     expect(source).toContain("{productsCountLine(products.count, products.belowFloor, products.stages)}");
     expect(source).toContain("catalogueMomentCopy(products.computedAt)");
     expect(source).toContain("data-catalogue-moment");

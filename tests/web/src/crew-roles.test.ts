@@ -60,15 +60,23 @@ describe("the page offers each role what core allows it", () => {
 describe("the crew tab: the consent roster for everybody, the roles for the crew", () => {
   const page = code("[slug]/product-page.tsx");
 
-  it("the public card says how many are on it, and is the same for everybody", () => {
-    expect(page).toContain('<CardHead id="crew-heading" title={`On the crew · ${profile.maintainers.length}`}>');
+  it("the public card lists everyone who agreed to be named, and is the same for everybody", () => {
+    expect(page).toContain('<TabHead id="crew-heading" title="On the crew">');
+    expect(page).toContain("{profile.maintainers.map((maintainer) => (");
+    // The whole consented list, never a first few with the rest unsaid.
+    expect(page).not.toMatch(/maintainers\.slice\(/);
     expect(page).toContain('<SectionEditLink slug={slug} card="people" what="the crew" />');
     // The roles are not in the cached page: no role word, no count of roles.
     expect(page).not.toMatch(/Edit crew|crewSummaryLine|maintainers ·/);
   });
 
   it("the roles card comes last in the column, after the seats, so nothing under it moves", () => {
-    expect(page).toMatch(/<OpenSeatsCard slug=\{slug\} openRoles=\{openRoles\} always \/>\s*(?:\{\}\s*)?<HelpedCard helped=\{helped\} \/>\s*(?:\{\}\s*)?<CrewRoles slug=\{slug\} \/>/);
+    const tab = page.slice(page.indexOf("function CrewTab("), page.indexOf("function CrewPerson("));
+    const order = ["<section id={SEATS_ANCHOR}", '<section id="crew"', "<HelpedCard helped={profile.helped ?? []} />", "<CrewRoles slug={slug} />"].map((mark) => tab.indexOf(mark));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // Nothing follows it but the end of the tab.
+    expect(tab.slice(order.at(-1)!)).toMatch(/^<CrewRoles slug=\{slug\} \/>\s*<\/>\s*\);\s*\}/);
   });
 
   it("draws the avatar stack, N on the crew, the counts and the leads; Edit crew a Lead's, opening the popup", () => {

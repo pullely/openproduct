@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { MARK_SHAPES } from "./logomark";
+import { MARK_SHAPES } from "./mark-shapes";
 
 /**
  * The logo as a PNG, for the places a browser or a phone will not take an

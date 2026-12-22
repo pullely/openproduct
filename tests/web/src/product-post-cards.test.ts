@@ -23,6 +23,7 @@ import {
   PRODUCT_POST_REACTION_LABELS,
   PUBLIC_PRODUCT_POST_ASK_KEYS,
   emptyReactionCounts,
+  helpItemPath,
   type ProductPostKind,
   type PublicProductPost,
 } from "@openproduct/contracts";
@@ -39,7 +40,6 @@ import {
   postSummary,
   productSeatsPath,
 } from "@openproduct-web/app/posts/blocks";
-import { askRowHref, askRowId } from "@openproduct-web/app/[slug]/asks/asks-view";
 import {
   commentCountLine,
   countsWith,
@@ -76,6 +76,8 @@ const code = (file: string) =>
 const CARD = "posts/post-card.tsx";
 const CONTROL = "posts/reaction-control.tsx";
 const FOOTER = "posts/post-footer.tsx";
+/** The row under every card, the post's and the help item's. */
+const ACTIONS = "ui/card-actions.tsx";
 
 /** One function's body out of the card file, bounded by the next one. */
 function part(name: string, file = CARD): string {
@@ -97,6 +99,7 @@ const post = (kind: ProductPostKind, blocks: Array<[string, string]>, over: Part
   commentCount: 0,
   threadId: null,
   ask: null,
+  image: null,
   ...over,
 });
 
@@ -125,7 +128,8 @@ describe("one card per kind, and the kind is the card's shape", () => {
     expect(src).not.toContain("bg-idea-wash");
     expect(src).not.toContain("TicketNotches");
 
-    // Feature: the check badge, the name, what it does, the bars, Try it.
+    // Feature: the check badge, the name, what it does, who it is for, Try it;
+    // the bars on a compact card.
     const feature = part("FeatureBody");
     expect(feature).toContain("<CheckBadge />");
     expect(feature).toContain('blockText(post.blocks, "what")');
@@ -136,33 +140,35 @@ describe("one card per kind, and the kind is the card's shape", () => {
     // LR3 (design §5.3): the Try it link is the shaded tile — the stronger
     // fill, no border, the label over the host it goes to, and the mark
     // that says it leaves the site.
-    expect(feature).toMatch(/data-post-try\s+className=\{`flex min-h-\[52px\] items-center justify-between gap-3 rounded-\[12px\] bg-secondary px-4 py-2\.5 text-foreground no-underline transition-colors hover:bg-border/);
+    expect(feature).toMatch(/data-post-try\s+className=\{`flex min-h-\[56px\] items-center justify-between gap-3 rounded-\[12px\] bg-secondary px-4 py-2\.5 text-foreground no-underline transition-colors hover:bg-border/);
     expect(feature).toContain("{linkHost(tryLink)}");
     expect(feature).not.toContain("bg-primary");
 
     // Version: the release-notes panel, the version big and mono, a row per line.
     const version = part("VersionBody");
     expect(version).toContain("data-release-notes");
-    expect(version).toContain("bg-version-soft");
-    expect(version).toMatch(/font-mono text-\[30px\] font-medium/);
+    expect(version).toMatch(/data-release-notes className="grid gap-2\.5 rounded-\[14px\] bg-secondary/);
+    expect(version).toMatch(/font-mono text-\[28px\] font-medium/);
     expect(version).toContain("blockLines(post.blocks, group.block)");
     expect(src).toMatch(/\{ block: "added", label: "Added", glyph: "\+" \}/);
     expect(src).toContain('{ block: "changed", label: "Changed"');
     expect(src).toContain('{ block: "fixed", label: "Fixed"');
 
-    // Idea: the mono mark, and the problem as a serif italic quote.
+    // Idea: the mono mark, and the problem as an italic quote.
     const idea = part("IdeaBody");
     expect(idea).toContain("{IDEA_MARK}");
-    expect(idea).toMatch(/<blockquote[\s\S]*?font-serif text-\[22px\] italic/);
+    expect(idea).toMatch(/const words = "m-0 text-\[21px\] font-normal italic/);
+    expect(idea).toContain("<blockquote data-post-title className={words}>");
     expect(IDEA_MARK).toBe("An idea, not built yet");
 
-    // Seat: the dashed empty seat and the way onto the crew.
+    // Seat: one short row that says it wants help, and the way to give it.
     const seat = part("SeatBody");
-    expect(seat).toContain("data-empty-seat");
-    expect(seat).toContain("SEAT_RING");
+    expect(seat).toContain('Help wanted · {post.ask ? "Ask" : "Open seat"}');
     expect(seat).toContain("<SeatAction post={post} seatHref={seatHref}");
+    // It is a row, not a page: what it asks in full is on the post's own page.
+    expect(seat).toMatch(/\{whole && what \? /);
     const action = part("SeatAction");
-    expect(action).toContain("Take the seat");
+    expect(action).toContain("See the role");
     expect(action).toContain("seatHref ?? productSeatsPath(post.product.slug, post.product.stage)");
     // The address the seats are AT, not one that forwards to it: a built
     // product's Crew tab, an idea's one page. With no stage to go by, the
@@ -173,7 +179,8 @@ describe("one card per kind, and the kind is the card's shape", () => {
     expect(productSeatsPath("ackstack")).toBe("/ackstack/crew#people-wanted");
     expect(productSeatsPath("beacon24", "idea")).toBe("/beacon24#people-wanted");
     // The anchor it points at is on the product page.
-    expect(read("[slug]/product-page.tsx")).toContain('id="people-wanted"');
+    expect(read("[slug]/product-page.tsx")).toContain('const SEATS_ANCHOR = "people-wanted";');
+    expect(read("[slug]/product-page.tsx")).toContain("<section id={SEATS_ANCHOR}");
   });
 
   it("the headline is a heading at the level the page gives it: h3 in a list, the page's h1 on the post's own page", () => {
@@ -185,10 +192,11 @@ describe("one card per kind, and the kind is the card's shape", () => {
     // section's own `h2`. A level is never skipped.
     expect(card).toContain('const Tag = level === 1 ? "h1" : level === 2 ? "h2" : "h3";');
     expect(code("feed/feed-cards.tsx")).toContain("headingLevel={2}");
-    expect(code("[slug]/product-page.tsx")).toMatch(/seatHref=\{seatsHref\}\s*headingLevel=\{2\}/);
+    expect(code("[slug]/product-page.tsx")).toMatch(/<ProductPostCard\s+post=\{post\}\s+variant="feed"\s+returnTo=\{returnTo\}\s+headingLevel=\{2\}/);
     expect(code("[slug]/new/composer.tsx")).toContain("headingLevel={2}");
     expect(card).toContain("<Tag data-post-title className={className}>");
-    expect(card.match(/<PostTitle level=\{headingLevel\}/g)).toHaveLength(5);
+    // Feature, version, seat and demo; an idea's headline is its quote.
+    expect(card.match(/<PostTitle level=\{headingLevel\}/g)).toHaveLength(4);
     expect(card).not.toMatch(/<h[1-6]\b(?![^>]*data-post-title)/);
     // The default is a list's level.
     expect(card).toContain("level = 3,");
@@ -345,7 +353,7 @@ describe("the product row: one Follow, and it follows the product", () => {
     expect(src).not.toMatch(/kind="person"|kind="topic"/);
     expect(src).toContain('import { FollowButton } from "../ui/follow-button";');
     // The compact variants have no product row, so no Follow at all.
-    expect(part("ProductPostCard")).toContain("{compact ? null : <PostHead post={post} returnTo={props.returnTo} />}");
+    expect(part("ProductPostCard")).toContain('{compact || post.kind === "seat" ? null : <PostHead post={post} returnTo={props.returnTo} />}');
   });
 
   it("prints an absolute date, so a cached page never says how long ago", () => {
@@ -395,20 +403,40 @@ describe("counts are shown only above zero", () => {
     expect(reactionCountLine({ ...none, useful: 1 })).toBe("1 reaction");
     expect(reactionCountLine({ useful: 3, would_use: 2, impressive: 0, curious: 0 })).toBe("5 reactions");
     const footer = part("PostFooter", FOOTER);
-    expect(footer).toContain("const comments = commentCountLine(post.commentCount);");
-    // LR3: the comment link is an icon that is always there; the count is a
-    // number beside it above zero, and the link's name says the count.
-    expect(footer).toContain("aria-label={comments ?? \"Comment\"}");
-    expect(footer).toContain("{post.commentCount > 0 ? <span aria-hidden=\"true\">{post.commentCount}</span> : null}");
+    expect(footer).toContain("count: Math.max(0, Math.floor(post.commentCount)),");
+    // The comment link is an icon that is always there, and the number beside
+    // it is drawn above zero only.
+    expect(code("ui/live-bump.tsx")).toContain("if (count === 0) return null;");
+    expect(code(ACTIONS)).toContain("<LiveBump base={talk.count} conversation={talk.conversation} />");
     // With no reactions the summary takes no room.
     expect(footer).toContain("empty:hidden");
     expect(part("CompactFooter")).toContain("const reactions = reactionCountLine(safeCounts(post.reactions));");
   });
 
-  it("the comment count links to the post's own page", () => {
+  it("a count that is drawn is also said: the comment link's name holds the number", () => {
+    // An `aria-label` would be all a screen reader hears of the link, and the
+    // number inside it would go unsaid. So the link has none: its name is its
+    // own words, the number among them.
+    const link = /<AppLink\s[\s\S]*?data-post-comments[\s\S]*?<\/AppLink>/.exec(code(ACTIONS))?.[0] ?? "";
+    expect(link).toContain("<LiveBump");
+    expect(link).not.toContain("aria-label");
+    expect(link).toContain('<span className="sr-only">Comment: {talk.title}</span>');
+    expect(code("ui/live-bump.tsx")).toContain('{count === 1 ? " comment" : " comments"}');
+  });
+
+  it("the comment button is a link to the post's own page, and opens a box on the card with script", () => {
     const footer = part("PostFooter", FOOTER);
     expect(footer).toContain("const page = productPostPagePath(post.product.slug, post.id);");
-    expect(footer).toContain("href={comments ? `${page}#comments` : `${page}#comment`}");
+    expect(footer).toMatch(/talk=\{\{[\s\S]*?\bpage,/);
+    const actions = code(ACTIONS);
+    expect(actions).toContain("href={`${talk.page}#comment`}");
+    expect(actions).toContain("aria-expanded={open}");
+    // A press meant for a new tab is left to the browser.
+    expect(actions).toContain("if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;");
+    // The box is the page's own form, with a way to the comments there are.
+    const box = code("ui/card-comment.tsx");
+    expect(box).toContain('<form method="post" action={action} data-live="post"');
+    expect(box).toContain("href={`${page}#comments`}");
     expect(part("CompactFooter")).toContain("href={`${page}#comments`}");
   });
 
@@ -520,16 +548,15 @@ describe("nothing personal is in a server render", () => {
     expect(card).toContain("(props.footer ?? null)");
     expect(code(CARD)).not.toMatch(/reaction-control|post-footer|<PostFooter/);
     expect(code(FOOTER)).toContain('import { ReactionPicker, ReactionSummary } from "./reaction-control";');
-    expect(code("feed/feed-cards.tsx")).toContain("footer={<PostFooter post={post} returnTo={returnTo} />}");
-    for (const page of ["[slug]/product-page.tsx", "people/[handle]/page.tsx"]) {
-      expect([page, /post-footer|reaction-control/.test(code(page))]).toEqual([page, false]);
-    }
+    expect(code("feed/feed-cards.tsx")).toContain("footer={<PostFooter post={item.post} returnTo={returnTo} />}");
+    // A product's Updates draws full cards; a person's list draws compact ones.
+    expect(code("[slug]/product-page.tsx")).toContain("footer={<PostFooter post={post} returnTo={returnTo} />}");
+    expect(code("people/[handle]/page.tsx")).not.toMatch(/post-footer|reaction-control/);
     // A compact card says its counts in words and has no reaction control.
     expect(part("CompactFooter")).not.toMatch(/ReactionPicker|ReactionSummary/);
     // On a person's list a card names the product it is for.
     expect(part("CompactMeta")).toMatch(/variant === "person" \? \([\s\S]*?for\{" "\}/);
-    expect(part("SeatBody")).toContain('variant === "person" ? `${kicker} · ${post.product.name}` : kicker');
-    expect(part("SeatBody")).toContain('const kicker = post.ask ? "One-off help" : "Open seat";');
+    expect(part("SeatBody")).toContain('{variant === "feed" ? null : <CompactMeta post={post} variant={variant} />}');
   });
 });
 
@@ -595,16 +622,18 @@ describe("the stage pieces lists share", () => {
 describe("AK-2 — a Help wanted post an ask published", () => {
   const ASK = "ask_0123456789abcdef0123456789abcdef";
 
-  it("offers \"Help with this\" to the ask's row, and never \"Take the seat\"", () => {
+  it("offers \"Help with this\" to the ask's own page, and never the crew's seats", () => {
     const action = part("SeatAction");
-    // The ask's branch is decided first, and it returns before the seat's.
-    const askBranch = action.slice(action.indexOf("if (post.ask)"), action.indexOf("seatHref ??"));
-    expect(askBranch).toContain("Help with this");
-    expect(askBranch).toContain("askRowHref(post.product.slug, post.ask.id)");
-    expect(askBranch).toContain("data-post-ask");
-    expect(askBranch).not.toContain("productSeatsPath");
-    expect(askRowHref("ackstack", ASK)).toBe(`/ackstack/asks#${askRowId(ASK)}`);
-    expect(askRowHref("ackstack", ASK)).toBe(`/ackstack/asks#ask-${ASK}`);
+    // The two are one choice: an ask's target names the ask, and a seat's
+    // names the seats, so neither can wear the other's words.
+    const target = action.slice(action.indexOf("const target = post.ask"));
+    const [asked, seated] = target.split(/\n\s*: \{/);
+    expect(asked).toContain("helpItemPath(post.product.slug, post.ask.id)");
+    expect(asked).toContain('label: "Help with this"');
+    expect(asked).toContain('"data-post-ask": true');
+    expect(asked).not.toContain("productSeatsPath");
+    expect(seated).toContain('label: "See the role"');
+    expect(helpItemPath("ackstack", ASK)).toBe(`/ackstack/help/${ASK}`);
   });
 
   it("keeps the post once the ask closes, and says Closed instead of offering anything", () => {
@@ -616,8 +645,8 @@ describe("AK-2 — a Help wanted post an ask published", () => {
     expect(closed).not.toMatch(/<AppLink|href=/);
   });
 
-  it("says one-off help, not a seat on the crew", () => {
-    expect(part("SeatBody")).toContain('{post.ask ? kicker : "Open seat on the crew"}');
+  it("says it is an ask, not a seat on the crew", () => {
+    expect(part("SeatBody")).toContain('{post.ask ? "Ask" : "Open seat"}');
   });
 
   it("carries the ask on the fixture shape and null on every other post", () => {

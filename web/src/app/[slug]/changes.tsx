@@ -25,8 +25,6 @@ import { DIFF_HEADING, type Change } from "@openproduct/contracts";
 
 import { SECTION_ATTRIBUTE, SECTION_CARD } from "./sections";
 
-import { BOARD_CARD_TITLE } from "../ui/design";
-
 import { absoluteOf, agoOf } from "../ui/time";
 
 /**
@@ -58,7 +56,7 @@ export function Changes({
       <h2
         id="changed-heading"
         tabIndex={-1}
-        className={`${BOARD_CARD_TITLE} outline-none`}
+        className="m-0 text-[18px] font-semibold leading-[1.3] tracking-[-0.015em] text-foreground outline-none"
       >
         {DIFF_HEADING}
       </h2>

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-import { MARK_SHAPES } from "../shell/logomark";
+import { MARK_SHAPES } from "../shell/mark-shapes";
 import {
   OG_CACHE_CONTROL,
   OG_HEIGHT,

@@ -8,5 +8,11 @@ import { emptyLivePosts, livePosts, subscribeLivePosts } from "./live-posts";
 export function LiveBump({ base, conversation }: { base: number; conversation: string }) {
   const all = React.useSyncExternalStore(subscribeLivePosts, livePosts, emptyLivePosts);
   const count = base + all.filter((post) => post.conversation === conversation && post.status !== "failed").length;
-  return count > 0 ? <span aria-hidden="true">{count}</span> : null;
+  if (count === 0) return null;
+  return (
+    <span>
+      {count}
+      <span className="sr-only">{count === 1 ? " comment" : " comments"}</span>
+    </span>
+  );
 }

@@ -46,19 +46,29 @@ describe("the overlay's second question", () => {
 });
 
 describe("the control", () => {
-  it("is ONE component, drawn by a topic page and a maker page alike", () => {
+  it("is ONE component on a topic page and a maker page, and a product's drawing of the same act", () => {
     // One act, one table, one route, one overlay key — carried through to the
-    // surface. Two components would be two things to keep in step.
+    // surface. A second act would be two things to keep in step.
     for (const file of [
       "topics/page.tsx",
       "topics/[topic]/page.tsx",
       // MP0 moved the maker page's header into a body shared by its three
       // tabs. The control did not change; the file it sits in did.
       "people/[handle]/maker-view.tsx",
-      // PP1 — the listing, the one social object the page lacked.
-      "[slug]/product-page.tsx",
     ]) {
       expect([file, read(file).includes("<FollowButton")]).toEqual([file, true]);
+    }
+    // PP1, RD-5 — a product, on its page, its card and a side card's row, is
+    // followed by `FollowProduct`: another shape, and the same act.
+    for (const file of ["[slug]/product-page.tsx", "feed/product-card.tsx", "feed/side-cards.tsx"]) {
+      expect([file, read(file).includes("<FollowProduct ")]).toEqual([file, true]);
+    }
+    for (const file of ["ui/follow-button.tsx", "feed/follow-product.tsx"]) {
+      const control = markupOf(file);
+      expect([file, control.includes('useToggle("follows", key, !following)')]).toEqual([file, true]);
+      expect([file, control.includes("isFollowing(state, key)")]).toEqual([file, true]);
+      expect([file, control.includes('method="post"') && control.includes("/me/follow?kind=")]).toEqual([file, true]);
+      expect([file, control.includes("aria-pressed={following}")]).toEqual([file, true]);
     }
   });
 

@@ -435,10 +435,10 @@ describe("the bar holds still", () => {
     // sections, the bell, the word and the search box (a link stands in for
     // it); at a tablet's width the word steps aside and the box shrinks.
     const panel = read("shell/top-panel.tsx");
-    expect(panel).toContain("h-[56px]");
+    expect(panel).toContain("h-[60px]");
     expect(panel).toContain("flex-nowrap");
     expect(panel).not.toContain("flex-wrap ");
-    expect(panel).not.toContain("min-h-[56px]");
+    expect(panel).not.toContain("min-h-[60px]");
     expect(panel).toContain("max-sm:h-[68px]");
     // The box may shrink rather than push the bell out of the row.
     expect(code("shell/palette.tsx")).toContain("relative flex w-full min-w-0 max-sm:hidden");

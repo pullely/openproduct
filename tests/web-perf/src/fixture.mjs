@@ -120,6 +120,15 @@ export function THUMBNAIL_FOR(slug) {
   return { ref, alt, width, height };
 }
 
+/** RD-5 — the picture a card shows: the hero, else the capture, else none. */
+export function COVER_FOR(slug) {
+  const media = MEDIA_FOR(slug);
+  const cover = media.find((m) => m.value.kind === "hero") ?? media.find((m) => m.value.kind === "screenshot");
+  if (!cover) return null;
+  const { ref, alt, width, height } = cover.value;
+  return { ref, alt, width, height };
+}
+
 // ─── OPR-3 — stage and milestones ────────────────────────────────────────
 //
 // SC-2 — the four stages, set by the crew. The corpus holds all of them:
@@ -266,6 +275,10 @@ function card(i) {
     // product's document carries (`MILESTONES_FOR`, `MAINTAINERS_FOR`).
     milestoneCounts: MILESTONE_COUNTS_FOR(`product-${String(i).padStart(2, "0")}`),
     crewCount: CREW_COUNT_FOR(i),
+    // RD-5 — the picture beside the name (the same hero in this corpus, or
+    // the capture when there is no hero), and how many people follow it.
+    cover: COVER_FOR(`product-${String(i).padStart(2, "0")}`),
+    followers: i % 4 === 0 ? 0 : 12,
   };
 }
 
@@ -1386,6 +1399,8 @@ const PRODUCT_POSTS = [
     threadId: SAMPLE_POST_THREAD,
     // AK-2 — no post here is an ask's.
     ask: null,
+    // RD-4 — the post's own picture: none of these has one.
+    image: null,
   },
   {
     id: SAMPLE_POSTS.version,
@@ -1404,6 +1419,7 @@ const PRODUCT_POSTS = [
     commentCount: 0,
     threadId: null,
     ask: null,
+    image: null,
   },
   {
     id: SAMPLE_POSTS.idea,
@@ -1422,6 +1438,7 @@ const PRODUCT_POSTS = [
     commentCount: 0,
     threadId: null,
     ask: null,
+    image: null,
   },
   {
     id: SAMPLE_POSTS.seat,
@@ -1440,6 +1457,7 @@ const PRODUCT_POSTS = [
     commentCount: 0,
     threadId: null,
     ask: null,
+    image: null,
   },
 ];
 
@@ -1460,6 +1478,7 @@ const PRODUCT_POSTS_PAGE_TWO = [
     commentCount: 0,
     threadId: null,
     ask: null,
+    image: null,
   },
   {
     id: POST_ID(6),
@@ -1475,6 +1494,7 @@ const PRODUCT_POSTS_PAGE_TWO = [
     commentCount: 0,
     threadId: null,
     ask: null,
+    image: null,
   },
 ];
 
@@ -1504,6 +1524,7 @@ const crewPost = (post, extra = {}) => ({
   roleOpeningId: null,
   askId: null,
   threadId: post.threadId,
+  image: null,
   createdAt: post.publishedAt,
   updatedAt: post.publishedAt,
   ...extra,
@@ -1524,6 +1545,7 @@ const DRAFT_POST = {
   milestoneId: MILESTONE_ID(4),
   roleOpeningId: null,
   askId: null,
+  image: null,
   threadId: null,
   createdAt: EARLIER,
   updatedAt: EARLIER,
@@ -1560,6 +1582,86 @@ const FOLLOWING = {
     logo: c.thumbnail,
   })),
   people: [{ handle: "person-01", displayName: "Person 1" }],
+};
+
+/** RD-1 — a poll the sample product runs, beside its two asks. */
+export const SAMPLE_POLL = "ask_00000000000000000000000000000003";
+const helpProduct = (slug) => {
+  const c = CARDS.find((x) => x.slug === slug) ?? CARDS[0];
+  return { slug: c.slug, name: c.slug, stage: c.stage, tagline: c.tagline, logo: c.thumbnail };
+};
+const helpOfAsk = (slug, ask, extra = {}) => ({
+  id: ask.id,
+  kind: "ask",
+  product: helpProduct(slug),
+  title: ask.title,
+  tag: ask.tag,
+  timeLabel: ask.timeLabel,
+  description: ask.description,
+  crewGets: ask.crewGets,
+  helperGets: ask.helperGets,
+  audience: ask.audience,
+  slots: ask.slots,
+  prompt1: ask.prompt1,
+  prompt2: ask.prompt2,
+  asksRating: ask.asksRating,
+  replies: ask.replies,
+  poll: null,
+  joinLinkRef: null,
+  threadId: null,
+  commentCount: 0,
+  at: ask.openedAt,
+  ...extra,
+});
+
+/** RD-3 — everything open to help with, newest first. Exactly HELP_ITEM_KEYS,
+ *  each: the sample's asks, one poll, and the open seats. */
+const HELP_ITEMS = [
+  helpOfAsk(SAMPLE_SLUG, SAMPLE_ASKS[1]),
+  helpOfAsk(SAMPLE_SLUG, SAMPLE_ASKS[0]),
+  helpOfAsk(
+    CARDS[2].slug,
+    { ...SAMPLE_ASKS[0], id: SAMPLE_POLL, title: "Which importer do you need first?", tag: "product", timeLabel: "1 min", description: null, prompt1: "Which one, and why?", prompt2: null, asksRating: false, replies: { kind: "open" }, openedAt: "2026-05-27T10:00:00.000Z" },
+    { kind: "poll", poll: { choices: ["Linear", "GitHub issues", "A CSV file"], votes: 3 } },
+  ),
+  ...CARDS.filter((c) => c.roleOpeningCount > 0)
+    .slice(0, 3)
+    .map((c) => ({
+      id: c.slug === REQUESTED_SEAT_SLUG ? SAMPLE_REQUESTED_OPENING : c.slug === SAMPLE_SLUG ? SAMPLE_OPENING : `opr_${"0".repeat(29)}${c.slug.slice(-2)}f`,
+      kind: "seat",
+      product: helpProduct(c.slug),
+      title: "Frontend contributor",
+      tag: null,
+      timeLabel: "A few hours a week",
+      description: "Help with the directory surface.",
+      crewGets: null,
+      helperGets: null,
+      audience: "one",
+      slots: 1,
+      prompt1: null,
+      prompt2: null,
+      asksRating: false,
+      replies: { kind: "open" },
+      poll: null,
+      joinLinkRef: "join_000000000000000000000001",
+      threadId: null,
+      commentCount: 0,
+      at: EARLIER,
+    })),
+];
+
+/** RD-2 — Home's two pages, in the order core would write them: help on one
+ *  card in four at most, and never two of one product side by side where
+ *  there is another to put between. */
+const homePage = (cursor) => {
+  const post = (p) => ({ type: "post", post: p });
+  const help = (h) => ({ type: "help", help: h });
+  if (cursor === null) {
+    const [feature, version, idea] = PRODUCT_POSTS;
+    return { items: [post(feature), help(HELP_ITEMS[2]), post(idea), post(version)], next: POSTS_PAGE_TWO_CURSOR, heldHelp: 0 };
+  }
+  if (cursor === POSTS_PAGE_TWO_CURSOR) return { items: PRODUCT_POSTS_PAGE_TWO.map(post), next: null, heldHelp: 5 };
+  return { __status: 422, error: { code: "validation_failed", message: "Not a position this feed issued" } };
 };
 
 const postsPage = (posts, cursor) => {
@@ -2166,6 +2268,8 @@ function overlayExtras(search, token) {
     myPosts: [],
     // AK-1 — the walker has replied to no ask: every row says "Help with this".
     askReplies: [],
+    // RD-1 — and has voted in no poll, so every one shows only its count.
+    polls: [],
   };
 }
 
@@ -2555,6 +2659,9 @@ function answer(pathname, search, req = { method: "GET", body: undefined }) {
     return { __status: 422, error: { code: "validation_failed", message: "Not a position this directory issued" } };
   }
   // OPR-3 — the feed, and one post. Published posts only, newest first.
+  // RD-2, RD-3 — Home's order, and everything open to help with.
+  if (pathname === `${P}/home-feed`) return homePage(new URLSearchParams(search ?? "").get("cursor"));
+  if (pathname === `${P}/help`) return { items: HELP_ITEMS };
   if (pathname === `${P}/product-posts`) {
     return postsPage(ALL_PRODUCT_POSTS, new URLSearchParams(search ?? "").get("cursor"));
   }

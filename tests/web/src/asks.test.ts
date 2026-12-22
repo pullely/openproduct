@@ -26,13 +26,17 @@ import {
   ASK_REPLY_STATUSES,
   ASK_TAGS,
   ASK_TEMPLATES,
+  HELP_ITEM_KEYS,
+  POLL_CHOICES_MAX,
+  POLL_CHOICE_MAX,
+  PUBLIC_POLL_KEYS,
   type CrewAsk,
   type MyAskReply,
 } from "@openproduct/contracts";
 
 import { readMyAskReply, sendAskNamed, sendAskReply } from "@openproduct-web/app/[slug]/asks/ask-act";
-import { askCredited, askShareable, askSignInPath, askTrack, readAskDraft } from "@openproduct-web/app/[slug]/asks/ask-reply-view";
-import { ASK_TAG_FILL, askDraftKey, askRowId } from "@openproduct-web/app/[slug]/asks/asks-view";
+import { askCredited, askShareable, askTrack } from "@openproduct-web/app/[slug]/asks/ask-reply-view";
+import { ASK_TAG_FILL, askRowId } from "@openproduct-web/app/[slug]/asks/asks-view";
 import {
   EMPTY_ASK,
   applyAskTemplate,
@@ -40,7 +44,10 @@ import {
   askSlotsOf,
   askValuesOf,
   canSaveAsk,
+  pollChoicesProblem,
 } from "@openproduct-web/app/[slug]/maker/ask-form";
+import { productTabLinks } from "@openproduct-web/app/[slug]/tabs";
+import { HELP_SEND_HASH, helpDraftKey, helpSpotsLine, readHelpDraft } from "@openproduct-web/app/help/help-view";
 import { nameAskReply, replyToAsk } from "@openproduct-web/app/me/me-api";
 import { readAskAct } from "@openproduct-web/app/posts/crew-forms";
 import { crewNotice, handleAskWrite, handleAsksRead, type CrewCall } from "@openproduct-web/app/posts/crew-handler";
@@ -118,38 +125,65 @@ describe("what a reply may be shared as", () => {
   });
 
   it("writes the share from the contract, and only ever with the product's address", () => {
-    const dialog = code("[slug]/asks/ask-dialog.tsx");
-    expect(dialog).toContain("askShareText({ slug, tagline, tag: ask.tag, url, credited: credited ? { creditLine: ask.title } : null })");
-    expect(dialog).toContain("const links = askShareLinks(text);");
-    expect(dialog).toContain("{askShareable(mine) ? <Share");
-    // The share is built from the ask and the product. The reply's words are
-    // state of the FORM branch, which the share never renders beside.
-    const share = dialog.slice(dialog.indexOf("function Share("), dialog.indexOf("export function AskDialog("));
-    expect(share).not.toMatch(/answer1|answer2|rating/);
-    expect(share).toContain('rel="noreferrer noopener"');
+    const share = code("help/helped-share.tsx");
+    expect(share).toContain(
+      "askShareText({ slug: item.product.slug, tagline: item.product.tagline, tag, url, credited: credited ? { creditLine: item.title } : null })",
+    );
+    expect(share).toContain('const url = shareAddress(origin ?? "", `/${item.product.slug}`);');
+    expect(share).toContain("const links = askShareLinks(text);");
+    expect(share).toContain("if (origin === null || mine === null || !askShareable(mine) || tag === null) return null;");
+    expect(share).toContain("const credited = mine !== null && askCredited(mine);");
+    // The share is built from the item and the reply's state. The reply's
+    // words are the draft's, which it is never handed.
+    expect(share).not.toMatch(/answer1|answer2|rating|useHelpDraft/);
+    expect(share.match(/rel="noreferrer noopener"/g)).toHaveLength(2);
+    expect(code("help/help-dialog.tsx")).toContain("<HelpedShare item={item} mine={mine} />");
   });
 });
 
 describe("the words a visitor typed survive sign-in, in this tab only", () => {
-  it("names one ask's row and returns there", () => {
+  it("keeps one draft per item, and names one ask's row on the product's tab", () => {
     expect(askRowId(ASK)).toBe(`ask-${ASK}`);
-    expect(askSignInPath("ackstack", ASK)).toBe(`/signin?return_to=${encodeURIComponent(`/ackstack/asks#ask-${ASK}`)}`);
-    expect(askDraftKey(ASK)).toBe(`op.ask-draft.${ASK}`);
+    expect(helpDraftKey(ASK)).toBe(`op.help-draft.${ASK}`);
+  });
+
+  it("goes to sign-in and back to the item's own page, which sends what was written", () => {
+    const draft = code("help/help-draft.ts");
+    expect(draft).toContain("window.location.assign(`/signin?return_to=${encodeURIComponent(`${helpItemPath(slug, id)}${HELP_SEND_HASH}`)}`);");
+    expect(HELP_SEND_HASH).toBe("#send");
+    // It takes both the fragment and a draft in this tab, so an address
+    // somebody shared with the fragment on it sends nothing.
+    const resume = code("help/help-resume.tsx");
+    expect(resume).toContain("if (window.location.hash !== HELP_SEND_HASH) return;");
+    expect(resume).toContain("if (window.sessionStorage.getItem(helpDraftKey(item.id))) setOpen(true);");
+    expect(resume).toContain("window.history.replaceState(");
+    expect(code("[slug]/help/[id]/page.tsx")).toContain("<HelpResume item={item} />");
+    // Writing needs no account: the form is there signed out, and only the
+    // press that sends asks for one.
+    const dialog = code("help/help-dialog.tsx");
+    expect(dialog).toMatch(/if \(signedOut\) \{\s*setAsking\(true\);\s*return;\s*\}/);
+    expect(dialog).toContain('signedOut ? "Sign in to send"');
   });
 
   it("reads back only a draft that is one", () => {
-    expect(readAskDraft(JSON.stringify({ answer1: "a", answer2: "", rating: "yes" }))).toEqual({ answer1: "a", answer2: "", rating: "yes" });
-    expect(readAskDraft(JSON.stringify({ answer1: "a", answer2: "b" }))).toEqual({ answer1: "a", answer2: "b", rating: null });
-    for (const bad of [null, "", "not json", "[]", "null", JSON.stringify({ answer1: 1, answer2: "" }), JSON.stringify({ answer1: "a" })]) {
-      expect([bad, readAskDraft(bad)]).toEqual([bad, null]);
+    const empty = { answer1: "", answer2: "", rating: null, choice: null };
+    expect(readHelpDraft(JSON.stringify({ answer1: "a", answer2: "", rating: "yes", choice: null }))).toEqual({ ...empty, answer1: "a", rating: "yes" });
+    expect(readHelpDraft(JSON.stringify({ choice: 2, answer2: "It is simpler" }))).toEqual({ ...empty, answer2: "It is simpler", choice: 2 });
+    // A field that is not what it should be is dropped; the rest is kept.
+    expect(readHelpDraft(JSON.stringify({ answer1: 1, answer2: "b", rating: 4, choice: -1 }))).toEqual({ ...empty, answer2: "b" });
+    expect(readHelpDraft(JSON.stringify({ choice: 1.5 }))).toEqual(empty);
+    for (const bad of [null, "", "not json", "null", "7"]) {
+      expect([bad, readHelpDraft(bad)]).toEqual([bad, null]);
     }
   });
 
-  it("keeps the draft in session storage, never in a cookie or local storage", () => {
-    const dialog = code("[slug]/asks/ask-dialog.tsx");
-    expect(dialog).toContain("window.sessionStorage.setItem(askDraftKey(ask.id)");
-    expect(dialog).toContain("window.sessionStorage.removeItem(askDraftKey(ask.id))");
-    for (const file of ["[slug]/asks/ask-dialog.tsx", "[slug]/asks/ask-action.tsx", "[slug]/asks/ask-mine.tsx"]) {
+  it("keeps the draft in session storage, never in a cookie or local storage, and forgets it once sent", () => {
+    const draft = code("help/help-draft.ts");
+    expect(draft).toContain("window.sessionStorage.setItem(helpDraftKey(id)");
+    expect(draft).toContain("window.sessionStorage.removeItem(helpDraftKey(id))");
+    expect(code("help/help-dialog.tsx")).toContain("setHelpDraft(item.id, null);");
+    expect(code("help/ballot.tsx")).toContain("setHelpDraft(id, null);");
+    for (const file of ["help/help-draft.ts", "help/help-dialog.tsx", "help/ballot.tsx", "help/help-card.tsx", "help/help-resume.tsx", "[slug]/asks/ask-mine.tsx"]) {
       expect([file, /localStorage|document\.cookie/.test(code(file))]).toEqual([file, false]);
     }
   });
@@ -175,10 +209,11 @@ describe("a tag is a fill in its own hue, and its word says it", () => {
   it("is never the colour of a word: the only ink near a tag hue is the one that sits on it", () => {
     for (const file of [
       "[slug]/asks/ask-bits.tsx",
-      "[slug]/asks/asks-card.tsx",
-      "[slug]/asks/ask-dialog.tsx",
-      "[slug]/asks/ask-action.tsx",
+      "[slug]/asks/helped-card.tsx",
       "[slug]/asks/ask-mine.tsx",
+      "help/help-card.tsx",
+      "help/help-dialog.tsx",
+      "help-wanted/help-list.tsx",
       "[slug]/maker/asks-manager.tsx",
       "[slug]/maker/ask-dialogs.tsx",
       "[slug]/product-page.tsx",
@@ -190,12 +225,16 @@ describe("a tag is a fill in its own hue, and its word says it", () => {
     expect(bits).toContain("{ASK_TAG_LABELS[tag]}");
     expect(bits).toContain('<span aria-hidden="true" className={`h-[7px] w-[7px] rounded-full ${ASK_TAG_FILL[tag]}`} />');
     expect(bits).toContain("text-tag-on ${ASK_TAG_FILL[ask.tag]}");
+    // The card and the filter say the tag in words beside the same dot.
+    const card = code("help/help-card.tsx");
+    expect(card).toMatch(/<span aria-hidden="true" className=\{`[^`]*\$\{ASK_TAG_FILL\[item\.tag\]\}`\} \/>\s*Skill: \{ASK_TAG_LABELS\[item\.tag\]\}/);
+    expect(code("help-wanted/help-list.tsx")).toMatch(/\$\{ASK_TAG_FILL\[tag\]\}`\} \/>\s*\{ASK_TAG_LABELS\[tag\]\}/);
   });
 });
 
 // ─── the cached page ───────────────────────────────────────────────────────
 
-describe("the Asks tab is the same bytes for every visitor", () => {
+describe("the Help wanted tab is the same bytes for every visitor", () => {
   it("is a cached route like the other tabs", () => {
     expect(existsSync(resolve(APP_DIR, "[slug]/asks/page.tsx"))).toBe(true);
     const route = code("[slug]/asks/page.tsx");
@@ -204,74 +243,94 @@ describe("the Asks tab is the same bytes for every visitor", () => {
     expect(route).not.toMatch(/searchParams|cookies\(|headers\(/);
   });
 
-  it("draws the card on the server from the public document, with no reply and no session in it", () => {
-    for (const file of ["[slug]/asks/asks-card.tsx", "[slug]/asks/ask-bits.tsx", "[slug]/asks/asks-view.ts"]) {
+  it("draws the list from the public one, with no reply and no session in it", () => {
+    for (const file of ["[slug]/asks/helped-card.tsx", "[slug]/asks/ask-bits.tsx", "[slug]/asks/asks-view.ts", "help/help-api.ts"]) {
       const source = read(file);
       expect([file, source.includes('"use client"')]).toEqual([file, false]);
       expect([file, /cookies\(|headers\(|decodeSession|useOverlay|useMyAskReply/.test(code(file))]).toEqual([file, false]);
     }
     const page = code("[slug]/product-page.tsx");
-    // Optional on the wire: a document from before asks draws none.
-    expect(page).toContain("const asks = profile.asks ?? [];");
-    expect(page).toContain("const helped = profile.helped ?? [];");
-    expect(page).toMatch(/\{tab === "asks" \? \(\s*<AsksCard slug=\{slug\} tagline=\{profile\.tagline\} productUrl=\{shareUrl\(publicApexOrigin\(\), slug\)\} asks=\{asks\} \/>/);
-    const card = code("[slug]/asks/asks-card.tsx");
-    // An empty tab says so, rather than disappearing.
-    expect(card).toContain("The crew is not asking for anything right now.");
+    expect(page).toContain("const help = allHelp ? allHelp.filter((item) => item.product.slug === slug) : null;");
+    expect(page).toContain('{tab === "asks" ? <HelpTab slug={slug} help={help} /> : null}');
+    const tab = page.slice(page.indexOf("function HelpTab("), page.indexOf("function CrewTab("));
+    // An empty tab says so, rather than disappearing, and a list that could
+    // not be read is not an empty one.
+    expect(tab).toContain("Nothing to help with right now.");
+    expect(tab).toContain("{help === null ? (");
+    // The section and each ask's row are where other pages' links land.
+    expect(tab).toContain('<section id="asks"');
+    expect(tab).toContain("id={item.kind === \"seat\" ? undefined : askRowId(item.id)}");
+    // What the item itself may hold: a count of replies, and no reply, no
+    // name, and no way to tell how anybody voted.
+    for (const secret of ["answers", "replyCount", "newReplyCount", "askReplies", "standing", "counts", "creditLine"]) {
+      expect([secret, (HELP_ITEM_KEYS as readonly string[]).includes(secret)]).toEqual([secret, false]);
+    }
+    expect([...PUBLIC_POLL_KEYS]).toEqual(["choices", "votes"]);
     // Helped is absent when there is nobody to name, and never a total.
-    expect(card).toContain("if (helped.length === 0) return null;");
-    expect(card).not.toMatch(/leaderboard|rank|score|points/i);
+    const helped = code("[slug]/asks/helped-card.tsx");
+    expect(helped).toContain("if (helped.length === 0) return null;");
+    expect(helped).not.toMatch(/leaderboard|rank|score|points/i);
+    expect(page).toContain("<HelpedCard helped={profile.helped ?? []} />");
   });
 
-  it("says how many answered only through the contract's floored sentence", () => {
-    const card = code("[slug]/asks/asks-card.tsx");
-    expect(card).toContain("const count = askCountShort(ask);");
-    expect(card).not.toMatch(/ask\.replies\.replies|replyCount/);
-    expect(code("[slug]/asks/ask-dialog.tsx")).not.toMatch(/ask\.replies\.replies|replyCount/);
+  it("says how many can still answer only from the contract's floored count", () => {
+    const ask = { kind: "ask", audience: "anyone", slots: 10 } as const;
+    // Too few replies to say: the number of places, and no claim about them.
+    expect(helpSpotsLine({ ...ask, replies: { kind: "open" } })).toBe("10 spots");
+    expect(helpSpotsLine({ ...ask, replies: { kind: "counted", replies: 4 } })).toBe("6 spots left");
+    expect(helpSpotsLine({ ...ask, slots: 5, replies: { kind: "counted", replies: 4 } })).toBe("1 spot left");
+    expect(helpSpotsLine({ ...ask, slots: 3, replies: { kind: "counted", replies: 4 } })).toBe("0 spots left");
+    expect(helpSpotsLine({ ...ask, audience: "one", replies: { kind: "open" } })).toBe("One person");
+    // A poll has no limit, and a seat is one seat.
+    expect(helpSpotsLine({ ...ask, kind: "poll", replies: { kind: "counted", replies: 4 } })).toBeNull();
+    expect(helpSpotsLine({ ...ask, kind: "seat", audience: "one", replies: { kind: "open" } })).toBeNull();
+    for (const file of ["help/help-card.tsx", "help/help-dialog.tsx"]) {
+      expect([file, code(file).includes("helpSpotsLine(item)")]).toEqual([file, true]);
+      expect([file, /replies\.replies|replyCount/.test(code(file))]).toEqual([file, false]);
+    }
   });
 
   it("marks what is the visitor's own after paint, from the overlay, and fetches the pop-up only when it is opened", () => {
-    const action = read("[slug]/asks/ask-action.tsx");
-    expect(action.startsWith('"use client";')).toBe(true);
-    const source = code("[slug]/asks/ask-action.tsx");
-    expect(source).toContain("const fromOverlay = useMyAskReply(ask.id);");
-    expect(source).toContain('React.lazy(() => import("./ask-dialog")');
-    expect(source).toContain('React.lazy(() => import("./ask-mine")');
-    expect(source).not.toMatch(/^import .* from "\.\/(ask-dialog|ask-mine)";$/m);
-    // Everybody is shown the one button until the overlay says otherwise.
-    expect(source).toMatch(/\{mine \|\| crew \? \(\s*<React\.Suspense fallback=\{null\}>\s*<AskMine/);
-    const mine = code("[slug]/asks/ask-mine.tsx");
-    // The crew cannot answer their own ask: they are sent to the studio.
-    expect(mine).toMatch(/if \(!crew \|\| crew\.slug !== slug\) return null;\s*return \(\s*<AppLink href=\{`\$\{listingBasePath\(crew\.org, crew\.profile\)\}\/\$\{LISTING_SETTINGS_SEGMENT\}#asks`\}/);
+    expect(read("help/help-card.tsx").startsWith('"use client";')).toBe(true);
+    const card = code("help/help-card.tsx");
+    expect(card).toContain("const sent = voted || myAskReply(state, item.id) !== null;");
+    expect(card).toContain('React.lazy(() => import("./help-dialog"))');
+    expect(card).not.toMatch(/^import .* from "\.\/help-dialog";$/m);
+    expect(card).toMatch(/\{open \? \(\s*<React\.Suspense fallback=\{null\}>\s*<HelpDialog/);
+    // Everybody is offered the one act until the overlay says otherwise. The
+    // crew is sent to the replies, in the studio, in place of answering its
+    // own ask.
+    expect(card).toContain('const replies = crew !== null && crewRoleWrites(crew.role) && item.kind !== "seat" ? studioCardHref(crew, "asks") : null;');
+    expect(card).toContain('const act = replies ? "See replies" : sent ? "Sent" : helpActionLabel(item.kind);');
     // The name is asked for only on a reply the crew accepted and the
     // helper has not answered.
-    expect(mine).toContain('const waiting = mine.status === "accepted" && mine.named === null;');
+    const dialog = code("help/help-dialog.tsx");
+    expect(dialog).toContain('const waiting = mine?.status === "accepted" && mine.named === null;');
+    expect(dialog).toMatch(/\{waiting \? \([\s\S]*?naming\.name\(true\)[\s\S]*?naming\.name\(false\)/);
+  });
+
+  it("shows how a poll stands only to somebody who has voted, or to the crew (RD-1)", () => {
+    // A running result steers the next vote. Before one, the page says how
+    // many have voted and nothing else, and the shares are not in it at all.
+    const ballot = code("help/ballot.tsx");
+    expect(ballot).toContain("const standing = pollStanding(state, item.id);");
+    expect(ballot).toContain("const shares = standing ? pollPercentages(standing.counts) : null;");
+    expect(ballot).toContain("{shown ? <span className=\"tabular-nums\">{shares[index] ?? 0}%</span> : null}");
+    expect(ballot).toContain("{pollVotesLabel(votes)}");
+    expect(ballot).toContain("Results show after you vote");
+    expect(ballot).toContain("aria-pressed={mine}");
   });
 });
 
-describe("the header says what is being asked for, as numbers", () => {
-  const page = code("[slug]/product-page.tsx");
-
-  it("draws the two counts as links to where each is, and the crew", () => {
-    expect(page).toContain('<AppLink href={asksHref} data-hero-count="asks"');
-    expect(page).toContain('<AppLink href={seatsHref} data-hero-count="seats"');
-    expect(page).toContain('aria-labelledby="hero-help-heading"');
-    expect(page).toContain("const helpWanted = asks.length > 0 || openRoles.length > 0 || profile.maintainers.length > 0;");
-    // Absent when there is nothing to count and nobody to show.
-    expect(page).toMatch(/\{helpWanted \? \(\s*<HelpWantedPanel/);
-    // And not on a phone, where the line of facts and the tab's count
-    // already say it and the panel would only push the tabs down.
-    expect(page).toMatch(/data-hero-help\s+aria-labelledby="hero-help-heading"\s+className="[^"]*max-sm:hidden"/);
-    expect(page).toContain("{asksLabel(asks.length)}");
-  });
-
-  it("keeps Upvote, Save and Share on the tabs' row rather than a row of their own", () => {
-    const nav = page.indexOf("<nav aria-label={PRODUCT_TABS_LABEL}");
-    const acts = page.indexOf("<SecondaryActs", nav);
-    const end = page.indexOf("</section>", nav);
-    expect(nav).toBeGreaterThan(-1);
-    expect(acts).toBeGreaterThan(nav);
-    expect(acts).toBeLessThan(end);
+describe("the tabs say what is being asked for, as a number", () => {
+  it("counts the open items on Help wanted, and never says zero", () => {
+    const counted = (asks: number) => productTabLinks("ackstack", "about", { asks }).find((link) => link.tab === "asks")!;
+    expect(counted(3)).toMatchObject({ label: "Help wanted", href: "/ackstack/asks", count: 3 });
+    expect(counted(0).count).toBeNull();
+    expect(productTabLinks("ackstack", "about").every((link) => link.count === null)).toBe(true);
+    const page = code("[slug]/product-page.tsx");
+    expect(page).toContain("productTabLinks(slug, tab, { updates, asks: help?.length ?? 0 })");
+    expect(page).toMatch(/<span data-tab-count [^>]*>\s*\{link\.count\}/);
   });
 });
 
@@ -290,13 +349,26 @@ describe("sending a reply, from the browser", () => {
   it("posts the words as JSON to this site and takes back only the reply's id and state", async () => {
     const f = fakeFetch({ status: 201, body: { data: { reply: MINE } } });
     const result = await sendAskReply({ askId: ASK, answer1: "It worked.", answer2: " ", rating: "yes" }, f.fetchImpl);
-    expect(result).toEqual({ ok: true, reply: MINE });
+    expect(result).toEqual({ ok: true, reply: MINE, poll: null });
     expect(f.calls).toHaveLength(1);
     expect(f.calls[0]!.url).toBe("/me/ask-reply");
     expect(f.calls[0]!.method).toBe("POST");
     expect(f.calls[0]!.headers.get("content-type")).toBe("application/json");
     // An empty second answer is not sent at all.
     expect(f.calls[0]!.body).toEqual({ ask: ASK, answer1: "It worked.", rating: "yes" });
+  });
+
+  it("sends a vote as the choice's place in the list, with a reason only where one was written, and learns how the poll stands", async () => {
+    const standing = { askId: ASK, choice: 0, counts: [2, 1] };
+    const f = fakeFetch({ status: 201, body: { data: { reply: MINE, poll: standing } } });
+    expect(await sendAskReply({ askId: ASK, answer1: "", answer2: "", rating: null, choice: 0 }, f.fetchImpl)).toEqual({ ok: true, reply: MINE, poll: standing });
+    // The first choice is 0, which is a choice.
+    expect(f.calls[0]!.body).toEqual({ ask: ASK, choice: 0 });
+    await sendAskReply({ askId: ASK, answer1: "", answer2: "It is simpler", rating: null, choice: 1 }, f.fetchImpl);
+    expect(f.calls[1]!.body).toEqual({ ask: ASK, choice: 1, answer2: "It is simpler" });
+    // A standing that is not one is dropped; the vote still went in.
+    const odd = fakeFetch({ status: 201, body: { data: { reply: MINE, poll: { askId: ASK, counts: ["many"] } } } });
+    expect(await sendAskReply({ askId: ASK, answer1: "", answer2: "", rating: null, choice: 0 }, odd.fetchImpl)).toEqual({ ok: true, reply: MINE, poll: null });
   });
 
   it("tells a dead session from a refusal from a failure", async () => {
@@ -321,7 +393,7 @@ describe("sending a reply, from the browser", () => {
 
   it("says whether an accepted reply names its author", async () => {
     const f = fakeFetch({ status: 200, body: { data: { reply: { ...MINE, status: "accepted", named: true } } } });
-    expect(await sendAskNamed(REPLY, true, f.fetchImpl)).toEqual({ ok: true, reply: { ...MINE, status: "accepted", named: true } });
+    expect(await sendAskNamed(REPLY, true, f.fetchImpl)).toEqual({ ok: true, reply: { ...MINE, status: "accepted", named: true }, poll: null });
     expect(f.calls[0]!.url).toBe("/me/ask-named");
     expect(f.calls[0]!.body).toEqual({ reply: REPLY, named: true });
   });
@@ -346,9 +418,10 @@ describe("the two routes a helper's acts go through", () => {
       // Signed out is an empty 401: the pop-up keeps the words and offers sign-in.
       expect([file, route.includes("if (!session) return new NextResponse(null, { status: 401, headers: NO_STORE });")]).toEqual([file, true]);
     }
-    // The answer is the visitor's own reply and nothing else of the ask.
+    // The answer is the visitor's own reply and, for a vote, how the poll
+    // stands; nothing else of the ask.
     const reply = code("me/ask-reply/route.ts");
-    expect(reply).toContain("return NextResponse.json({ data: { reply: result.data.reply } }, { status: 201, headers: NO_STORE });");
+    expect(reply).toContain("return NextResponse.json({ data: { reply: result.data.reply, poll: result.data.poll ?? null } }, { status: 201, headers: NO_STORE });");
     expect(reply).toContain("if (!body || !ASK_ID_RE.test(askId))");
     expect(code("me/ask-named/route.ts")).toContain('if (!body || !ASK_REPLY_ID_RE.test(replyId) || typeof body.named !== "boolean")');
   });
@@ -398,19 +471,16 @@ describe("what every page downloads for asks is the mark, not the feature", () =
     expect(contracts("ask-share.ts")).toContain("export function askShareText(");
   });
 
-  it("gives a row only what a row needs: the pop-up's rules and the two acts arrive when they are used", () => {
-    const action = code("[slug]/asks/ask-action.tsx");
-    expect(action).toContain('import { askDraftKey, askRowId } from "./asks-view";');
-    expect(action).not.toMatch(/from "\.\/(ask-reply-view|ask-act|ask-dialog|ask-mine)"/);
-    // EVERY PRODUCT PAGE DOWNLOADS THE ROW'S BUTTON, so it takes nothing but
-    // types from the contracts: one function imported from a module the
-    // pop-ups also read would carry that module's whole client use with it.
-    const imports = action.split("\n").filter((line) => /^import /.test(line) || /^\} from /.test(line));
-    expect(imports.filter((line) => line.includes("@openproduct/contracts"))).toEqual([
-      'import type { MyAskReply, PublicAsk } from "@openproduct/contracts";',
-    ]);
-    // The row's own module holds no step, no draft reader and no share rule.
-    expect(code("[slug]/asks/asks-view.ts")).not.toMatch(/askTrack|readAskDraft|askShareable|askCredited/);
+  it("gives a card only what a card needs: the pop-up, its form and the share arrive when they are used", () => {
+    // Home, Help wanted and every product page download the card.
+    for (const file of ["help/help-card.tsx", "help/ballot.tsx", "help/help-draft.ts", "help/help-resume.tsx"]) {
+      const source = code(file);
+      expect([file, /from "[^"]*\/(ask-reply-view|ask-mine|help-dialog|helped-share|ask-form|share-dialog)"/.test(source)]).toEqual([file, false]);
+      expect([file, /\b(ASK_TEMPLATES|readAskInput|readAskReplyInput|askShareText|askShareLinks)\b/.test(source)]).toEqual([file, false]);
+    }
+    // The view module every one of them reads holds no step and no share rule.
+    expect(code("[slug]/asks/asks-view.ts")).not.toMatch(/askTrack|askShareable|askCredited/);
+    expect(code("help/help-view.ts")).not.toMatch(/askTrack|askShareable|askCredited/);
   });
 });
 
@@ -475,6 +545,7 @@ const CREW_ASK: CrewAsk = {
   prompt1: "What did you try?",
   prompt2: "Where did you get stuck?",
   asksRating: true,
+  poll: null,
   status: "open",
   creditLine: "Try it and tell us where you got stuck",
   replyCount: 0,
@@ -532,6 +603,13 @@ describe("what an ask's form says, read into an act", () => {
     expect(readAskAct({ intent: "create", title: "x", slots: 7.9 })).toMatchObject({ body: { slots: 7 } });
     const odd = readAskAct({ intent: "create", title: "x", slots: "many" }) as { body: Record<string, unknown> };
     expect("slots" in odd.body).toBe(false);
+  });
+
+  it("keeps a poll's choices, which is what makes the ask a poll", () => {
+    // The form sends `pollChoices` (`askRequestOf`); core makes a poll of the
+    // ask only when they arrive.
+    const act = readAskAct({ intent: "create", title: "How should it be priced?", tag: "product", pollChoices: ["Monthly", "Yearly"] });
+    expect(act).toMatchObject({ intent: "create", body: { pollChoices: ["Monthly", "Yearly"] } });
   });
 
   it("needs a title, a known intent, and a real id for anything but opening", () => {
@@ -675,6 +753,7 @@ describe("the ask form starts from a template", () => {
       helperGets: "Credit on this page",
       audience: "anyone",
       asksRating: true,
+      pollChoices: null,
       slots: 8,
     });
     const one = askRequestOf({ ...base, audience: "one", template: "epic", prompt1: " How? " });
@@ -686,6 +765,58 @@ describe("the ask form starts from a template", () => {
   it("starts an edit from the ask as it stands", () => {
     expect(askValuesOf(CREW_ASK)).toMatchObject({ template: null, title: CREW_ASK.title, tag: "test", slots: "10", prompt2: "Where did you get stuck?", asksRating: true });
     expect(askValuesOf(null)).toBe(EMPTY_ASK);
+  });
+});
+
+// RD-1 — a poll is an ask answered by picking one of a few choices.
+describe("the ask form makes a poll", () => {
+  const POLL = { ...EMPTY_ASK, title: "How should it be priced?", tag: "product" as const, pollChoices: "Monthly\nYearly" };
+
+  it("offers Save only for choices core would take, and says what is wrong in the contract's words", () => {
+    expect(canSaveAsk(POLL)).toBe(true);
+    expect(pollChoicesProblem("Monthly\nYearly")).toBeNull();
+    // Blank lines are not choices.
+    expect(pollChoicesProblem("\n Monthly \n\nYearly\n")).toBeNull();
+    for (const [text, problem] of [
+      ["", "2 to 6 choices"],
+      ["  \n ", "2 to 6 choices"],
+      ["Monthly", "2 to 6 choices"],
+      [Array.from({ length: POLL_CHOICES_MAX + 1 }, (_, index) => `Choice ${index}`).join("\n"), "2 to 6 choices"],
+      ["Monthly\nmonthly", "Two choices read the same"],
+      [`Monthly\n${"x".repeat(POLL_CHOICE_MAX + 1)}`, `Each choice is at most ${POLL_CHOICE_MAX} characters`],
+    ] as const) {
+      expect([text, pollChoicesProblem(text)]).toEqual([text, problem]);
+      expect([text, canSaveAsk({ ...POLL, pollChoices: text })]).toEqual([text, false]);
+    }
+    // The title and the tag are asked for as they are of any ask; a number of
+    // people is not, because everybody may vote.
+    expect(canSaveAsk({ ...POLL, title: " " })).toBe(false);
+    expect(canSaveAsk({ ...POLL, tag: "" })).toBe(false);
+    expect(canSaveAsk({ ...POLL, slots: "many" })).toBe(true);
+  });
+
+  it("sends the choices trimmed, to everybody, with no rating and no number of people", () => {
+    const body = askRequestOf({ ...POLL, pollChoices: " Monthly \n\nYearly\n", audience: "one", asksRating: true, slots: "8", prompt1: "Which one?" });
+    expect(body).toMatchObject({ pollChoices: ["Monthly", "Yearly"], audience: "anyone", asksRating: false, prompt1: "Which one?" });
+    expect("slots" in body).toBe(false);
+  });
+
+  it("starts an edit from the choices as they stand, and a template takes the poll off", () => {
+    const poll = askValuesOf({ ...CREW_ASK, poll: { choices: ["Monthly", "Yearly"], votes: 3 } });
+    expect(poll.pollChoices).toBe("Monthly\nYearly");
+    expect(askRequestOf(poll).pollChoices).toEqual(["Monthly", "Yearly"]);
+    expect(askValuesOf(CREW_ASK).pollChoices).toBeNull();
+    expect(applyAskTemplate(POLL, ASK_TEMPLATES[0]!).pollChoices).toBeNull();
+    // Turned off, it is an ask again.
+    expect(askRequestOf({ ...POLL, pollChoices: null })).toMatchObject({ pollChoices: null, slots: expect.any(Number) });
+  });
+
+  it("holds the choices still once somebody has voted, and says why", () => {
+    const form = code("[slug]/maker/ask-dialogs.tsx");
+    expect(form).toContain("const votes = ask?.poll?.votes ?? 0;");
+    expect(form).toContain("readOnly={votes > 0}");
+    expect(form).toContain("disabled={votes > 0}");
+    expect(form).toContain("Somebody has voted, so the choices stay as they are.");
   });
 });
 

@@ -111,42 +111,80 @@ describe("the row is the target, not the twenty pixels of its title", () => {
   );
 });
 
-describe("the product card is the target, and its two controls are their own (OPR1)", () => {
-  // Was: the build tile stretched its title over the row and lifted the vote
-  // box above the stretch. The board's card makes the whole top block ONE
-  // link — face, name, facts and pitch — and puts the seats link and Follow
-  // in a foot outside it, so nothing is nested and nothing needs lifting.
-  const card = read("feed/product-card.tsx")
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
-    .replace(/\/\*[\s\S]*?\*\//g, "");
+describe("a product's card: one name, and its two controls are their own", () => {
+  const strip = (file: string) =>
+    read(file)
+      .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+  const card = strip("feed/product-card.tsx");
 
-  it("the block is one link to the product, and the pitch is not a second one", () => {
-    expect(card).toMatch(/<AppLink\s+href=\{`\/\$\{card\.slug\}`\}\s+className=\{`flex flex-1 flex-col/);
-    expect(card.match(/href=\{`\/\$\{card\.slug\}`\}/g)).toHaveLength(1);
+  it("the name is the link, and the picture beside it is the same place for a pointer", () => {
+    // The two are one destination. The picture is the big thing a finger
+    // lands on, and it is out of the tab order and the accessibility tree, so
+    // a keyboard and a screen reader meet each product once.
+    expect(card).toContain("const page = `/${card.slug}`;");
+    expect(card.match(/href=\{page\}/g)).toHaveLength(2);
+    expect(card).toMatch(/<AppLink\s+href=\{page\}\s+tabIndex=\{-1\}\s+aria-hidden="true"/);
+    expect(card).toMatch(/<h2[^>]*>\s*<AppLink href=\{page\}/);
+    // The pitch is a paragraph, not a second link; nothing is stretched over
+    // the controls.
+    expect(card).toMatch(/card\.tagline \? <p /);
     expect(card).not.toContain("after:absolute after:inset-0");
   });
 
-  it("the seats link and Follow are 40px, and 44px on a phone", () => {
-    expect(card).toMatch(/data-product-seats\s+className=\{`inline-flex min-h-\[40px\][^`]*max-sm:min-h-\[44px\]/);
-    expect(read("feed/follow-product.tsx")).toMatch(/inline-flex h-\[40px\][^`]*max-sm:h-\[44px\]/);
+  it("the help link and Follow are 40px, and 44px on a phone", () => {
+    expect(card).toMatch(/data-product-help\s+className=\{`tap-h inline-flex min-h-\[40px\][^`]*max-sm:min-h-\[44px\]/);
+    expect(read("feed/follow-product.tsx")).toContain('"h-[40px] px-[17px] text-[14px] max-sm:h-[44px]"');
   });
 
   it("the sort's options are 36px in the track, and 44px on a phone", () => {
-    const control = read("feed/sort-control.tsx");
-    expect(control).toContain("${OPTION} min-h-[36px]");
-    expect(control).toContain("${OPTION} min-h-[44px]");
-    expect(control).toMatch(/<summary[\s\S]*?min-h-\[44px\]/);
+    expect(read("feed/sort-control.tsx")).toMatch(/className=\{`inline-flex min-h-\[36px\][^`]*max-sm:min-h-\[44px\]/);
   });
 
-  it("a seat's button is 40px, 44px on a phone, and the ticket's product link is 44px there", () => {
-    expect(read("ui/design.ts")).toMatch(/export const BTN_SEAT =\s*"inline-flex h-\[40px\][^"]*max-sm:h-\[44px\]/);
-    const seat = read("help-wanted/seat-card.tsx");
-    // OPR-3 — the button is the ticket's island (it learns "Requested" from
-    // the overlay); the sizes are the same.
-    const button = read("help-wanted/seat-button.tsx");
-    expect(button).toContain("className={`${BTN_SEAT} ");
-    expect(button).toMatch(/data-seat-action="requested"\s+className=\{`inline-flex h-\[40px\][^`]*max-sm:h-\[44px\]/);
-    expect(seat).toMatch(/flex min-h-\[44px\] min-w-0 flex-1 items-center[^`]*sm:hidden/);
+  it("a filter, its button and the search box are 44px on a phone", () => {
+    const filters = read("ui/filter-chip.ts");
+    expect(filters).toMatch(/export const CHIP =\s*"inline-flex min-h-\[40px\][^"]*max-sm:min-h-\[44px\]"/);
+    expect(filters).toMatch(/export const SEARCH_FIELD =\s*"flex h-\[44px\]/);
+    for (const file of ["feed/product-list.tsx", "feed/products-stage.tsx", "help-wanted/help-list.tsx"]) {
+      expect([file, read(file).includes("className={`${CHIP} ")]).toEqual([file, true]);
+    }
+  });
+
+  it("the row under a card is 40px buttons, 44px on a phone, and so are a card's own acts", () => {
+    const comment = strip("ui/card-actions.tsx");
+    expect(comment).toMatch(/h-\[40px\] min-w-\[40px\][^`]*max-sm:h-\[44px\] max-sm:min-w-\[44px\]/);
+    const share = strip("ui/share-button.tsx");
+    expect(share.match(/h-\[40px\]/g)).toHaveLength(2);
+    expect(share).toMatch(/h-\[40px\] w-\[40px\][^"]*max-sm:h-\[44px\] max-sm:w-\[44px\]/);
+    expect(share).toMatch(/h-\[40px\] min-w-\[40px\][^"]*max-sm:h-\[44px\] max-sm:min-w-\[44px\]/);
+    expect(strip("posts/reaction-control.tsx").match(/h-\[40px\] w-\[40px\][^`]*max-sm:h-\[44px\] max-sm:w-\[44px\]/g)).toHaveLength(2);
+    // A help item's act: a word on Home, a round arrow elsewhere.
+    const help = strip("help/help-card.tsx");
+    expect(help).toMatch(/data-help-act\s+className=\{`ml-auto inline-flex h-\[40px\][^`]*max-sm:h-\[44px\]/);
+    expect(help).toMatch(/title=\{act\}\s+className=\{`absolute [^`]*grid h-\[44px\] w-\[44px\]/);
+    // A post that asks for help offers it at the same size.
+    expect(strip("posts/post-card.tsx")).toMatch(/className=\{`inline-flex h-\[40px\] shrink-0[^`]*max-sm:h-\[44px\]/);
+  });
+
+  it("a help card's link to its product is 44px on a phone", () => {
+    // The logo beside it is out of the tab order, so this is the one link to
+    // the product somebody using a switch or a keyboard has, and a word on a
+    // line of its own is a target, not a word in a sentence.
+    const link = /<AppLink href=\{product\} className=\{`([^`]*)`\}>/.exec(strip("help/help-card.tsx"))?.[1] ?? "";
+    expect(link).toContain("font-medium");
+    expect(link).toMatch(/\btap(-h)?\b|max-sm:min-h-\[44px\]/);
+  });
+
+  it("a product in a side card is 44px on a phone, where the product page still draws one", () => {
+    // Home and Products hide the column below 1100px; a product's page puts
+    // Similar products under its tabs instead.
+    const link = /className=\{`(truncate font-semibold[^`]*)`\}/.exec(strip("feed/side-cards.tsx"))?.[1] ?? "";
+    expect(link).not.toBe("");
+    // The name's link covers its whole two-line row (36px), and 4px either
+    // side of it on a phone.
+    expect(link).toContain("after:inset-0");
+    expect(link).toContain("max-sm:after:-inset-y-1");
   });
 });
 

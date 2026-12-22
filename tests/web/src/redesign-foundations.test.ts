@@ -1,11 +1,9 @@
-// The site's foundations: openproduct-redesign OPR1 set them, and
-// openproduct-left-rail LR1 (design §1 to §3) replaced the palette, the
-// faces, the card's skin, the page's ground and the logo. The type ladder
-// and the pill controls are still OPR1's.
+// The site's foundations: the palette, the faces, the type ladder, the
+// card's skin, the page's ground and the logo. The values are the approved
+// preview's (RD-1): a warm gray page under white cards, one teal for the act
+// and for links, the system face at 14px, and the code-brackets logo.
 //
-// OPR1 changed what every page INHERITS — the palette, the three faces, the
-// type ladder, the card's skin, the logo, the page's ground — before any page
-// was rebuilt against its board. Those are the values a later milestone can
+// They are what every page INHERITS, so they are the values a later change can
 // move by accident without a single page-level guard noticing: a hex nudged in
 // the stylesheet, a sixth font file, a shadow back on a card. So they are
 // pinned here, once, as the design writes them.
@@ -48,55 +46,65 @@ function hex(token: string): string {
   return oklchToHex(Number(m[1]), Number(m[2]), Number(m[3])).toUpperCase();
 }
 
-// openproduct-left-rail LR1 (design §1) replaced the boards' warm palette with
-// graphite: neutral greys, no accent hue, and a card told by its border.
-describe("the palette is graphite", () => {
-  // design §1 rules 2 and 6, token by token. The stylesheet stores OKLCH
-  // triples; what is pinned is the hex each one paints, because the hex is
-  // what the design names.
+// RD-1: a warm gray page, white cards on it, one teal accent, and neutral
+// greys for everything else.
+describe("the palette is the approved preview's", () => {
+  // Token by token. The stylesheet stores OKLCH triples; what is pinned is
+  // the hex each one paints, because the hex is what the design names.
   it.each([
-    ["background", "#FFFFFF"], // page
-    ["card", "#FFFFFF"], // the same colour as the page: the border is its edge
+    ["background", "#F4F2EE"], // page
+    ["card", "#FFFFFF"], // white on the page, with a border as its edge
     ["popover", "#FFFFFF"],
-    ["foreground", "#1F2328"], // text
-    ["copy", "#1F2328"],
-    ["muted-foreground", "#59636E"], // muted
-    ["faint", "#59636E"], // one muted
-    ["primary", "#1F2328"], // the primary button is text-coloured
+    ["foreground", "#191919"], // text
+    ["copy", "#191919"],
+    ["muted-foreground", "#5E5E5E"], // muted
+    ["faint", "#5E5E5E"], // one muted
+    ["primary", "#0F7B6C"], // the act, in the one accent
     ["primary-foreground", "#FFFFFF"],
-    ["secondary", "#EAEEF2"], // the stronger fill: the selected state
-    ["muted", "#F6F8FA"], // the subtle fill
-    ["accent", "#F6F8FA"], // row and nav hover
-    ["sunken", "#F6F8FA"],
-    ["well", "#F6F8FA"],
-    ["border", "#D1D9E0"],
-    ["line-soft", "#D1D9E0"],
-    ["link", "#1F2328"], // a link is text-coloured and underlined, not a hue
-    ["endorse", "#1F2328"], // the accent is retired: the mark is text-coloured
-    ["endorse-ink", "#1F2328"],
-    ["endorse-soft", "#EAEEF2"],
-    ["amber-soft", "#EAEEF2"],
-    ["success", "#2F7A4E"], // green stays, for success only
-    ["destructive", "#8E3B27"], // red stays, for danger only
+    ["secondary", "#EDEBE6"], // the stronger fill: the selected state
+    ["muted", "#F6F5F1"], // the subtle fill
+    ["accent", "#F6F5F1"], // row and nav hover
+    ["sunken", "#F6F5F1"],
+    ["well", "#F6F5F1"],
+    ["page-fill", "#E2DFD7"], // the selected fill of a control on the page itself
+    ["page-hover", "#EAE7E0"],
+    ["border", "#DCD9D2"],
+    ["line-soft", "#DCD9D2"],
+    ["link", "#0F7B6C"], // a link wears the act's colour
+    ["endorse", "#191919"], // the upvote's mark is text-coloured
+    ["endorse-ink", "#191919"],
+    ["endorse-soft", "#EDEBE6"],
+    ["amber-soft", "#EDEBE6"],
+    ["success", "#046C4A"], // green, for success only
+    ["destructive", "#8E3B27"], // red, for danger only
     ["run-failed", "#B4533C"],
   ])("--%s paints %s", (token, expected) => {
     expect(hex(token)).toBe(expected);
   });
 
-  it("paints no kind colour, in either ramp (design §1 rule 5)", () => {
-    // Amber, lavender, slate and teal are retired. Their tokens keep their
-    // names, because call sites read them, and carry no chroma to speak of.
+  it("has one accent in each ramp, and the act and a link share it", () => {
+    const triple = (token: string) => new RegExp(`\\n\\s*--${token}:\\s*([\\d.]+ [\\d.]+ [\\d.]+);`).exec(ROOT)?.[1];
+    expect(hex("dk-primary")).toBe("#5FD4C4");
+    expect(triple("link")).toBe(triple("primary"));
+    expect(triple("dk-link")).toBe(triple("dk-primary"));
+  });
+
+  it("paints no kind colour, in either ramp", () => {
+    // Amber, lavender, slate and the seat's teal are retired. Their tokens
+    // keep their names, because call sites read them, and carry no chroma to
+    // speak of, so the accent is the only hue that asks to be pressed.
     const hued = Array.from(
-      ROOT.matchAll(/\n\s*(--(?:dk-)?(?:amber|brand-amber|idea|version|seat|warning|info|agent|endorse|link)[\w-]*):\s*[\d.]+\s+([\d.]+)\s+[\d.]+;/g),
+      ROOT.matchAll(/\n\s*(--(?:dk-)?(?:amber|brand-amber|idea|version|seat|warning|info|agent|endorse)[\w-]*):\s*[\d.]+\s+([\d.]+)\s+[\d.]+;/g),
       (m) => [m[1]!, Number(m[2])] as const,
-    ).filter(([, chroma]) => chroma > 0.03);
-    expect(hued).toEqual([]);
+    );
+    expect(hued.length).toBeGreaterThan(20);
+    expect(hued.filter(([, chroma]) => chroma > 0.03)).toEqual([]);
   });
 
   it("makes the header's panel white under the text colour", () => {
     expect(hex("panel")).toBe("#FFFFFF");
-    expect(hex("panel-foreground")).toBe("#1F2328");
-    expect(hex("panel-muted")).toBe("#59636E");
+    expect(hex("panel-foreground")).toBe("#191919");
+    expect(hex("panel-muted")).toBe("#5E5E5E");
   });
 
   it("gives every new kind a Tailwind name that takes an opacity", () => {
@@ -142,7 +150,7 @@ describe("the system typeface, no webfont", () => {
     expect(lane).toContain("const FONTS_WITH_ITALIC = { bytes: 0, files: 0 };");
   });
 
-  it("what every page's bundle draws with is six class strings, in a file of their own (OPR-3)", () => {
+  it("what every page's bundle draws with is seven class strings, in a file of their own (OPR-3)", () => {
     // `design.ts` holds every shared class string, and a bundler keeps a
     // module whole: a client component that imports one of them carries all
     // the ones any client component anywhere uses. The files below are in
@@ -158,6 +166,7 @@ describe("the system typeface, no webfont", () => {
       "FOCUS",
       "PAGE_NARROW",
       "PAGE_TITLE",
+      "SECTION_PAGE",
     ]);
     expect(code(core)).not.toMatch(/^import /m);
     for (const file of ["src/app/auth-notice.tsx", "src/app/ui/failure.tsx", "src/app/feed/feed-posts.tsx", "src/app/posts/reaction-control.tsx"]) {
@@ -167,15 +176,15 @@ describe("the system typeface, no webfont", () => {
     }
     // There is still one place to import a class string from.
     expect(code(read("src/app/ui/design.ts"))).toContain(
-      'export { BTN_OUTLINE, BTN_PRIMARY, BTN_SOFT, FOCUS, PAGE_NARROW, PAGE_TITLE } from "./design-core";',
+      'export { BTN_OUTLINE, BTN_PRIMARY, BTN_SOFT, FOCUS, PAGE_NARROW, PAGE_TITLE, SECTION_PAGE } from "./design-core";',
     );
-    for (const name of ["BTN_OUTLINE", "BTN_PRIMARY", "BTN_SOFT", "FOCUS", "PAGE_NARROW", "PAGE_TITLE"]) {
+    for (const name of ["BTN_OUTLINE", "BTN_PRIMARY", "BTN_SOFT", "FOCUS", "PAGE_NARROW", "PAGE_TITLE", "SECTION_PAGE"]) {
       expect([name, (design as Record<string, unknown>)[name]]).toEqual([name, (core.match(new RegExp(`export const ${name} =\\s*"([^"]*)"`)) ?? [])[1]]);
     }
   });
 
   it("lands every face on the system stacks", () => {
-    expect(CSS).toContain('--font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",');
+    expect(CSS).toContain('--font-sans: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto,');
     expect(CSS).toContain("--font-mono: ui-monospace, SFMono-Regular,");
     // The serif and the bar's face are retired: their names resolve to the
     // UI face, so a call site that still says `font-serif` draws in it.
@@ -200,7 +209,7 @@ describe("the type ladder is the redesign's", () => {
   it("has the design's sizes under their own names", () => {
     expect(size("mono-label")).toBe("10.5");
     expect(size("label")).toBe("11");
-    expect(size("card-title")).toBe("18");
+    expect(size("card-title")).toBe("16");
     expect(size("display")).toBe("40");
     expect(size("nozoom")).toBe("16"); // inputs, and the no-zoom floor
     expect(ladder).toContain('"mono-label": ["10.5px", { lineHeight: "1.3", letterSpacing: "0.12em" }]');
@@ -216,8 +225,8 @@ describe("the type ladder is the redesign's", () => {
       dense: "13",
       sm: "13",
       mid: "13",
-      base: "15",
-      lg: "15",
+      base: "14",
+      lg: "14",
       xl: "16",
       nozoom: "16",
       title: "28",
@@ -228,7 +237,7 @@ describe("the type ladder is the redesign's", () => {
 
   it("holds no size the design does not have", () => {
     const sizes = Array.from(ladder.matchAll(/\["([\d.]+)px"/g), (m) => Number(m[1]));
-    expect([...new Set(sizes)].sort((a, b) => a - b)).toEqual([10.5, 11, 13, 15, 16, 18, 28, 40]);
+    expect([...new Set(sizes)].sort((a, b) => a - b)).toEqual([10.5, 11, 13, 14, 16, 28, 40]);
   });
 
   it("stops at 600", () => {
@@ -237,13 +246,15 @@ describe("the type ladder is the redesign's", () => {
     expect(code(CSS)).not.toMatch(/font-weight:\s*(?:[7-9]00|bold)/);
   });
 
-  it("sets the body at 15px and leaves the root where the rem reservations need it", () => {
-    expect(CSS).toMatch(/\n {2}body \{\n {4}font-size: 15px;\n {2}\}/);
+  it("sets the body at 14px on 20px, the same size as the root the rem reservations need", () => {
+    expect(CSS).toMatch(/\n {2}body \{\n {4}font-size: 14px;\n {4}line-height: 1\.42857;\n {2}\}/);
     expect(CSS).toMatch(/html,\n {2}body \{[^}]*font-size: 14px;/);
   });
 
-  it("draws the page title in the UI face at 26px/600, 22 on a phone (LR1)", () => {
-    expect(design.PAGE_TITLE).toBe("m-0 text-[26px] font-semibold leading-[1.25] text-foreground max-sm:text-[22px]");
+  it("draws the page title in the UI face at 32px/600, 27 on a phone (RD-1)", () => {
+    expect(design.PAGE_TITLE).toBe(
+      "m-0 text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground max-sm:text-[27px]",
+    );
     expect(design.PAGE_TITLE).not.toContain("font-serif");
     // The small label: 12px/600, not monospace, not uppercase, not tracked.
     expect(design.EYEBROW).toBe("text-[12px] font-semibold text-muted-foreground");
@@ -252,7 +263,7 @@ describe("the type ladder is the redesign's", () => {
 
 describe("bordered cards, pill controls", () => {
   it("draws a card at a 16px radius with a 1px border and no shadow (LR1)", () => {
-    // The page and the card are the same colour, so the border is the edge.
+    // White on the warm page, and the border is the edge in both ramps.
     expect(design.CARD).toBe("overflow-hidden rounded-[16px] border border-border bg-card");
     expect(design.PANEL).toBe("rounded-[16px] border border-border bg-card p-6");
     for (const name of ["TILE", "TILE_LINK", "EMPTY_NOTE", "BOARD_CARD", "SIDE_CARD", "SEGMENTS"] as const) {
@@ -280,7 +291,7 @@ describe("bordered cards, pill controls", () => {
     }
   });
 
-  it("makes every button and chip a pill, and the primary one ink", () => {
+  it("makes every button and chip a pill, and the primary one the accent", () => {
     for (const name of ["BTN_PRIMARY", "BTN_OUTLINE", "BTN_QUIET", "BTN_SMALL", "BTN_SOFT", "BTN_INK", "BTN_SEAT", "CHIP_BTN", "BADGE_SEAT"] as const) {
       expect(design[name]).toContain("rounded-full");
     }
@@ -302,45 +313,64 @@ describe("the page's ground", () => {
     expect(code(CSS)).not.toMatch(/oklch\(var\(--page-(?:glow|dot)\)/);
   });
 
-  it("tells the browser's chrome the page colour", () => {
-    expect(code(LAYOUT)).toContain('themeColor: "#ffffff"');
+  it("tells the browser's chrome the colour of the bar it sits on", () => {
+    // The site's bar is at the top of every page and stays there, so the
+    // browser's own chrome continues the bar and not the page under it.
+    expect(code(read("src/app/shell/top-panel.tsx"))).toMatch(/<header className="site-bar sticky top-0 [^"]*\bbg-card\b/);
+    expect(code(LAYOUT)).toContain(`themeColor: "${hex("card").toLowerCase()}"`);
   });
 });
 
-describe("the logo is the ring tile", () => {
-  // openproduct-left-rail LR1 (design §3): a near-black rounded tile, a white
-  // ring, and an amber dot at the ring's top right.
-  it("draws the tile, the ring and the dot inline", () => {
-    const mark = code(read("src/app/shell/logomark.tsx"));
+describe("the logo is the code-brackets tile", () => {
+  // RD-1: a teal rounded tile, a pair of code brackets in white, and a gold
+  // ring between them.
+  it("draws the tile, the brackets and the ring inline, from one set of shapes", () => {
+    const mark = code(read("src/app/shell/mark-shapes.ts")) + code(read("src/app/shell/logomark.tsx"));
+    // The tile is the site's accent.
+    expect(mark).toContain(`tile: "${hex("primary").toLowerCase()}",`);
+    expect(mark).toContain('bracket: "#ffffff",');
+    expect(mark).toContain('ring: "#f5be4f",');
+    expect(mark).toContain('brackets: "M7.5 7.4L3.7 12l3.8 4.6M16.5 7.4L20.3 12l-3.8 4.6",');
     expect(mark).toContain('viewBox="0 0 24 24"');
-    expect(mark).toContain('<rect x="0.5" y="0.5" width="23" height="23" rx="6" fill="#17150F" className="stroke-border" strokeWidth="1" />');
-    expect(mark).toContain('<circle cx="11.5" cy="12.5" r="4.6" stroke="#FFFFFF" strokeWidth={stroke} />');
-    expect(mark).toContain('<circle cx="16.8" cy="7.2" r="2.3" fill="#C9952F" />');
-    expect(mark).toContain("stroke = 2.4");
-    // Nothing re-weights it at a call site.
-    for (const file of ["src/app/shell/top-panel.tsx", "src/app/shell/auth-modal.tsx"]) {
-      expect(code(read(file))).not.toMatch(/<Logomark[^>]*stroke=/);
-    }
+    expect(mark).toContain('<rect width="24" height="24" rx="6" fill={MARK_SHAPES.tile} />');
+    expect(mark).toContain('<path d={MARK_SHAPES.brackets} stroke={MARK_SHAPES.bracket} strokeWidth="2.4"');
+    expect(mark).toContain('<circle cx="12" cy="12" r="2.6" stroke={MARK_SHAPES.ring} strokeWidth="2.2" />');
+    // Decoration: the word or the link beside it says the name.
+    expect(mark).toContain('aria-hidden="true"');
+  });
+
+  it("writes the name beside it as one drawing that follows the ramp and says itself", () => {
+    const word = code(read("src/app/shell/wordmark.tsx"));
+    expect(word).toContain('role="img" aria-label="openproduct"');
+    expect(word).toContain('<path fill="currentColor" d={OPEN} />');
+    expect(word).toContain('<path className="fill-primary" d={PRODUCT} />');
+    const panel = code(read("src/app/shell/top-panel.tsx"));
+    expect(panel).toContain("<Logomark ");
+    expect(panel).toContain("<Wordmark ");
+    // The link still says the brand where the word steps aside.
+    expect(panel).toMatch(/aria-label="openproduct [^"]*home"/);
   });
 
   it("wears the same mark in the browser tab", () => {
     const icon = code(read("src/app/icon.svg/route.ts"));
+    expect(icon).toContain('import { MARK_SHAPES } from "../shell/mark-shapes";');
     expect(icon).toContain('viewBox="0 0 24 24"');
-    expect(icon).toContain('<rect width="24" height="24" rx="6" fill="#17150F"/>');
-    expect(icon).toContain('<circle cx="11.5" cy="12.5" r="4.6" stroke="#FFFFFF" stroke-width="2.4"/>');
-    expect(icon).toContain('<circle cx="16.8" cy="7.2" r="2.3" fill="#C9952F"/>');
+    expect(icon).toContain('<rect width="24" height="24" rx="6" fill="${MARK_SHAPES.tile}"/>');
+    expect(icon).toContain('<path d="${MARK_SHAPES.brackets}" stroke="${MARK_SHAPES.bracket}" stroke-width="2.4"');
+    expect(icon).toContain('<circle cx="12" cy="12" r="2.6" stroke="${MARK_SHAPES.ring}" stroke-width="2.2"/>');
     expect(code(LAYOUT)).toContain('{ url: "/icon.svg", type: "image/svg+xml" },');
   });
 
   it("wears it at every address a browser or a phone asks for one (LR6)", () => {
-    // A PNG of the same three shapes, in the same 24-unit box, for the
-    // places that will not take an SVG.
+    // A PNG of the same shapes, in the same 24-unit box, for the places that
+    // will not take an SVG.
     const png = code(read("src/app/shell/mark-image.tsx"));
-    expect(png).toContain('background: "#17150F"');
-    expect(png).toContain("border: `${2.4 * u}px solid #FFFFFF`");
-    expect(png).toContain('background: "#C9952F"');
-    expect(png).toContain("left: (11.5 - 5.8) * u,");
-    expect(png).toContain("left: (16.8 - 2.3) * u,");
+    expect(png).toContain('import { MARK_SHAPES } from "./mark-shapes";');
+    expect(png).toContain('viewBox="0 0 24 24"');
+    // Square for a home screen, which cuts its own corner.
+    expect(png).toContain("rx={rounded ? 6 : 0} fill={MARK_SHAPES.tile} />");
+    expect(png).toContain('<path d={MARK_SHAPES.brackets} stroke={MARK_SHAPES.bracket} strokeWidth="2.4"');
+    expect(png).toContain('<circle cx="12" cy="12" r="2.6" stroke={MARK_SHAPES.ring} strokeWidth="2.2" />');
     const routes: Array<[string, string]> = [
       ["favicon.ico", "markImage(48)"],
       ["apple-icon.png", "markImage(180, false)"],

@@ -12,7 +12,7 @@ import {
 /**
  * The list's order, as three segments. Each is an address (`/products/by/…`),
  * so an order can be linked to and works without script; the page asks for
- * the other two ahead of a press (`ui/warm.tsx`), so a press is instant.
+ * the other two ahead of a press (`shell/warm-sections.tsx`), so a press is instant.
  */
 export function SortControl({ current, stage = DEFAULT_PRODUCT_STAGE }: { current: ProductSort; stage?: ProductStageFilter }) {
   return (

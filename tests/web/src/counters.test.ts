@@ -33,8 +33,12 @@ describe("the counter comes from the list it sits on", () => {
   it.each([
     // page, the expression that produces the number, the array it renders
     // HB0 — the second number is the same array read once more (WC2-6).
-    // OPR1 — the product list counts the array it maps (what the search kept).
-    ["feed/product-list.tsx", "productsShownLine(shown.length,", "shown.map"],
+    // The help list says how many the search and the filters kept, and draws
+    // that array, thirty at a time.
+    ["help-wanted/help-list.tsx", "helpFoundLine(found.length)", "found.slice(0, drawn).map"],
+    // A stage's count and the list that stage opens are two reads of one
+    // array. The product list itself says no number.
+    ["feed/products-view.tsx", "productStageCounts(everything)", "filterByStage(everything, stage)"],
     ["people/[handle]/page.tsx", "profile.maintains.length", "listings={profile.maintains}"],
     ["collections/[slug]/page.tsx", "visibleCount(", "items.map"],
   ])("%s counts what it renders", (file, counter, list) => {

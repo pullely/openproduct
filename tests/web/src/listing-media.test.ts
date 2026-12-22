@@ -114,21 +114,53 @@ describe("the studio's next gallery slot", () => {
 // min-content; the gallery strip's min-content is every thumbnail side by
 // side. /chaseid at 1440px drew a 1389px column in a 790px track. Pinned at
 // the source, because the defect is a class, not a behaviour a unit can see.
-describe("the panel holds its column", () => {
+describe("the pictures hold their column", () => {
   const APP = resolve(dirname(fileURLToPath(import.meta.url)), "../../../web/src/app/[slug]");
   const read = (file: string) => readFileSync(resolve(APP, file), "utf-8");
 
   it("gives the reading column an explicit minmax(0,1fr) track", () => {
-    // OPR1 — the column is the boards' stack of cards, spelt once in
-    // `ui/design.ts`; the track is still explicit, in the stack and in the
-    // two-column grid it sits in.
-    expect(read("product-page.tsx")).toContain("<div className={BOARD_STACK} data-tab-panel={tab}>");
-    const design = readFileSync(resolve(APP, "../ui/design.ts"), "utf-8");
-    expect(design).toMatch(/export const BOARD_STACK = "grid min-w-0 grid-cols-\[minmax\(0,1fr\)\] /);
-    expect(design).toMatch(/export const BOARD_COLUMNS =\s*"grid grid-cols-\[minmax\(0,1fr\)_300px\] /);
+    // The track is explicit in the column of cards and in the two-column grid
+    // it sits in, at both widths.
+    expect(read("product-page.tsx")).toContain('<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3" data-tab-panel={tab}>');
+    expect(read("product-page.tsx")).toContain("<div className={SECTION_COLUMNS}>");
+    const columns = readFileSync(resolve(APP, "../feed/side-columns.ts"), "utf-8");
+    expect(columns).toMatch(/export const SECTION_COLUMNS =\s*"grid grid-cols-\[minmax\(0,1fr\)_280px\] [^"]*max-\[1100px\]:grid-cols-\[minmax\(0,1fr\)\]"/);
   });
 
-  it("lets the panel shrink below its gallery's min-content", () => {
-    expect(read("media-panel.tsx")).toMatch(/className="[^"]*\bmin-w-0\b[^"]*\bmax-w-full\b[^"]*" data-media-panel/);
+  it("lets each picture shrink below its own width, two to a row", () => {
+    const gallery = read("gallery.tsx");
+    // Tailwind's `grid-cols-2` is `repeat(2, minmax(0, 1fr))`.
+    expect(gallery).toMatch(/data-gallery className="[^"]*\bgrid-cols-2\b[^"]*"/);
+    expect(gallery).toContain('<li key={picture.src} className="min-w-0">');
+    expect(gallery).toContain('className="block aspect-video h-auto w-full object-cover object-top"');
+  });
+});
+
+// RD-5 — the pictures are on About, and a press opens one large.
+describe("the gallery on the page", () => {
+  const APP = resolve(dirname(fileURLToPath(import.meta.url)), "../../../web/src/app/[slug]");
+  const read = (file: string) => readFileSync(resolve(APP, file), "utf-8");
+
+  it("draws the maker's pictures and the dated capture, and nothing where there are none", () => {
+    const page = read("product-page.tsx");
+    expect(page).toContain("const plan = mediaPanelOf(profile.media, new Date(now));");
+    expect(page).toMatch(/\{plan\.gallery\.length > 0 \? \(\s*<Gallery pictures=/);
+    expect(page).toContain("{plan.screenshot ? <Capture ");
+    // The capture says that it is one, and when it was taken.
+    expect(page).toContain("{SCREENSHOT_CAPTION_LEAD} <time dateTime={caption.iso}>{caption.day}</time>. {SCREENSHOT_CAPTION_TAIL}");
+  });
+
+  it("is a named list of links to the pictures themselves, each with the maker's words and its dimensions", () => {
+    const gallery = read("gallery.tsx");
+    expect(gallery).toContain("aria-label={GALLERY_LABEL}");
+    expect(gallery).toContain("href={picture.src}");
+    expect(gallery).toContain("alt={picture.alt}");
+    expect(gallery).toContain("width={picture.width}");
+    expect(gallery).toContain("height={picture.height}");
+    // A modified click keeps the browser's own meaning.
+    expect(gallery).toContain("if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;");
+    // Large, it is a dialog with the picture's words for its name.
+    expect(gallery).toContain("titleId={titleId}");
+    expect(gallery).toMatch(/<h2 id=\{titleId\}[^>]*>\s*\{open\.alt\}/);
   });
 });

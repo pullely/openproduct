@@ -50,11 +50,11 @@ function served(path: string): boolean {
 
 describe("the section nav", () => {
   it("is the redesign's three destinations, at their three addresses", () => {
-    // design.md §2 rule 4, locked by the owner: the navigation is Feed,
+    // design.md §2 rule 4, locked by the owner: the navigation is Home,
     // Products, Help wanted. The bar this replaced read Builds, Open roles,
     // Topics, People; Topics and People are in the footer now (below).
     expect(SECTIONS.map((s) => [s.label, s.href])).toEqual([
-      ["Feed", "/"],
+      ["Home", "/"],
       ["Products", "/products"],
       ["Help wanted", "/help-wanted"],
     ]);
@@ -75,17 +75,17 @@ describe("the section nav", () => {
     }
   });
 
-  it("gives a phone four tabs: the three sections and Activity, Help wanted as 'Seats'", () => {
+  it("gives a phone four tabs: the three sections, in the same words, and Activity", () => {
     expect(PHONE_TABS.map((t) => [t.label, t.href])).toEqual([
-      ["Feed", "/"],
+      ["Home", "/"],
       ["Products", "/products"],
-      ["Seats", "/help-wanted"],
+      ["Help wanted", "/help-wanted"],
       ["Activity", "/activity"],
     ]);
     // Derived from the sections rather than written twice: same ids, same
-    // addresses, in the same order.
-    expect(PHONE_TABS.slice(0, SECTIONS.length).map((t) => [t.id, t.href])).toEqual(
-      SECTIONS.map((s) => [s.id, s.href]),
+    // words and addresses, in the same order.
+    expect(PHONE_TABS.slice(0, SECTIONS.length).map((t) => [t.id, t.label, t.href])).toEqual(
+      SECTIONS.map((s) => [s.id, s.label, s.href]),
     );
   });
 
@@ -110,10 +110,9 @@ describe("the section nav", () => {
     // draws. The MX1 lesson, applied to the shell.
     const panel = readFileSync(resolve(APP_DIR, "shell/top-panel.tsx"), "utf-8");
     // A FIXED height since FR1, not a minimum: a bar with a floor under it
-    // grows whenever something inside it does. 56px since openproduct-ui-
-    // fixes UF2 (design §2 rule 1): the owner's "reduce the padding".
-    expect(panel).toContain("h-[56px]");
-    expect(panel).not.toContain("min-h-[56px]");
+    // grows whenever something inside it does.
+    expect(panel).toContain("h-[60px]");
+    expect(panel).not.toContain("min-h-[60px]");
     // The sections are plain text in a 44px hit area (UF2 rule 2).
     expect(panel).toContain("h-[44px]");
     expect(panel).not.toMatch(/className="[^"]*\bh-(?:9|10|14)\b/);
@@ -142,7 +141,7 @@ describe("the section nav", () => {
     expect(panel).toMatch(/<ThemeButton \/>\s*<NotificationBell[^>]*\/>\s*<AccountChip \/>/);
     // The bar spans the window with 16px at its sides (the board's), not the
     // page's column.
-    expect(panel).toMatch(/box-border flex h-\[56px\] w-full flex-nowrap items-center gap-x-3 px-4/);
+    expect(panel).toMatch(/box-border flex h-\[60px\] w-full flex-nowrap items-center gap-x-3 px-4/);
   });
 
   it("lights at most one destination: one `aria-current`, from one function", () => {
@@ -160,7 +159,7 @@ describe("the section nav", () => {
     expect(rail).toContain('aria-current={on ? "page" : undefined}');
     expect((rail.match(/aria-current=/g) ?? []).length).toBe(1);
     // The current row is the selected fill at 600; the others are plain.
-    expect(rail).toMatch(/on\s*\? "bg-secondary font-semibold text-foreground"/);
+    expect(rail).toMatch(/on\s*\? "bg-page-fill font-semibold text-foreground"/);
   });
 });
 
@@ -259,7 +258,10 @@ describe("the left rail lists the whole site", () => {
 
   it("is in the frame of every page, beside the page's own column", () => {
     const layout = markupOf("layout.tsx");
-    expect(layout).toMatch(/<div className="flex w-full flex-1 items-start">\s*<SideRail \/>\s*<div className="flex min-w-0 flex-1 flex-col self-stretch">/);
+    expect(layout).toMatch(/<div className="flex w-full flex-1 items-start">\s*<SideRail \/>\s*<div className="relative flex min-w-0 flex-1 flex-col self-stretch">/);
+    // `relative`, because the grey shape of a page on its way is laid over
+    // this column and nothing else: the bar and the rail stay put.
+    expect(layout).toMatch(/self-stretch">\s*(?:\{\}\s*)?<PendingPage \/>\s*(?:\{\}\s*)?<div id="content" tabIndex=\{-1\}/);
     // The footer's links are the rail's from 960px, where it is pinned.
     expect(markupOf("shell/site-footer.tsx")).toContain('aria-label="More" className="flex flex-wrap items-center gap-x-5 gap-y-1 max-sm:gap-y-0 min-[960px]:hidden"');
   });
@@ -277,14 +279,24 @@ describe("the left rail lists the whole site", () => {
   });
 });
 
-// openproduct-left-rail LR4 (design §5.4): a post is made from its product's
-// page, by its crew, and nowhere else.
-describe("posting starts on the product's page only", () => {
-  it("the bar, the rail, the phone's tabs and the feed offer no way to start a post", () => {
+// A post is made by a product's crew: from the product's page, or from the box
+// at the top of Home.
+describe("posting is offered to a crew and to nobody else", () => {
+  it("the chrome and the feed's own document offer no way to start a post", () => {
     for (const file of ["shell/top-panel.tsx", "shell/side-rail.tsx", "shell/section-bar.tsx", "shell/shell.ts", "feed/feed-view.tsx", "feed/feed-posts.tsx", "feed/feed-you.tsx"]) {
       const source = markupOf(file);
       expect([file, /New post|Create post|NewPostRow|newPostKinds|\/new[`"]/.test(source)]).toEqual([file, false]);
     }
+  });
+
+  it("Home's box is drawn after load, for somebody with a product to post for", () => {
+    // The gate asks whether this browser has a session before it fetches the
+    // box at all, and the box is null until the signed-in read names a
+    // product this visitor is on the crew of.
+    expect(markupOf("feed/feed-personal.tsx")).toMatch(/export function FeedPostBox\(\) \{\s*if \(!useSignedIn\(\)\) return null;/);
+    const box = markupOf("feed/post-box.tsx");
+    expect(box).toContain("const products = useFeedMine()?.products ?? [];");
+    expect(box).toMatch(/const first = products\[0\];\s*if \(!first\) return null;/);
   });
 
   it("the product's Updates column draws New post for its crew, after load, and for nobody else", () => {
@@ -652,15 +664,10 @@ describe("XP-1 — one accent colour, one meaning", () => {
     const SPENDS_GOLD =
       /(?:\b(?:bg|text|border|fill|stroke|ring|outline|from|via|to|shadow|accent|caret|decoration)-endorse\b)|--endorse/g;
     expect(markupOf("ui/save-control.tsx").match(SPENDS_GOLD)).toBeNull();
-    // The product page spends it on the `#1 today` pill and nowhere else —
-    // the same meaning the feed row spends it on. The vote box beside it is
-    // a shared component and is held to its own rule below.
-    const product = markupOf("[slug]/product-page.tsx");
-    // OPR1 — the pill is flat (a fill and its ink, no border), so it spends
-    // the gold twice where it spent it three times.
-    expect(product.match(SPENDS_GOLD)?.length).toBe(2);
-    expect(product).toMatch(/bg-endorse-soft[^"`]*text-endorse-ink/);
-    expect(product).not.toContain("border-endorse-line");
+    // The product page spends it nowhere of its own: the vote box on it is a
+    // shared component and is held to its own rule below.
+    expect(markupOf("[slug]/product-page.tsx").match(SPENDS_GOLD)).toBeNull();
+    expect(markupOf("[slug]/product-side.tsx").match(SPENDS_GOLD)).toBeNull();
   });
 
   it("EN1 — the vote box is the one place the accent is SPENT, and it says why", () => {

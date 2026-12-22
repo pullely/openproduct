@@ -85,8 +85,8 @@ describe("the four tabs, as the board draws them", () => {
   const nav = () => /<nav[\s\S]*?className="([^"]*)"/.exec(bar())?.[1] ?? "";
   const tab = () => /className=\{`(flex min-h[^`]*)`\}/.exec(bar())?.[1] ?? "";
 
-  it("is Feed, Products, Seats and Activity, in that order", () => {
-    expect(PHONE_TABS.map((t) => t.label)).toEqual(["Feed", "Products", "Seats", "Activity"]);
+  it("is Home, Products, Help wanted and Activity, in that order", () => {
+    expect(PHONE_TABS.map((t) => t.label)).toEqual(["Home", "Products", "Help wanted", "Activity"]);
     expect(PHONE_TABS.map((t) => t.href)).toEqual(["/", "/products", "/help-wanted", "/activity"]);
     expect(bar()).toContain("grid-cols-4");
   });
@@ -245,7 +245,7 @@ describe("sectionFor — which cell is lit", () => {
 describe("the header may not grow", () => {
   /** The bar's own row — the element whose height is the bar's. */
   const row = () => {
-    const m = /<div className="(box-border flex h-\[56px\][^"]*)"/.exec(read("shell/top-panel.tsx"));
+    const m = /<div className="(box-border flex h-\[60px\][^"]*)"/.exec(read("shell/top-panel.tsx"));
     if (!m) throw new Error("top-panel's row is not where this test expects it");
     return m[1]!;
   };
@@ -264,11 +264,10 @@ describe("the header may not grow", () => {
     expect(row()).not.toMatch(/flex-wrap|min-h-/);
   });
 
-  it("is a fixed 56px, and 68px on a phone", () => {
-    // 56px since openproduct-ui-fixes UF2 (the owner's "reduce the padding");
-    // 68px is the phone board's 44px field in 12px. No hairline to account
-    // for: the bar has no border.
-    expect(row()).toMatch(/(?:^|\s)h-\[56px\]/);
+  it("is a fixed 60px, and 68px on a phone", () => {
+    // 68px is the phone's 44px field in 12px. The 1px border is the bar's,
+    // outside this row.
+    expect(row()).toMatch(/(?:^|\s)h-\[60px\]/);
     expect(row()).toContain("max-sm:h-[68px]");
   });
 

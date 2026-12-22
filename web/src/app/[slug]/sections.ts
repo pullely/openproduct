@@ -35,4 +35,4 @@ export const SECTION_CARD = `${BOARD_CARD} scroll-mt-[80px]`;
 
 /** The maker's own words inside a section card: the board's 15px body in
  *  `--copy`, in at most 68ch. */
-export const SECTION_PROSE = "max-w-[68ch] text-[14px] leading-[1.6] text-copy";
+export const SECTION_PROSE = "max-w-[68ch] text-[14px] leading-[1.55] text-foreground";

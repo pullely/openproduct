@@ -4679,7 +4679,8 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
     },
 
     async getHelpTarget(kind, id): Promise<HelpTargetRecord | null> {
-      const [table, link] = kind === "ask" ? ["asks", "ask_id"] : ["role_openings", "role_opening_id"];
+      const [table, link] =
+        kind === "ask" ? (["openproduct.asks", "ask_id"] as const) : (["openproduct.role_openings", "role_opening_id"] as const);
       const res = await sql.execute<{
         profile_id: string;
         slug: string;
@@ -4688,9 +4689,9 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         help_thread_id: string | null;
       }>(
         `SELECT i.profile_id, p.slug, i.title, i.thread_id AS own_thread_id, ${HELP_COLUMNS}
-           FROM openproduct.${table} i
+           FROM ${table} i
            JOIN openproduct.profiles p ON p.id = i.profile_id
-           ${helpPostJoin(link!, "i")}
+           ${helpPostJoin(link, "i")}
           WHERE i.id = $1 AND i.status = 'open' AND ${listed("p")}`,
         [id],
       );
@@ -4709,14 +4710,14 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // COMPARE AND SET. Two first comments at once make two threads; one of
       // them is hung here and the other caller is told which, so both comments
       // land in one conversation.
-      const table = kind === "ask" ? "asks" : "role_openings";
+      const table = kind === "ask" ? "openproduct.asks" : "openproduct.role_openings";
       await sql.execute(
-        `UPDATE openproduct.${table} SET thread_id = $3::uuid
+        `UPDATE ${table} SET thread_id = $3::uuid
           WHERE id = $1 AND thread_id IS NOT DISTINCT FROM $2::uuid`,
         [id, from, to],
       );
       const res = await sql.execute<{ thread_id: string | null }>(
-        `SELECT thread_id FROM openproduct.${table} WHERE id = $1`,
+        `SELECT thread_id FROM ${table} WHERE id = $1`,
         [id],
       );
       return res.rows[0]?.thread_id ?? null;

@@ -51,7 +51,6 @@ export function CardActions({
           href={`${talk.page}#comment`}
           data-post-comments
           aria-expanded={open}
-          aria-label={`Comment: ${talk.title}`}
           title="Comment"
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -61,6 +60,7 @@ export function CardActions({
           className={`inline-flex h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-full px-[11px] text-[13px] text-foreground no-underline hover:bg-secondary aria-expanded:bg-secondary max-sm:h-[44px] max-sm:min-w-[44px] ${FOCUS}`}
         >
           <Glyph d={G_COMMENT} />
+          <span className="sr-only">Comment: {talk.title}</span>
           <LiveBump base={talk.count} conversation={talk.conversation} />
         </AppLink>
         <ShareButton subject={share} />

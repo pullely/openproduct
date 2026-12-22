@@ -39,7 +39,7 @@ function PlaceMark({ place, onButton = false }: { place: Place; onButton?: boole
         viewBox="0 0 24 24"
         aria-hidden="true"
         focusable="false"
-        className={`h-[17px] w-[17px] shrink-0 ${place === "LinkedIn" && !onButton ? "fill-[#0a66c2] [[data-theme=dark]_&]:fill-current" : "fill-current"}`}
+        className={`h-[17px] w-[17px] shrink-0 ${place === "LinkedIn" && !onButton ? "fill-[#0a66c2] [[data-theme=dark]_&]:fill-current [[data-theme=system]_&]:[@media(prefers-color-scheme:dark)]:fill-current" : "fill-current"}`}
       >
         <path d={MARK[place]} />
       </svg>
@@ -81,7 +81,7 @@ export default function ShareDialog({ subject, onClose }: { subject: ShareSubjec
   const titleId = React.useId();
   const [place, setPlace] = React.useState<Place>("LinkedIn");
   const [copied, setCopied] = React.useState<"link" | "text" | null>(null);
-  const url = shareAddress(siteOrigin(), subject.path);
+  const url = shareAddress(siteOrigin() ?? "", subject.path);
   const copy = (value: string, what: "link" | "text") => {
     void navigator.clipboard?.writeText(value).then(
       () => setCopied(what),

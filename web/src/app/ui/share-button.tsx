@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { siteOrigin } from "../../lib/platform";
 import { FOCUS } from "./design-core";
 import { G_SHARE, Glyph } from "./glyph";
 import type { ShareSubject } from "./share-subject";
@@ -20,6 +21,9 @@ export function ShareButton({
   label?: string;
 }) {
   const [open, setOpen] = React.useState(false);
+  // A host that does not know its public address offers no share: the link
+  // would die with the preview, in somebody else's timeline.
+  if (siteOrigin() === null) return null;
   return (
     <>
       <button

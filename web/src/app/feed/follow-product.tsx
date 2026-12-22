@@ -66,7 +66,7 @@ export function FollowProduct({
         aria-label={`${following ? "Unfollow" : "Follow"} ${slug}`}
         data-follow-product
         className={`inline-flex items-center justify-center whitespace-nowrap rounded-full font-semibold transition-colors ${
-          small ? "h-[32px] px-[13px] text-[13px]" : "h-[40px] px-[17px] text-[14px] max-sm:h-[44px]"
+          small ? "h-[32px] px-[13px] text-[13px] max-sm:h-[44px]" : "h-[40px] px-[17px] text-[14px] max-sm:h-[44px]"
         } ${FOCUS} ${
           following
             ? "bg-secondary text-foreground"

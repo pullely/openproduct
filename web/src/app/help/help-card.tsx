@@ -108,7 +108,7 @@ export function HelpCard({ item, onHome = false, headingLevel = 2 }: { item: Hel
       </AppLink>
       <div className="grid min-w-0 flex-1 justify-items-start">
         <div className={`flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[14px] ${onHome ? "" : "pr-[58px]"}`}>
-          <AppLink href={product} className={`font-medium text-foreground no-underline hover:underline ${FOCUS}`}>
+          <AppLink href={product} className={`tap font-medium text-foreground no-underline hover:underline ${FOCUS}`}>
             {item.product.name}
           </AppLink>
           <KindPill kind={item.kind} lead={onHome} />

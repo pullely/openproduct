@@ -170,10 +170,22 @@ describe("viewport prefetch on the fixed set", () => {
   });
 
   it("stays off on a list row, whose cardinality is the catalogue's", () => {
-    for (const file of ["feed/feed-row.tsx", "feed/product-card.tsx", "feed/product-list.tsx", "help-wanted/seat-card.tsx", "people/people-list.tsx"]) {
+    // …and out of what an idle page reads ahead: `data-warm` is for a short,
+    // fixed row of links, never for a list's rows.
+    for (const file of [
+      "feed/row-shell.tsx",
+      "feed/product-card.tsx",
+      "feed/product-list.tsx",
+      "feed/side-cards.tsx",
+      "help/help-card.tsx",
+      "posts/post-card.tsx",
+      "people/people-list.tsx",
+    ]) {
       const links = code(file).match(/<AppLink\b[\s\S]*?>/g) ?? [];
+      // A file named here that draws no link is a rule nothing holds.
+      expect([file, links.length > 0]).toEqual([file, true]);
       for (const link of links) {
-        expect([file, /\bprefetch\b/.test(link)]).toEqual([file, false]);
+        expect([file, /\bprefetch\b|\bdata-warm\b/.test(link)]).toEqual([file, false]);
       }
     }
   });

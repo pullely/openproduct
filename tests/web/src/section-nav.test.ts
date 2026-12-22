@@ -49,7 +49,7 @@ const TAB_ROUTES: Record<string, string> = {
 describe("one address, one layout, at every stage (2026-12-02)", () => {
   it("draws the same page for every stage, from the public document, and off nothing about the visitor", () => {
     const page = markupOf(PAGE);
-    const chooser = page.slice(page.indexOf("export async function ProductPage("), page.indexOf("function shareOf("));
+    const chooser = page.slice(page.indexOf("export async function ProductPage("), page.indexOf("function facetsOf("));
     expect(chooser).toContain("const read = await fetchListing(slug);");
     expect(chooser).not.toContain("IdeaPage");
     expect(chooser).toContain("return <ShippingPage read={read!} profile={profile} tab={tab} cursor={cursor} />;");
@@ -67,10 +67,10 @@ describe("one address, one layout, at every stage (2026-12-02)", () => {
 });
 
 describe("the tabs are links to cacheable views", () => {
-  it("is five tabs, in the board's order and words — Asks between what changed and who is here (AK-1)", () => {
+  it("is five tabs, in order — Help wanted between what changed and who is here (AK-1)", () => {
     // About first: a visitor meets what the product is before what changed.
     expect([...PRODUCT_TABS]).toEqual(["about", "updates", "asks", "crew", "talk"]);
-    expect(PRODUCT_TABS.map((tab) => PRODUCT_TAB_LABELS[tab])).toEqual(["About", "Updates", "Asks", "Crew", "Talk"]);
+    expect(PRODUCT_TABS.map((tab) => PRODUCT_TAB_LABELS[tab])).toEqual(["About", "Updates", "Help wanted", "Crew", "Talk"]);
     expect(PRODUCT_HOME_TAB).toBe("about");
     expect(PRODUCT_TABS_LABEL).toBe("Product sections");
   });
@@ -115,7 +115,7 @@ describe("the tabs are links to cacheable views", () => {
     // A later page is not a second copy of the product for a crawler.
     expect(route).toContain("robots: { index: false, follow: true }");
     const page = markupOf(PAGE);
-    expect(page).toContain("fetchProductPosts(slug, cursor)");
+    expect(page).toContain("cursor ? fetchProductPosts(slug, cursor) : Promise.resolve(null),");
     expect(page).toContain("href={productUpdatesPagePath(slug, posts.next)}");
     expect(page).not.toMatch(/[?&]cursor=/);
   });
@@ -124,12 +124,13 @@ describe("the tabs are links to cacheable views", () => {
     const page = markupOf(PAGE);
     const nav = page.slice(page.indexOf("<nav aria-label={PRODUCT_TABS_LABEL}"), page.indexOf("</nav>", page.indexOf("<nav aria-label={PRODUCT_TABS_LABEL}")));
     expect(nav.length).toBeGreaterThan(0);
-    // AK-1 — the Asks tab says how many are open, from the public document:
-    // the same number for every visitor, so the row caches with the page.
-    expect(nav).toContain("{productTabLinks(slug, tab, { asks: asks.length }).map((link) => (");
+    // Two tabs say how many there are, from the public documents: the same
+    // numbers for every visitor, so the row caches with the page.
+    expect(nav).toContain("{productTabLinks(slug, tab, { updates, asks: help?.length ?? 0 }).map((link) => (");
     expect(nav).toContain("{link.count !== null ? (");
-    expect(nav).toMatch(/<AppLink\s+href=\{link\.href\}\s+aria-current=\{link\.current \? "page" : undefined\}/);
-    expect(nav).toContain("link.current ? SECTION_PILL_ON : SECTION_PILL_OFF");
+    // A press keeps the reader where they are on the page.
+    expect(nav).toMatch(/<AppLink\s+href=\{link\.href\}\s+scroll=\{false\}\s+aria-current=\{link\.current \? "page" : undefined\}/);
+    expect(nav).toContain('link.current ? "bg-secondary font-semibold" : "font-medium hover:bg-page-hover"');
     expect(nav).not.toMatch(/<button|aria-pressed|onClick|role="tab"/);
     // A select that navigates on change is a change of context on input
     // (WCAG 3.2.2); the tabs are links.
@@ -138,9 +139,16 @@ describe("the tabs are links to cacheable views", () => {
     expect(page).not.toMatch(/useState|"use client"/);
   });
 
-  it("reads for a tab only what that tab draws", () => {
+  it("reads on every tab what the row counts, and beyond that only what the open tab draws", () => {
     const page = markupOf(PAGE);
-    expect(page).toContain('tab === "updates" ? fetchProductPosts(slug, cursor) : Promise.resolve(null),');
+    // The two counts are on the row wherever the reader is, so their reads are
+    // every tab's: the first page of posts, and the help list. Both are the
+    // anonymous, cached reads other pages make.
+    const reads = page.slice(page.indexOf("await Promise.all(["), page.indexOf("]);", page.indexOf("await Promise.all([")));
+    expect(reads).toContain("fetchProductPosts(slug, null),");
+    expect(reads).toContain("fetchHelp(),");
+    // One more reading tab, one more read.
+    expect(reads.match(/\bfetch\w+\(/g)).toEqual(["fetchPublicDirectory(", "fetchProductPosts(", "fetchProductPosts(", "fetchHelp(", "fetchDiscussion("]);
     expect(page).toContain('tab === "talk" ? fetchDiscussion(slug) : Promise.resolve(null),');
     for (const tab of PRODUCT_TABS) {
       expect([tab, page.includes(`{tab === "${tab}" ? `)]).toEqual([tab, true]);
@@ -198,7 +206,8 @@ describe("an anchor other pages still link to lands on the tab that has it", () 
     expect(tabForAnchor("#changed")).toBe("about");
     expect(tabForAnchor("#launches")).toBe("about");
     expect(tabForAnchor("#post")).toBe("updates");
-    // The side column is on every tab: its anchors are forwarded nowhere.
+    // The side column is on every tab, so its anchors are forwarded nowhere,
+    // and nothing links to `#crew`: `#makers` is the crew's anchor.
     for (const everywhere of ["#crew", "#alternatives", "#components", "#health", "#nope"]) {
       expect([everywhere, tabForAnchor(everywhere)]).toEqual([everywhere, null]);
     }
@@ -222,20 +231,23 @@ describe("an anchor other pages still link to lands on the tab that has it", () 
     const page = markupOf(PAGE);
     const changes = markupOf("[slug]/changes.tsx");
     const newPost = markupOf("[slug]/maker/new-post.tsx");
+    const side = markupOf("[slug]/product-side.tsx");
     // `comment-…` ids are the conversation's own; `talk` and `seats` are
     // spellings kept for the boards' own anchors. OPR-4 — `threads` is the
     // Talk list's id, and `private` is not an id at all: it is the fragment
     // that opens that list on its Private filter, which the list reads.
     const talkList = markupOf("talk/talk-list.tsx");
-    // AK-1 — the asks' card is a file of its own beside the page.
-    const asksCard = markupOf("[slug]/asks/asks-card.tsx");
+    // The seats' anchor is a constant the page and its links share, and the
+    // Details card is one of the side column's, which spell their id once.
+    expect(page).toContain('const SEATS_ANCHOR = "people-wanted";');
+    expect(markupOf("feed/side-cards.tsx")).toContain("<section id={id}");
     expect(talkList).toContain('id="threads"');
     expect(read("talk/talk-list.tsx")).toContain("window.location.hash !== `#${TALK_PRIVATE_ANCHOR}`");
     expect(ANCHOR_TABS.private).toBe("talk");
     for (const id of Object.keys(ANCHOR_TABS).filter((id) => id !== "seats" && id !== "talk" && id !== "private")) {
-      const source =
-        id === "changed" ? changes : id === "post" ? newPost : id === "threads" ? talkList : id === "asks" ? asksCard : page;
-      expect([id, new RegExp(`\\bid="${id}"`).test(source)]).toEqual([id, true]);
+      const source = id === "changed" ? changes : id === "post" ? newPost : id === "threads" ? talkList : id === "details" ? side : page;
+      const drawn = id === "people-wanted" ? /\bid=\{SEATS_ANCHOR\}/ : new RegExp(`\\bid="${id}"`);
+      expect([id, drawn.test(source)]).toEqual([id, true]);
     }
   });
 
@@ -256,8 +268,9 @@ describe("every card with a heading is a section the keys can reach", () => {
   it("wears the traversal attribute on a section with a labelled, focusable heading", () => {
     const page = markupOf(PAGE);
     const changes = markupOf("[slug]/changes.tsx");
-    for (const id of ["about", "milestones", "details", "launches", "discussion", "people-wanted", "crew", "alternatives"]) {
-      const open = new RegExp(`<section[^>]*\\bid="${id}"[^>]*>`, "s");
+    for (const id of ["about", "milestones", "launches", "discussion", "people-wanted", "crew"]) {
+      const written = id === "people-wanted" ? "\\{SEATS_ANCHOR\\}" : `"${id}"`;
+      const open = new RegExp(`<section[^>]*\\bid=${written}[^>]*>`, "s");
       expect([id, open.test(page)]).toEqual([id, true]);
       const tag = page.match(open)![0];
       expect([id, /\[SECTION_ATTRIBUTE\]: true/.test(tag)]).toEqual([id, true]);
@@ -265,8 +278,19 @@ describe("every card with a heading is a section the keys can reach", () => {
     }
     expect(changes).toMatch(/<section[^>]*\bid="changed"[^>]*>/s);
     // The heading takes focus without joining the Tab order.
-    expect(page).toContain("<h2 id={id} tabIndex={-1} className={`${SIDE_TITLE} outline-none`}>");
+    expect(page).toMatch(/<h2 id=\{id\} tabIndex=\{-1\} className="[^"]*outline-none">/);
     expect(SECTION_ATTRIBUTE).toBe("data-keysection");
+  });
+
+  it("reaches the cards beside the tabs too: Details, Built with, Similar products", () => {
+    const card = markupOf("feed/side-cards.tsx");
+    const tag = card.match(/<section id=\{id\}[^>]*>/s)?.[0] ?? "";
+    expect(tag).toContain("aria-labelledby={`${id}-heading`}");
+    // The heading takes focus without joining the Tab order.
+    expect(card).toContain("<h2 id={`${id}-heading`} tabIndex={-1} className={`${SIDE_TITLE} outline-none`}>");
+    // And the section wears the attribute the keys look for, or `j` and `k`
+    // stop at the last card of the tab.
+    expect(tag).toMatch(/SECTION_ATTRIBUTE|data-keysection/);
   });
 });
 
@@ -293,7 +317,7 @@ describe("j and k walk the outline on a one-row page", () => {
   });
 });
 
-describe("AK-1 — the Asks tab counts what is open, and one ask has an address", () => {
+describe("AK-1 — the Help wanted tab counts what is open, and one ask has an address", () => {
   it("puts a count beside a tab only when there is something to count", () => {
     const counted = productTabLinks("ackstack", "about", { asks: 3 });
     expect(counted.map((link) => [link.tab, link.count])).toEqual([
@@ -308,7 +332,7 @@ describe("AK-1 — the Asks tab counts what is open, and one ask has an address"
     expect(productTabLinks("ackstack", "about").every((link) => link.count === null)).toBe(true);
   });
 
-  it("sends an arrival at the asks, or at one ask's row, to the Asks tab", () => {
+  it("sends an arrival at the asks, or at one ask's row, to the Help wanted tab", () => {
     expect(tabForAnchor("#asks")).toBe("asks");
     expect(tabForAnchor(`#ask-ask_${"a".repeat(32)}`)).toBe("asks");
     expect(tabForAnchor("#ask-nothing")).toBeNull();

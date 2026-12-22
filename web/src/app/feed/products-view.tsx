@@ -1,6 +1,7 @@
 import {
   BUILD_ORDER_PAGE_SIZE,
   buildsBelowFloor,
+  catalogueMomentCopy,
   orderBuilds,
   type PublicProfileCard,
 } from "@openproduct/contracts";
@@ -138,6 +139,8 @@ export async function ProductsView({
     );
   }
   const everything = directory?.projects ?? products.cards;
+  // OS5 — when the catalogue was computed, read out beside the count.
+  const moment = catalogueMomentCopy(products.computedAt);
   return (
     <main className={SECTION_PAGE}>
       <div className={SECTION_COLUMNS}>
@@ -154,6 +157,14 @@ export async function ProductsView({
           />
           <p className="sr-only" data-products-count>
             {productsCountLine(products.count, products.belowFloor, products.stages)}
+            {moment ? (
+              <>
+                {" "}
+                <time dateTime={products.computedAt ?? undefined} data-catalogue-moment>
+                  {moment}
+                </time>
+              </>
+            ) : null}
           </p>
         </div>
         <aside aria-label="More products" className={SECTION_ASIDE}>

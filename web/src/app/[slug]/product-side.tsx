@@ -70,6 +70,8 @@ export function DetailsCard({ profile, now }: { profile: PublicProfile; now: num
   const issues = valueOf("openIssues");
   const changes = metricsByKey(profile.metrics).get("merges.7d");
   const has = observed.length > 0 ? repositoryHas(profile.repoHealth) : null;
+  // What the repository has comes from the same read as the rows above.
+  const readNote = observed[0] ? `Seen in its repository. Read ${absoluteOf(observed[0].observedAt)}.` : undefined;
   const listed = longDay(profile.publishedAt);
   const pricing = profile.pricing;
   if (!pricing && !licence && !listed && !lastCode && !changes && !issues && !has) return null;
@@ -78,7 +80,7 @@ export function DetailsCard({ profile, now }: { profile: PublicProfile; now: num
       <dl className="m-0 grid gap-[9px] text-[14px]">
         {pricing ? (
           <Row label="Price">
-            <AppLink href={pricingPath(pricing)} title={PRICING_PROVENANCE_NOTE} className={`tap-h text-foreground underline-offset-[3px] hover:underline ${FOCUS}`}>
+            <AppLink href={pricingPath(pricing)} title={PRICING_PROVENANCE_NOTE} className={`tap text-foreground underline-offset-[3px] hover:underline ${FOCUS}`}>
               {labelOf("pricing", pricing) ?? pricing}
             </AppLink>
           </Row>
@@ -105,7 +107,7 @@ export function DetailsCard({ profile, now }: { profile: PublicProfile; now: num
           </Row>
         ) : null}
         {has ? (
-          <Row label="Has" title={noted("lastCommit")}>
+          <Row label="Has" title={readNote}>
             {has}
           </Row>
         ) : null}
