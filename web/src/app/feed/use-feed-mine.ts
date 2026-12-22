@@ -12,6 +12,7 @@ import { FEED_MINE_PATH, parseFeedMine, type FeedMine } from "./feed-copy";
 
 let mine: FeedMine | null = null;
 let asked = false;
+let answered = false;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -30,13 +31,24 @@ function ask(): void {
     .then((response) => (response.status === 200 ? response.json() : null))
     .then((body: unknown) => {
       mine = parseFeedMine(body);
-      for (const listener of listeners) listener();
     })
-    .catch(() => {});
+    .catch(() => {})
+    .finally(() => {
+      answered = true;
+      for (const listener of listeners) listener();
+    });
 }
 
 const current = (): FeedMine | null => mine;
 const nothing = (): FeedMine | null => null;
+
+const hasAnswered = (): boolean => answered;
+const notYet = (): boolean => false;
+
+/** Whether the read has come back, whatever it said. */
+export function useFeedMineAnswered(): boolean {
+  return React.useSyncExternalStore(subscribe, hasAnswered, notYet);
+}
 
 /** What the page knows about the visitor, or null: signed out, not answered
  *  yet, or not readable. Null is always the right page for everybody. */

@@ -11,11 +11,19 @@
 // then stamps `data-theme="dark"` before first paint. `colorScheme` is still set
 // so the browser chrome (scrollbars, form controls) matches the ramp.
 
+import { SAVE_DATA } from "./wire.mjs";
+
 /** The site's key (apps/openproduct/web/src/app/ui/theme.ts THEME_STORAGE_KEY). */
 const THEME_STORAGE_KEY = "op_theme";
 
 export async function newRampContext(browser, { viewport, colorScheme }) {
   const context = await browser.newContext({ viewport, colorScheme });
+  // RD-6 — an idle page reads the other tabs ahead. Chromium answers those
+  // from its cache and revalidates behind them, and Playwright never hears
+  // the revalidation end, so `networkidle` does not come. What these lanes
+  // measure is the page in front of the reader: it is opened as somebody
+  // saving data opens it, and reading ahead has its own limit (`AHEAD`).
+  await context.addInitScript(SAVE_DATA);
   if (colorScheme === "dark") {
     await context.addInitScript(
       ([key]) => {

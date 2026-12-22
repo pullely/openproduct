@@ -405,7 +405,7 @@ async function ShippingPage({
           logo={logo}
           eager
           alt={cover?.alt ?? ""}
-          className="my-6 mr-6 self-start rounded-[12px] border border-border max-[1100px]:order-first max-[1100px]:m-0 max-[1100px]:rounded-none max-[1100px]:border-x-0 max-[1100px]:border-t-0"
+          className="my-6 mr-6 self-start rounded-[12px] border border-border max-[1100px]:order-first max-[1100px]:m-0 max-[1100px]:rounded-b-none max-[1100px]:rounded-t-[15px] max-[1100px]:border-x-0 max-[1100px]:border-t-0"
         />
         <WhereItRunsStrip profile={profile} />
       </section>
@@ -900,7 +900,7 @@ function ListingFacts({
 }) {
   return (
     <details className="group/facts" data-listing-facts>
-      <summary className={`tap inline-flex min-h-[40px] cursor-pointer list-none items-center text-[14px] font-semibold text-foreground underline underline-offset-[3px] marker:content-none [&::-webkit-details-marker]:hidden ${FOCUS}`}>
+      <summary id="listing-facts-summary" className={`tap inline-flex min-h-[40px] max-sm:min-h-[44px] cursor-pointer list-none items-center text-[14px] font-semibold text-foreground underline underline-offset-[3px] marker:content-none [&::-webkit-details-marker]:hidden ${FOCUS}`}>
         Repo health and README badge
       </summary>
       <div className="grid gap-3 pt-2">

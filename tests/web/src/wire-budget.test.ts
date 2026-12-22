@@ -26,8 +26,8 @@ const code = (file: string) =>
 describe("WC2-8's three numbers", () => {
   const wire = code(resolve(PERF, "wire.mjs"));
 
-  it("are 306 KB compressed, 31 requests, no third-party host", () => {
-    expect(wire).toContain("export const WIRE = { bytes: 306 * 1024, requests: 31, thirdPartyHosts: 0 };");
+  it("are 230 KB compressed, 33 requests, no third-party host", () => {
+    expect(wire).toContain("export const WIRE = { bytes: 230 * 1024, requests: 33, thirdPartyHosts: 0 };");
   });
 
   it("moved only by a recorded decision: the amendment is in WC2-8 itself", () => {
@@ -54,15 +54,23 @@ describe("WC2-8's three numbers", () => {
       // 305 → 306 KB for the four stages (openproduct-stages-crew SC-2): the
       // home was 217 bytes over with the stage colours already split out.
       ["2026-11-15", 305, 306],
+      // 306 → 230 KB, DOWN: the redesign fetches no font file (RD-6).
+      ["2026-12-22", 306, 230],
     ]);
-    expect(wc28.bytesKB).toBe(306);
+    expect(wc28.bytesKB).toBe(230);
+    const rd6 = wc28.amendments[3]!.why;
+    for (const measured of [209_540, 228_639, 203_467]) {
+      expect([measured, rd6.includes(measured.toLocaleString("en-US"))]).toEqual([measured, true]);
+      expect(measured).toBeLessThanOrEqual(wc28.bytesKB * 1024);
+    }
     const sc2 = wc28.amendments[2]!.why;
     for (const measured of ["312,537", "312,077", "308,406", "294,411"]) {
       expect([measured, sc2.includes(measured)]).toEqual([measured, true]);
     }
     // The font file is one more request on every page, and the listing was
-    // at the limit: 30 → 31 in the same amendment.
-    expect(wc28.requests).toBe(31);
+    // at the limit: 30 → 31 in the same amendment. RD-6 splits the listing's
+    // code into two more files: 31 → 33.
+    expect(wc28.requests).toBe(33);
     // Each amendment starts where the last one ended, and says why.
     wc28.amendments.forEach((a, i) => {
       if (i > 0) expect(a.fromKB).toBe(wc28.amendments[i - 1]!.toKB);
@@ -82,14 +90,14 @@ describe("WC2-8's three numbers", () => {
     for (const measured of ["281,381", "275,993", "262,600", "22,740", "299,632", "292,080"]) {
       expect([measured, opr2.includes(measured)]).toEqual([measured, true]);
     }
-    for (const bytes of [281_381, 275_993, 262_600]) expect(bytes).toBeLessThanOrEqual(wc28.bytesKB * 1024);
+    for (const bytes of [281_381, 275_993, 262_600]) expect(bytes).toBeLessThanOrEqual(wc28.notes[1]!.heldKB * 1024);
     expect(opr2).toContain("No number in this file changed.");
     const held = wc28.notes[0]!.why;
     for (const measured of ["261,811", "276,145", "262,461", "75,924", "four font files"]) {
       expect([measured, held.includes(measured)]).toEqual([measured, true]);
     }
-    // And every one of those is under the budget in force.
-    for (const bytes of [261_811, 276_145, 262_461]) expect(bytes).toBeLessThanOrEqual(wc28.bytesKB * 1024);
+    // And every one of those was under the budget the note held.
+    for (const bytes of [261_811, 276_145, 262_461]) expect(bytes).toBeLessThanOrEqual(wc28.notes[0]!.heldKB * 1024);
     // The budget in force is the last amendment's, and the lane holds exactly it.
     expect(wc28.bytesKB).toBe(wc28.amendments.at(-1)!.toKB);
     expect(wire).toContain(

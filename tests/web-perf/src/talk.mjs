@@ -270,8 +270,8 @@ export async function runTalk(base, gateway) {
       await noScript.locator('form[data-talk-composer] label:has(input[value="private"])').click();
       const privateSentence = await sentence();
       check(
-        "scripts off: the button reads “Post publicly”, then “Send to the crew” once Private is chosen",
-        publicSentence === "Post publicly" && privateSentence === "Send to the crew",
+        "scripts off: the button reads “Post”, then “Send to the crew” once Private is chosen",
+        publicSentence === "Post" && privateSentence === "Send to the crew",
         `“${publicSentence}” → “${privateSentence}”`,
       );
       await plain.close();
@@ -365,7 +365,7 @@ export async function runTalk(base, gateway) {
       // host, as deployed, there is only one.
       const local = base.replace("127.0.0.1", "localhost");
       await page.goto(local + TALK, { waitUntil: "networkidle" });
-      await page.locator('form[data-talk-composer] input[name="title"]').fill("Lane: the receipt shows the wrong total");
+      await page.locator('form[data-talk-composer] [name="title"]').fill("Lane: the receipt shows the wrong total");
       await page.locator('form[data-talk-composer] label:has(input[value="issue"])').click();
       await page.locator('form[data-talk-composer] label:has(input[value="private"])').click();
       const buttonText = (await page.locator("button[data-talk-post]").innerText()).trim();
@@ -384,7 +384,7 @@ export async function runTalk(base, gateway) {
       const after = await filterOf(page);
       check(
         "the author: the new thread is in their list, and the draft is gone from the composer",
-        after.find((f) => f[0] === "private")?.[1] === "2" && (await page.locator('form[data-talk-composer] input[name="title"]').inputValue()) === "",
+        after.find((f) => f[0] === "private")?.[1] === "2" && (await page.locator('form[data-talk-composer] [name="title"]').inputValue()) === "",
         JSON.stringify(after),
       );
       await page.goto(`${base}/activity`, { waitUntil: "networkidle" });

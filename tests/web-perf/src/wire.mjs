@@ -141,8 +141,13 @@ import { CARDS, SAMPLE_SLUG } from "./fixture.mjs";
  * had 243 to spare. 306 is the next kilobyte; the listing (308,406 B) and
  * Products by upvotes (294,411 B) were under before and are under now.
  * Recorded in tests/web/src/wire-budget.decision.json.
+ *
+ * openproduct redesign RD-6 (2026-12-22) — AN AMENDMENT, 306 → 230 KB, DOWN.
+ * No page fetches a font file any more, which is more than the redesign's
+ * code adds: the home 209,540 B, a listing 228,639 B, Products by upvotes
+ * 203,467 B. The listing's code is in two more files: 31 → 33 requests.
  */
-export const WIRE = { bytes: 306 * 1024, requests: 31, thirdPartyHosts: 0 };
+export const WIRE = { bytes: 230 * 1024, requests: 33, thirdPartyHosts: 0 };
 
 /** The audit's two viewports (audit-reference.md). */
 const VIEWPORTS = [
@@ -154,11 +159,23 @@ const VIEWPORTS = [
 const ROUTES = [
   // OPR-3 — the home is the feed of posts; the first post's headline proves it drew.
   { path: "/", name: "home", expect: "The state re-collection calendar" },
-  { path: `/${SAMPLE_SLUG}`, name: "listing", expect: "Frontend contributor" },
+  { path: `/${SAMPLE_SLUG}`, name: "listing", expect: 'id="milestones"' },
   // OB7 (#1875) — the leaderboard is the Upvoted order; OPR1 — and that
   // order is the Products page's, at `/products/by/upvoted`.
   { path: "/products/by/upvoted", name: "upvoted", expect: CARDS[0].slug },
 ];
+
+/**
+ * RD-6 — A PAGE READS AHEAD WHILE IT SITS IDLE, and that is a second number,
+ * not a larger first one. `WIRE` is what a page costs to open; it is measured
+ * as a reader saving data opens it, because for them the site reads nothing
+ * ahead (`web/src/app/ui/lightly.ts`), so what is left is the page. What an
+ * idle page then fetches for everybody else is measured apart, against this.
+ */
+export const AHEAD = { bytes: 100 * 1024, requests: 30 };
+export const SAVE_DATA = () => {
+  Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: true, effectiveType: "4g" } });
+};
 
 /** How long after `load` the lane keeps counting. The budget lane's value. */
 const SETTLE_MS = 2_500;
@@ -186,7 +203,7 @@ async function warm(context, base, path, tries = 8) {
   }
 }
 
-async function measure(browser, base, route, viewport, ours) {
+async function measure(browser, base, route, viewport, ours, { sparing = true } = {}) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     isMobile: viewport.isMobile,
@@ -195,6 +212,7 @@ async function measure(browser, base, route, viewport, ours) {
   try {
     await warm(context, base, route.path);
     const page = await context.newPage();
+    if (sparing) await page.addInitScript(SAVE_DATA);
     const requests = [];
     page.on("request", (req) => {
       const url = new URL(req.url());
@@ -293,6 +311,15 @@ export async function runWire(base, gateway) {
           `${at}: third-party hosts ≤ ${WIRE.thirdPartyHosts}`,
           m.thirdParty.length <= WIRE.thirdPartyHosts,
           m.thirdParty.join(", ") || "none",
+        );
+        // What the same page reads ahead once it is idle, as it is served.
+        // Nothing here waits on it: it starts after `load`, one address at a
+        // time.
+        const idle = await measure(browser, base, route, viewport, ours, { sparing: false });
+        check(
+          `${at}: read ahead ≤ ${kb(AHEAD.bytes)}, ${AHEAD.requests} requests`,
+          idle.served - m.served <= AHEAD.bytes && idle.requests - m.requests <= AHEAD.requests,
+          `${kb(idle.served - m.served)} (${idle.served - m.served} B) in ${idle.requests - m.requests} request(s), after the page has loaded`,
         );
         if (route.path === "/" && viewport.name === "desktop") {
           for (const chunk of m.largest) {

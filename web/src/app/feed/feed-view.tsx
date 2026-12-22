@@ -18,7 +18,8 @@ import { HelpWantedCard, SECTION_ASIDE, SECTION_COLUMNS, WorthFollowingCard } fr
  * own cards (`feed-personal.tsx`) come under those, after load.
  *
  * ABOVE THE LIST, ONE OF TWO THINGS. A visitor reads what the site is and
- * finds *List your product*; somebody on a crew finds the box to post from.
+ * finds *List your product*; somebody on a crew finds the box to post from,
+ * and somebody signed in with no product yet finds the way to list one.
  *
  * ONE DOCUMENT FOR EVERYBODY (I6). Nothing here resolves an actor; every
  * personal thing is a client island whose server render is empty.
@@ -55,7 +56,11 @@ export function FeedView({
               {HOME_LIST_PRODUCT.label}
             </AppLink>
           </div>
-          <FeedPostBox />
+          {/* And for somebody signed in, the same class opens the post box's
+              place at its full height, so the feed under it never moves. */}
+          <div data-post-slot className="hidden min-h-[70px] rounded-[16px] border border-border bg-card px-4 py-3 [.op-signed-in_&]:block">
+            <FeedPostBox />
+          </div>
           {page.items.length > 0 ? (
             <FeedPosts held={page.items.map(homeFeedItemId)} next={page.next} heldHelp={page.heldHelp} helpTotal={help.length} returnTo={returnTo}>
               <FeedCards items={page.items} returnTo={returnTo} />

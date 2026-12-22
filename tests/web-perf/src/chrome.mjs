@@ -71,9 +71,11 @@ async function paint(browser, base, { hint, sessionAnswer }) {
       anonymous: show('[data-auth-branch="anonymous"]'),
       signedIn: show('[data-auth-branch="signed-in"]'),
       signedInClass: document.documentElement.classList.contains("op-signed-in"),
-      // The feed's own door, in its left column: the same branch attribute,
-      // so the same class hides it before paint.
-      feedDoor: show('[data-feed-left] [data-auth-branch="anonymous"]'),
+      // RD-3 — the feed's own door is its welcome line with "List your
+      // product"; the same class hides it before paint and opens the post
+      // box's place where it stood.
+      feedDoor: show("[data-feed-welcome]"),
+      postSlot: show("[data-post-slot]"),
       // Both branches are in the DOM. Only one may be REACHABLE, and both
       // `display: none` and `visibility: hidden` buy that (only `opacity: 0`
       // does not) — it is the half a screen reader and a Tab key care about.
@@ -119,8 +121,8 @@ export async function runChrome(base) {
     );
     check(
       "signed out: the feed's own door is shown beside it",
-      cold.feedDoor === "shown",
-      `feedDoor=${cold.feedDoor}`,
+      cold.feedDoor === "shown" && cold.postSlot === "hidden",
+      `feedDoor=${cold.feedDoor} postSlot=${cold.postSlot}`,
     );
 
     // ─── THE MILESTONE: the hint, before anything has answered ──────────
@@ -136,9 +138,9 @@ export async function runChrome(base) {
       JSON.stringify(hinted.reachable),
     );
     check(
-      "hinted: the feed's door is hidden before paint, and keeps its box",
-      hinted.feedDoor === "hidden",
-      `feedDoor=${hinted.feedDoor}`,
+      "hinted: the feed's door is hidden before paint, and the post box's place is open",
+      hinted.feedDoor === "hidden" && hinted.postSlot === "shown",
+      `feedDoor=${hinted.feedDoor} postSlot=${hinted.postSlot}`,
     );
 
     // ─── a stale hint is corrected, not believed ────────────────────────

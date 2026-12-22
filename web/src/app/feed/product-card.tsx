@@ -77,7 +77,7 @@ export function ProductCard({ card, returnTo = "/products", eager = false }: { c
             <AppLink
               href={helpOfProduct(card.slug)}
               data-product-help
-              className={`tap-h inline-flex min-h-[40px] items-center font-semibold text-foreground underline underline-offset-[3px] max-sm:min-h-[44px] ${FOCUS}`}
+              className={`tap-h inline-flex min-h-[40px] items-center font-semibold text-primary underline underline-offset-[3px] max-sm:min-h-[44px] ${FOCUS}`}
             >
               {ways} {ways === 1 ? "way" : "ways"} to help
             </AppLink>

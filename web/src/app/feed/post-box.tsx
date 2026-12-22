@@ -5,22 +5,37 @@ import * as React from "react";
 import { BTN_SOFT, FOCUS } from "../ui/design-core";
 import { G_IMAGE, Glyph } from "../ui/glyph";
 import { ProductTile } from "../ui/product-tile";
-import { useFeedMine } from "./use-feed-mine";
+import { AppLink } from "../ui/link";
+import { HOME_LIST_PRODUCT, HOME_WELCOME } from "./feed-copy";
+import { useFeedMine, useFeedMineAnswered } from "./use-feed-mine";
 
 const NewPostDialog = React.lazy(() => import("./new-post-dialog"));
 
 /**
  * "What did you ship?" (RD-4): the way into a new post, at the top of Home
- * for somebody who is on a product's crew, and for nobody else. A visitor
- * has no product to post for, and sees the welcome in its place.
+ * for somebody who is on a product's crew. A visitor has no product to post
+ * for, and sees the welcome in its place; so does somebody signed in who is
+ * on no crew yet, once the read has said so. Until then the place is held
+ * empty (`feed-view.tsx`), at the box's own height.
  */
 export function PostBox() {
   const products = useFeedMine()?.products ?? [];
   const [open, setOpen] = React.useState<"words" | "picture" | null>(null);
   const first = products[0];
-  if (!first) return null;
+  const answered = useFeedMineAnswered();
+  if (!first) {
+    if (!answered) return null;
+    return (
+      <div className="flex min-h-[44px] items-center justify-between gap-x-5 gap-y-2 max-sm:flex-wrap">
+        <p className="m-0">{HOME_WELCOME}</p>
+        <AppLink href={HOME_LIST_PRODUCT.href} className={`${BTN_SOFT} ${FOCUS}`}>
+          {HOME_LIST_PRODUCT.label}
+        </AppLink>
+      </div>
+    );
+  }
   return (
-    <div data-post-box className="flex items-center gap-2.5 rounded-[16px] border border-border bg-card px-4 py-3">
+    <div data-post-box className="flex items-center gap-2.5">
       <ProductTile slug={first.slug} thumbnail={first.logo} size={40} />
       <button
         type="button"

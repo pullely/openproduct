@@ -1869,7 +1869,7 @@ export const ROUTES = [
   // first post's headline: neither the empty state nor the failure panel
   // carries one.
   { path: "/", name: "feed (posts)", archetype: true, expect: "The state re-collection calendar" },
-  { path: `/${SAMPLE_SLUG}`, name: "listing (tabbed detail)", archetype: true, expect: "Frontend contributor" },
+  { path: `/${SAMPLE_SLUG}`, name: "listing (tabbed detail)", archetype: true, expect: 'id="milestones"' },
   { path: "/people", name: "contributors (card grid)", archetype: true, expect: "Ada Lovelace" },
   { path: `/people/${SAMPLE_HANDLE}`, name: "profile", archetype: true, expect: "Ada Lovelace" },
   // MP0 — the other two tabs. The launched tab IS the profile archetype above,
@@ -1921,8 +1921,8 @@ export const ROUTES = [
   { path: "/products/stage/in-production", name: "products · in production", expect: 'data-product-stage="production"' },
   { path: "/products/stage/ideas", name: "products · ideas", expect: 'data-product-stage="idea"' },
   { path: "/products/stage/ideas/by/newest", name: "products · ideas, newest", expect: 'data-product-stage="idea"' },
-  { path: "/help-wanted/stage/on-stage", name: "help wanted · on stage", expect: "data-seat-filters" },
-  { path: "/help-wanted/stage/ideas", name: "help wanted · on ideas", expect: "data-seat-filters" },
+  { path: "/help-wanted/stage/on-stage", name: "help wanted · on stage", expect: "data-help-items" },
+  { path: "/help-wanted/stage/ideas", name: "help wanted · on ideas", expect: "data-help-body" },
   // OPR-3 — a post's own page (the comment section's id proves the thread
   // drew: a 404 and a failure panel have none), and the feed's second page,
   // the document behind *Show more* (`expect` is a post only page two holds).

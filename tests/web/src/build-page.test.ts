@@ -94,7 +94,7 @@ describe("Repo health and the README badge are folded at the end of the column",
     const page = code(PAGE);
     const facts = between(page, "function ListingFacts(", "function BadgePanel(");
     expect(facts).toContain('<details className="group/facts" data-listing-facts>');
-    expect(facts).toMatch(/<summary className=\{`tap [^`]*min-h-\[40px\][^`]*\$\{FOCUS\}`\}>\s*Repo health and README badge\s*<\/summary>/);
+    expect(facts).toMatch(/<summary id="listing-facts-summary" className=\{`tap [^`]*max-sm:min-h-\[44px\][^`]*\$\{FOCUS\}`\}>\s*Repo health and README badge\s*<\/summary>/);
     expect(facts).toContain("<LaunchHealth items={launchHealth(profile, new Date(now))} now={now} />");
     expect(facts).toContain("<BadgePanel profile={profile} catalog={catalog} />");
   });

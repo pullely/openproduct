@@ -114,7 +114,7 @@ export function HelpCard({ item, onHome = false, headingLevel = 2 }: { item: Hel
           <KindPill kind={item.kind} lead={onHome} />
         </div>
         <Heading className={`m-0 mt-2.5 text-[16px] font-semibold leading-[1.4] text-foreground [overflow-wrap:anywhere] max-sm:text-[15px] ${onHome ? "" : "pr-[58px]"}`}>
-          <AppLink href={page} onClick={press} aria-haspopup="dialog" data-help-open className={`text-foreground no-underline hover:underline ${FOCUS}`}>
+          <AppLink href={page} onClick={press} aria-haspopup="dialog" data-help-open className={`text-foreground max-sm:py-[14px] no-underline hover:underline ${FOCUS}`}>
             {title}
           </AppLink>
         </Heading>
@@ -135,7 +135,7 @@ export function HelpCard({ item, onHome = false, headingLevel = 2 }: { item: Hel
               href={replies ?? page}
               {...(replies ? {} : { onClick: press, "aria-haspopup": "dialog" as const })}
               data-help-act
-              className={`ml-auto inline-flex h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full bg-secondary px-[17px] text-[14px] text-foreground no-underline hover:bg-border max-sm:h-[44px] max-sm:px-[15px] ${FOCUS}`}
+              className={`ml-auto inline-flex h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full bg-secondary px-[17px] text-[14px] font-semibold text-foreground no-underline hover:bg-border max-sm:h-[44px] max-sm:px-[15px] ${FOCUS}`}
             >
               {sent && !replies ? <Glyph d={G_CHECK} size={16} className="text-success" /> : null}
               {act}

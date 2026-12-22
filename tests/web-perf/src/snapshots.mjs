@@ -14,9 +14,11 @@
 // bar, the page's title, the first row, the main column, the footer's theme
 // control — rounded to the CSS pixel, and the computed colours of the ground
 // and the chrome. Those are properties of the layout the browser computed
-// from our own stylesheet and our own self-hosted fonts, in a Chromium whose
-// version Playwright pins, and they are the same on every machine that runs
-// this. A one-pixel shift on the section bar changes its box and fails the
+// from our own stylesheet, in a Chromium whose version Playwright pins, and
+// they are the same on every machine that runs this BECAUSE THE LANE BRINGS
+// THE FACE: the site is set in the reader's own system face (RD-1), which on
+// two runners is two faces with two widths, so the pages are measured in one
+// font file, the Geist that the pinned `next` carries. A one-pixel shift on the section bar changes its box and fails the
 // lane, which is the done-when, literally. A bumped token changes a colour
 // and fails the lane too, with the token's name in the line.
 //
@@ -35,6 +37,7 @@
 // reading.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -45,6 +48,15 @@ import { newRampContext } from "./ramp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const DIR = resolve(here, "../snapshots");
+const WEB = resolve(here, "../../../web/package.json");
+const FACE = resolve(dirname(createRequire(WEB).resolve("next/package.json")), "dist/next-devtools/server/font/geist-latin.woff2");
+
+/** Sets the page in the lane's own face, in the page. */
+async function setFace(bytes) {
+  const face = new FontFace("Lane", Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0)), { weight: "100 900" });
+  document.fonts.add(await face.load());
+  for (const name of ["--font-sans", "--font-mono"]) document.documentElement.style.setProperty(name, "Lane");
+}
 
 /** The eight routes this epic touched, per the plan — and, since
  *  openproduct-redesign OPR-3, the three it added. */
@@ -140,6 +152,7 @@ export async function runSnapshots(base) {
   const browser = await chromium.launch({
     ...(process.env.XP4_CHROMIUM ? { executablePath: process.env.XP4_CHROMIUM } : {}),
   });
+  const face = readFileSync(FACE).toString("base64");
   try {
     for (const width of VIEWPORTS) {
       for (const ramp of RAMPS) {
@@ -150,6 +163,8 @@ export async function runSnapshots(base) {
           // Fonts and hydration have landed by now; a fixed wait rather than
           // a heuristic, for the reason the budget lane gives.
           await page.waitForTimeout(600);
+          await page.evaluate(setFace, face);
+          await page.waitForTimeout(100);
           const actual = await page.evaluate(record);
           const file = resolve(DIR, `${route.key}.${width.id}.${ramp.id}.json`);
           const name = `${route.path} @ ${width.id}/${ramp.id}`;

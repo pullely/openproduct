@@ -34,6 +34,7 @@
 import { chromium } from "playwright";
 
 import { ROUTES, SAMPLE_SLUG, SAMPLE_THREAD } from "./fixture.mjs";
+import { SAVE_DATA } from "./wire.mjs";
 
 /**
  * Minimum target size for a control in the SHELL, in CSS px, AT THIS WIDTH.
@@ -493,47 +494,37 @@ export async function runA11y(base) {
       //
       // FR5 found there was no gallery to walk and handed the check to the
       // milestone that would create one. This is it: the sample listing
-      // carries a hero, two gallery images and a capture. Every image has
-      // its dimensions on the element (the CLS decision the model made), the
-      // first gallery link is reachable by Tab and shows focus, and the
-      // capture is in a different frame from the maker's pictures.
+      // carries a hero, two gallery images and a capture. RD-4 — the hero is
+      // the cover in the header; the other two and the capture are under
+      // What it does. Every image has its dimensions on the element (the CLS
+      // decision the model made), the first gallery link is reachable by Tab
+      // and shows focus, and only the capture has a caption, which is dated:
+      // that is what tells the observed picture from the maker's.
       const pictures = await page.evaluate(() => {
-        const panel = document.querySelector("main [data-media-panel]");
-        const imgs = panel ? [...panel.querySelectorAll("img")] : [];
+        const all = [...document.querySelectorAll("#listing-hero img, main [data-gallery] img, main [data-capture] img")].filter(
+          // The logo is the product's mark, not one of its pictures.
+          (i) => Number(i.getAttribute("width")) > 160,
+        );
         return {
-          panel: panel !== null,
-          images: imgs.length,
-          sized: imgs.filter((i) => i.getAttribute("width") && i.getAttribute("height")).length,
-          named: imgs.filter((i) => (i.getAttribute("alt") ?? "").trim().length > 0).length,
-          galleryLinks: panel ? panel.querySelectorAll('ul[aria-label="Gallery"] a[href]').length : 0,
-          // OPR1 — THE CAPTURE'S FRAME IS A WELL, NOT DASHES. The redesign is
-          // flat and draws no borders, so the observed picture is told from
-          // the maker's by standing inside a padded, filled figure with a
-          // caption under it; the maker's pictures have neither. Both halves
-          // are measured: the well (padding and a fill of its own) and that
-          // no OTHER figure carries a caption.
-          welled: panel
-            ? [...panel.querySelectorAll("figure")].filter((f) => {
-                const cs = getComputedStyle(f);
-                return parseFloat(cs.paddingTop) > 0 && cs.backgroundColor !== "rgba(0, 0, 0, 0)" && f.querySelector("figcaption") !== null;
-              }).length
-            : 0,
-          captioned: panel ? [...panel.querySelectorAll("figure")].filter((f) => f.querySelector("figcaption") !== null).length : 0,
-          bordered: panel
-            ? [...panel.querySelectorAll("figure")].filter((f) => parseFloat(getComputedStyle(f).borderTopWidth) > 0).length
-            : 0,
-          captionDated: panel ? panel.querySelectorAll("figure figcaption time[datetime]").length : 0,
+          cover: all.filter((i) => i.closest("#listing-hero")).length,
+          gallery: all.filter((i) => i.closest("[data-gallery]")).length,
+          capture: all.filter((i) => i.closest("[data-capture]")).length,
+          sized: all.filter((i) => i.getAttribute("width") && i.getAttribute("height")).length,
+          named: all.filter((i) => (i.getAttribute("alt") ?? "").trim().length > 0).length,
+          galleryLinks: document.querySelectorAll('main ul[aria-label="Gallery"] a[href]').length,
+          captioned: [...document.querySelectorAll("main figure")].filter((f) => f.querySelector("figcaption") !== null).length,
+          captionDated: document.querySelectorAll("main figure[data-capture] figcaption time[datetime]").length,
         };
       });
       check(
-        "product page: the media panel renders the sample listing's four pictures, every one with its dimensions and a name",
-        pictures.panel && pictures.images === 4 && pictures.sized === 4 && pictures.named === 4,
+        "product page: the sample listing's four pictures are drawn, every one with its dimensions and a name",
+        pictures.cover === 1 && pictures.gallery === 2 && pictures.galleryLinks === 2 && pictures.capture === 1 && pictures.sized === 4 && pictures.named === 4,
         JSON.stringify(pictures),
       );
       check(
-        "product page: the capture stands in its own well, dated — and the maker's pictures do not; nothing is bordered",
-        pictures.welled === 1 && pictures.captioned === 1 && pictures.captionDated === 1 && pictures.bordered === 0,
-        `${pictures.welled} well(s), ${pictures.captioned} captioned figure(s), ${pictures.captionDated} dated caption(s), ${pictures.bordered} bordered`,
+        "product page: only the capture carries a caption, and it is dated",
+        pictures.captioned === 1 && pictures.captionDated === 1,
+        `${pictures.captioned} captioned figure(s), ${pictures.captionDated} dated caption(s)`,
       );
       const galleryReach = await keyboardReach(page, 'main ul[aria-label="Gallery"] li:first-child a');
       check("product page: the gallery is operable by keyboard alone — its first image is reached and shows focus", galleryReach.ok, galleryReach.why);
@@ -634,9 +625,14 @@ export async function runA11y(base) {
       // page's own address (`/feed/{cursor}`): with scripts it appends the
       // page in place, without them it is a page of its own — posts with a
       // headline each, one `h1`, and a way back to the newest.
-      await page.goto(base + "/", { waitUntil: "load" });
-      await page.waitForTimeout(800);
-      const more = await page.evaluate(() => {
+      // RD-6 — a page adds the next one by itself, before the reader is at
+      // the end, so the link is looked for as somebody saving data sees it:
+      // for them nothing is read ahead and the link is what continues.
+      const saving = await context.newPage();
+      await saving.addInitScript(SAVE_DATA);
+      await saving.goto(base + "/", { waitUntil: "load" });
+      await saving.waitForTimeout(800);
+      const more = await saving.evaluate(() => {
         const a = document.querySelector("main [data-feed-next]");
         return a
           ? { href: a.getAttribute("href"), text: (a.textContent ?? "").trim(), tag: a.tagName, posts: document.querySelectorAll("main article[id^='post-']").length }
@@ -647,6 +643,7 @@ export async function runA11y(base) {
         more !== null && more.tag === "A" && /^\/feed\/[^/]+$/.test(more.href ?? "") && more.text.length > 0 && more.posts > 0,
         JSON.stringify(more),
       );
+      await saving.close();
       if (more?.href) {
         await page.goto(base + more.href, { waitUntil: "load" });
         await page.waitForTimeout(800);
@@ -678,7 +675,7 @@ export async function runA11y(base) {
       await page.goto(`${base}/${staleSlug}`, { waitUntil: "load" });
       await page.waitForTimeout(800);
       const withdrawn = await page.evaluate(() => ({
-        panel: document.querySelector("main [data-media-panel]") !== null,
+        panel: document.querySelector("main [data-gallery], main [data-capture]") !== null,
         dashed: [...document.querySelectorAll("main figure")].filter(
           (f) => getComputedStyle(f).borderStyle === "dashed",
         ).length,
@@ -1069,7 +1066,7 @@ export async function runA11y(base) {
       // which the assertion below caught on its first run.
       const NEW_CONTROLS = [
         ["the theme switch (FR0)", '[role="group"][aria-label="Theme"] button:first-child'],
-        ["the share trigger (RE3)", "main button[aria-expanded]"],
+        ["the share trigger (RE3)", '#listing-hero button[aria-haspopup="dialog"][aria-label^="Share"]'],
         [
           "the badge snippet's format switch (RE4)",
           '[role="group"][aria-label="Snippet format"] button:first-child',
@@ -1105,16 +1102,13 @@ export async function runA11y(base) {
         check(`${name}: reachable by Tab, and focus is visible on it`, ring.ok, ring.why);
       }
 
-      // The share panel is a disclosure, and a disclosure that never says so
-      // is a button a screen reader announces as a button and nothing else.
-      const disclosure = await page.evaluate(() =>
-        document.querySelector("main button[aria-expanded]")?.getAttribute("aria-expanded") ?? null,
+      // RD-3 — Share opens a pop-up, and a button that does says so before it
+      // is pressed: without it a screen reader announces a button and nothing
+      // else.
+      const popup = await page.evaluate(() =>
+        document.querySelector('#listing-hero button[aria-label^="Share"]')?.getAttribute("aria-haspopup") ?? null,
       );
-      check(
-        "the share trigger declares its state before it is pressed",
-        disclosure === "false",
-        `aria-expanded=${disclosure}`,
-      );
+      check("the share trigger declares its pop-up before it is pressed", popup === "dialog", `aria-haspopup=${popup}`);
     }
 
     await context.close();

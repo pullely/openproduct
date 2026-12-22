@@ -14,7 +14,7 @@ export function StageTag({ stage }: { stage: ProductStage }) {
   const shown = publicStage(stage);
   return (
     <span data-stage-tag={shown} className="inline-flex items-center gap-[7px] whitespace-nowrap rounded-full bg-secondary px-[11px] py-[3px] text-[13px] font-semibold text-foreground">
-      <span aria-hidden="true" className={`box-border h-2 w-2 rounded-full border-2 ${DOT[shown]}`} />
+      <span aria-hidden="true" className={`h-3 w-3 rounded-full border-2 ${DOT[shown]}`} />
       {PUBLIC_STAGE_LABEL[shown]}
     </span>
   );

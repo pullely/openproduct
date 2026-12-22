@@ -32,7 +32,7 @@ import { TalkTitleField } from "./gates";
  * scripts off.
  *
  * THE STATE IS THE FORM'S OWN. The kind and the visibility are radio groups
- * drawn as segments; the button reads "Post publicly" or "Send to the crew"
+ * drawn as segments; the button reads "Post" or "Send to the crew"
  * from which visibility is checked, and is quiet until something is typed —
  * both by CSS (`:has`), so neither needs a script and the markup does not
  * change with the reader. Quiet is the sunken fill under body ink: the

@@ -175,8 +175,9 @@ describe("the island wraps the section and the section is still the page's", () 
     expect(src).toContain("failLivePost(clientId, await failureMessage(res))");
     expect(src).toContain("failLivePost(clientId, LIVE_POST_NETWORK_MESSAGE)");
     // Every failure restores the draft. Count the restores against the
-    // failure paths: 401, !ok, no id, thrown.
-    expect(src.match(/restore\(\)/g)?.length).toBe(4);
+    // failure paths: no handle to sign with, 401, !ok, no id, thrown.
+    expect(src).toContain("failLivePost(clientId, LIVE_POST_UNSIGNED_MESSAGE)");
+    expect(src.match(/restore\(\)/g)?.length).toBe(5);
   });
 
   it("a settled post clears the draft the box kept, and only then", () => {

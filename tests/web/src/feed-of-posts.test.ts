@@ -281,7 +281,10 @@ describe("nothing personal is in the feed's server render (I6)", () => {
     expect(ask).toContain("const nothing = (): FeedMine | null => null;");
     expect(you.match(/const data = useFeedMine\(\);/g)).toHaveLength(2);
     expect(you.match(/if \(!data\) return null;/g)).toHaveLength(2);
-    expect(code("feed/post-box.tsx")).toMatch(/const products = useFeedMine\(\)\?\.products \?\? \[\];[\s\S]*?if \(!first\) return null;/);
+    expect(code("feed/post-box.tsx")).toMatch(/const products = useFeedMine\(\)\?\.products \?\? \[\];[\s\S]*?if \(!first\) \{\s*if \(!answered\) return null;/);
+    // Its place is opened before the first paint, at its own height, so the
+    // feed under it does not move when the box lands in it.
+    expect(code(VIEW)).toMatch(/data-post-slot className="hidden min-h-\[70px\][^"]*\[\.op-signed-in_&\]:block"/);
     // Asked only when there is a session: the pre-paint hint, or — for a
     // session whose hint cookie is missing — `/auth/session`'s answer, which
     // the shell publishes. Either way, once, however many islands ask.

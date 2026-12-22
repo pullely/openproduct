@@ -17,29 +17,29 @@
     "width": 365
   },
   "h1": {
-    "top": 86,
-    "left": 13,
-    "width": 95,
-    "height": 28
+    "top": 78,
+    "left": 11,
+    "width": 344,
+    "height": 30
   },
   "firstRow": {
     "left": 11,
     "width": 344,
-    "height": 203
+    "height": 541
   },
   "footer": {
     "left": 0,
     "width": 365,
-    "height": 344
+    "height": 342
   },
   "themeControl": {
-    "width": 63,
+    "width": 67,
     "height": 44
   },
   "colours": {
-    "body": "oklch(1 0 0)",
-    "text": "oklch(0.2542 0.0111 254.04)",
+    "body": "oklch(0.9616 0.0057 84.57)",
+    "text": "oklch(0.2134 0 0)",
     "header": "oklch(1 0 0)",
-    "h1": "oklch(0.2542 0.0111 254.04)"
+    "h1": "oklch(0.2134 0 0)"
   }
 }

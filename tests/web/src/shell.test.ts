@@ -296,7 +296,7 @@ describe("posting is offered to a crew and to nobody else", () => {
     expect(markupOf("feed/feed-personal.tsx")).toMatch(/export function FeedPostBox\(\) \{\s*if \(!useSignedIn\(\)\) return null;/);
     const box = markupOf("feed/post-box.tsx");
     expect(box).toContain("const products = useFeedMine()?.products ?? [];");
-    expect(box).toMatch(/const first = products\[0\];\s*if \(!first\) return null;/);
+    expect(box).toMatch(/const first = products\[0\];\s*const answered = useFeedMineAnswered\(\);\s*if \(!first\) \{\s*if \(!answered\) return null;/);
   });
 
   it("the product's Updates column draws New post for its crew, after load, and for nobody else", () => {
