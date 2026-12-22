@@ -60,10 +60,12 @@ describe("what an idle page reads ahead", () => {
     expect(warmTargets("/", many).length).toBeLessThanOrEqual(8);
   });
 
-  it("the marks are on fixed rows of links: the sort, and a product's tabs", () => {
+  it("the marks are on the sort, a product's tabs, and the products a list names", () => {
     expect(WARM_ATTRIBUTE).toBe("data-warm");
     expect(code("feed/sort-control.tsx")).toContain('data-warm=""');
     expect(code("[slug]/product-page.tsx")).toContain('data-warm=""');
+    expect(code("feed/product-card.tsx")).toContain('<AppLink href={page} data-warm=""');
+    expect(code("posts/post-card.tsx")).toContain('<AppLink href={href} data-warm=""');
   });
 
   it("asks one at a time, each when the browser is idle again, and stops when the reader moves on", () => {

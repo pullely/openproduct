@@ -236,7 +236,7 @@ export function PostHead({ post, returnTo }: { post: PublicProductPost; returnTo
       </AppLink>
       <div className="flex min-w-0 flex-1 flex-col">
         {/* 24px tall: the smallest a pointer target may be (WCAG 2.5.8). */}
-        <AppLink href={href} className={`inline-flex min-h-[24px] items-center self-start font-semibold text-foreground no-underline hover:underline ${FOCUS}`}>
+        <AppLink href={href} data-warm="" className={`inline-flex min-h-[24px] items-center self-start font-semibold text-foreground no-underline hover:underline ${FOCUS}`}>
           {post.product.name}
         </AppLink>
         <span className="text-[12px] text-muted-foreground">

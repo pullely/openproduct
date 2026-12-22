@@ -46,7 +46,7 @@ export function ProductCard({ card, returnTo = "/products", eager = false }: { c
           <ProductTile slug={card.slug} thumbnail={card.thumbnail} size={52} />
           <div className="grid min-w-0">
             <h2 className="m-0 text-[20px] font-semibold leading-[1.3] tracking-[-0.015em]">
-              <AppLink href={page} className={`text-foreground no-underline [overflow-wrap:anywhere] hover:underline ${FOCUS}`}>
+              <AppLink href={page} data-warm="" className={`text-foreground no-underline [overflow-wrap:anywhere] hover:underline ${FOCUS}`}>
                 {card.slug}
               </AppLink>
             </h2>

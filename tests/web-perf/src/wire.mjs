@@ -172,7 +172,7 @@ const ROUTES = [
  * ahead (`web/src/app/ui/lightly.ts`), so what is left is the page. What an
  * idle page then fetches for everybody else is measured apart, against this.
  */
-export const AHEAD = { bytes: 100 * 1024, requests: 30 };
+export const AHEAD = { bytes: 130 * 1024, requests: 30 };
 export const SAVE_DATA = () => {
   Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: true, effectiveType: "4g" } });
 };

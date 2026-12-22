@@ -170,8 +170,10 @@ describe("viewport prefetch on the fixed set", () => {
   });
 
   it("stays off on a list row, whose cardinality is the catalogue's", () => {
-    // …and out of what an idle page reads ahead: `data-warm` is for a short,
-    // fixed row of links, never for a list's rows.
+    // What an idle page reads ahead is another matter, and counted: a list
+    // may mark the ONE link that names each product (`data-warm`), because
+    // `WARM_LIMIT` reads the first few on the page and never the catalogue.
+    const MARKED = ["feed/product-card.tsx", "posts/post-card.tsx"];
     for (const file of [
       "feed/row-shell.tsx",
       "feed/product-card.tsx",
@@ -185,8 +187,10 @@ describe("viewport prefetch on the fixed set", () => {
       // A file named here that draws no link is a rule nothing holds.
       expect([file, links.length > 0]).toEqual([file, true]);
       for (const link of links) {
-        expect([file, /\bprefetch\b|\bdata-warm\b/.test(link)]).toEqual([file, false]);
+        expect([file, /\bprefetch\b/.test(link)]).toEqual([file, false]);
       }
+      const marked = links.filter((link) => /\bdata-warm\b/.test(link)).length;
+      expect([file, marked]).toEqual([file, MARKED.includes(file) ? 1 : 0]);
     }
   });
 });
