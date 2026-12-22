@@ -101,6 +101,7 @@ import {
 import { BuiltWithCard, DetailsCard, SimilarCard, builtWithOf, longDay } from "./product-side";
 import { MakerReserveBoot } from "./reserve-boot";
 import { SECTION_ATTRIBUTE, SECTION_PROSE } from "./sections";
+import { MakerText } from "../ui/maker-text";
 import {
   PRODUCT_HOME_TAB,
   PRODUCT_TABS_LABEL,
@@ -500,10 +501,10 @@ function AboutTab({ profile, now }: { profile: PublicProfile; now: number }) {
           <SectionEditLink slug={profile.slug} card="about" what="what it does" />
         </TabHead>
         {profile.pitch ? (
-          // The maintainer's own words, as plain text. Deliberately NOT
-          // markdown-to-HTML: this string comes from a form and ends up on a
-          // page anyone can read.
-          <p className={`m-0 whitespace-pre-wrap [overflow-wrap:anywhere] ${SECTION_PROSE}`}>{profile.pitch}</p>
+          // The maintainer's own words. NEVER markup: `MakerText` reads the
+          // comments' safe subset, so a list and bold are drawn as such and
+          // everything else stays the text it was.
+          <MakerText text={profile.pitch} className={SECTION_PROSE} />
         ) : (
           <p className="m-0 text-[14px] leading-[1.55] text-muted-foreground">Nothing written here yet.</p>
         )}

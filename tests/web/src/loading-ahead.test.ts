@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { PENDING_AFTER_MS, pendingShape } from "@openproduct-web/app/shell/pending-shape";
 import { SECTIONS } from "@openproduct-web/app/shell/shell";
-import { WARM_ATTRIBUTE, warmTargets } from "@openproduct-web/app/shell/warm-targets";
+import { WARM_ATTRIBUTE, WARM_FOR_MS, goneStale, warmTargets } from "@openproduct-web/app/shell/warm-targets";
 import { sparing, whenIdle } from "@openproduct-web/app/ui/lightly";
 import { UNWARMED_PREFIXES } from "@openproduct-web/app/ui/warmable";
 
@@ -72,8 +72,24 @@ describe("what an idle page reads ahead", () => {
     const warm = code("shell/warm-sections.tsx");
     expect(warm.match(/router\.prefetch\(/g)).toHaveLength(1);
     expect(warm).toMatch(/router\.prefetch\([^;]*\);\s*cancel = whenIdle\(step\);/);
-    expect(warm).toContain("return () => cancel();");
+    expect(warm).toMatch(/return \(\) => \{\s*cancel\(\);/);
     expect(warm).toContain("return null;");
+  });
+});
+
+describe("a tab left open", () => {
+  it("is read ahead again once what it holds has gone stale, and not before", () => {
+    expect(WARM_FOR_MS).toBe(300_000);
+    expect(goneStale(1_000, 1_000 + WARM_FOR_MS - 1)).toBe(false);
+    expect(goneStale(1_000, 1_000 + WARM_FOR_MS)).toBe(true);
+  });
+
+  it("on the reader's return, never on a timer, and only while the page is in front", () => {
+    const warm = code("shell/warm-sections.tsx");
+    expect(warm).not.toMatch(/setInterval|setTimeout/);
+    expect(warm).toContain("if (!document.hidden && goneStale(readAt, Date.now())) start();");
+    expect(warm).toContain('"visibilitychange"');
+    expect(warm.match(/document\.(add|remove)EventListener\(sign, back/g)).toHaveLength(2);
   });
 });
 

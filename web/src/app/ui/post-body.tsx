@@ -27,7 +27,8 @@ export function PostBody({ nodes }: { nodes: readonly RenderNode[] }) {
   );
 }
 
-function Children({ nodes }: { nodes: readonly RenderNode[] }) {
+/** The nodes alone, for a caller with its own type size and measure. */
+export function Children({ nodes }: { nodes: readonly RenderNode[] }) {
   return (
     <>
       {nodes.map((node, i) => (

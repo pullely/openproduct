@@ -122,12 +122,9 @@ describe("the maker's words have a measure (CP-R5)", () => {
     expect(code("[slug]/sections.ts")).toContain(
       'export const SECTION_PROSE = "max-w-[68ch] text-[14px] leading-[1.55] text-foreground";',
     );
-    const pitch = /<p className=(?:"([^"]*)"|\{`([^`]*)`\})>\{profile\.pitch\}<\/p>/.exec(code("[slug]/product-page.tsx"))!;
-    const classes = pitch[1] ?? pitch[2]!;
-    expect(classes).toContain("whitespace-pre-wrap");
-    // The column is about 770px wide, which is well past a hundred characters
-    // of 14px type, so the measure has to be the paragraph's own.
-    expect([classes, /max-w-\[68ch\]|\$\{SECTION_PROSE\}/.test(classes)]).toEqual([classes, true]);
+    // The measure is the text's own: the column is about 770px wide, which is
+    // well past a hundred characters of 14px type.
+    expect(code("[slug]/product-page.tsx")).toContain("<MakerText text={profile.pitch} className={SECTION_PROSE} />");
   });
 });
 

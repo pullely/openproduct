@@ -16,6 +16,14 @@ export const WARM_ATTRIBUTE = "data-warm";
 
 const WARM_LIMIT = 8;
 
+/** How long the router keeps a page it read ahead: Next's five minutes. */
+export const WARM_FOR_MS = 5 * 60 * 1000;
+
+/** Whether what was read ahead at `readAt` has gone stale by `now`. */
+export function goneStale(readAt: number, now: number): boolean {
+  return now - readAt >= WARM_FOR_MS;
+}
+
 export function warmTargets(pathname: string, marked: readonly string[] = []): readonly string[] {
   return [...new Set([...SECTIONS.map((section) => section.href), ...marked])]
     .filter((href) => href !== pathname && warmable(href))
