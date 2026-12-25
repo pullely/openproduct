@@ -102,7 +102,7 @@ describe("the Products view is the toolbar over the list, on the section pages' 
   // with one visible title.
   it.each([
     ["feed/products-view.tsx", "Products"],
-    ["help-wanted/seats-view.tsx", "Help wanted"],
+    ["help-wanted/seats-view.tsx", '{stage === "all" ? HELP_HEADING : "Help wanted"}'],
   ])("%s is the section shell, titled %s", (file, title) => {
     const source = code(file);
     expect(source).toContain("<main className={SECTION_PAGE}>");
