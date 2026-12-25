@@ -54,6 +54,7 @@ export function sectionFor(pathname: string): string {
  * every page since OPR1, so `sectionFor` is the only reader left.
  */
 export const RESERVED_HEADS: ReadonlySet<string> = new Set([
+  "about",
   // The path Next renders an UNMATCHED address under on the server
   // (`/_not-found`). Without it the not-found page for an address no route
   // owns — `/builds/zzz`, `/a/b/c` — was served with Products lit, as if it

@@ -531,6 +531,13 @@ export default function DocsPage() {
                 is there.
               </p>
               <p className="m-0">
+                What openproduct is, who it is for and who makes it are on the{" "}
+                <AppLink href="/about" className="underline underline-offset-[3px]">
+                  About page
+                </AppLink>
+                .
+              </p>
+              <p className="m-0">
                 Nothing on openproduct can be bought. There is no paid placement, no sponsored listing
                 and no way to pay for position — in the default order or anywhere else.
               </p>

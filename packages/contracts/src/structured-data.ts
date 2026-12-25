@@ -300,6 +300,51 @@ export function siteJsonLd(origin: string | null): Record<string, unknown> | nul
 }
 
 /**
+ * Who makes the site, for the About page's record. The `@id` is the one
+ * sourceplane.ai publishes for itself, so both sites describe one company.
+ */
+const MAKER = {
+  "@type": "Organization",
+  "@id": "https://sourceplane.ai/#organization",
+  name: "Sourceplane",
+  url: "https://sourceplane.ai",
+} as const;
+
+/**
+ * The About page (`/about`): an `AboutPage` whose main entity is the
+ * organisation in `siteJsonLd`, with the company that makes the site as its
+ * parent. Identity only, like everything else here.
+ */
+export function aboutPageJsonLd(
+  page: { readonly path: string; readonly name: string; readonly description: string },
+  origin: string | null,
+): Record<string, unknown> | null {
+  if (!origin) return null;
+  const url = `${origin}${page.path}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "@id": url,
+    url,
+    name: page.name,
+    description: page.description,
+    inLanguage: "en",
+    isPartOf: { "@id": `${origin}/#website` },
+    mainEntity: {
+      "@type": "Organization",
+      "@id": `${origin}/#organization`,
+      name: SITE_NAME,
+      alternateName: "openproduct.live",
+      url: `${origin}/`,
+      logo: `${origin}/icon-512.png`,
+      description: SITE_DESCRIPTION,
+      sameAs: [...SITE_SAME_AS],
+      parentOrganization: MAKER,
+    },
+  };
+}
+
+/**
  * A person's page (`/@handle`): a `ProfilePage` whose main entity is the
  * person, in their own words.
  *

@@ -216,7 +216,7 @@ describe("the left rail lists the whole site", () => {
       ["Account", ["Settings", "Agents & MCP"]],
       ["Topics", ["All topics"]],
       ["Explore", ["People", "Stacks", "Pricing", "Collections", "Weekly digest", "RSS"]],
-      ["Resources", ["Docs", "How posting works", "What runs automatically", "Transparency", "Blog"]],
+      ["Resources", ["Docs", "How posting works", "What runs automatically", "Transparency", "Blog", "About"]],
     ]);
     // Only the first two are for a signed-in visitor; hidden, not left out.
     expect(RAIL_GROUPS.map((group) => group.signedIn === true)).toEqual([true, true, false, false, false]);
@@ -332,6 +332,7 @@ describe("the footer holds what left the bar", () => {
       "/docs/posting",
       "/transparency",
       "/submit",
+      "/about",
     ]) {
       expect(hrefs).toContain(href);
     }
@@ -362,6 +363,7 @@ describe("the breadcrumb", () => {
     expect(resolveCrumb("/launches")).toBe("Launches");
     expect(resolveCrumb("/collections")).toBe("Collections");
     expect(resolveCrumb("/docs/formulas")).toBe("Docs");
+    expect(resolveCrumb("/about")).toBe("About");
     // SB0 moved the page to `/submit`; `/create` still redirects there, and
     // both resolve to the same crumb so the hop does not flicker.
     expect(resolveCrumb("/submit")).toBe("New build");

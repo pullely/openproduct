@@ -92,6 +92,7 @@ export type RailIcon =
   | "checks"
   | "transparency"
   | "blog"
+  | "about"
   | "settings"
   | "agents";
 
@@ -188,6 +189,7 @@ export const RAIL_GROUPS: readonly RailGroup[] = [
       { id: "checks", label: "What runs automatically", href: "/docs/checks", icon: "checks" },
       { id: "transparency", label: "Transparency", href: "/transparency", icon: "transparency" },
       { id: "blog", label: "Blog", href: "/blog", icon: "blog" },
+      { id: "about", label: "About", href: "/about", icon: "about" },
     ],
   },
 ] as const;
@@ -262,6 +264,7 @@ export const FOOTER_LINKS: readonly FooterLink[] = [
   { label: "What runs automatically", href: "/docs/checks" },
   { label: "Transparency", href: "/transparency" },
   { label: "Blog", href: "/blog" },
+  { label: "About", href: "/about" },
 ] as const;
 
 /**
@@ -304,6 +307,8 @@ export function resolveCrumb(pathname: string): string {
       return "Collections";
     case "docs":
       return "Docs";
+    case "about":
+      return "About";
     case "submit":
     // SB0 moved the page to `/submit` and left `/create` redirecting. BOTH
     // resolve, because the old address still exists and a crumb that read

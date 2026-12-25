@@ -19,6 +19,7 @@ import {
   listingJsonLd,
   profilePageJsonLd,
   siteJsonLd,
+  aboutPageJsonLd,
 } from "./structured-data.js";
 import type { PublicProfile } from "./index.js";
 import { authoredMedia } from "./media.js";
@@ -465,5 +466,24 @@ describe("the site, a person and a guide (SEO pass, 2026-12-20)", () => {
   it("carries no forbidden field in any of the three", () => {
     const serialised = JSON.stringify([siteJsonLd(APEX), profilePageJsonLd(person, APEX), blogPostingJsonLd(post, APEX)]);
     expect(FORBIDDEN_JSONLD_FIELDS.filter((field) => serialised.includes(field))).toEqual([]);
+  });
+});
+
+describe("the About page's record", () => {
+  const page = { path: "/about", name: "What is openproduct?", description: "A public directory." };
+
+  it("is about the same organisation as the front page, made by Sourceplane", () => {
+    const doc = aboutPageJsonLd(page, APEX)!;
+    const site = siteJsonLd(APEX)!["@graph"] as { "@id": string }[];
+    const about = doc.mainEntity as { "@id": string; parentOrganization: { "@id": string } };
+    expect(about["@id"]).toBe(site[0]!["@id"]);
+    expect(about.parentOrganization["@id"]).toBe("https://sourceplane.ai/#organization");
+    expect(doc.url).toBe(`${APEX}/about`);
+  });
+
+  it("carries no forbidden field, and is absent without an origin", () => {
+    const serialised = JSON.stringify(aboutPageJsonLd(page, APEX));
+    for (const forbidden of FORBIDDEN_JSONLD_FIELDS) expect(serialised).not.toContain(`"${forbidden}"`);
+    expect(aboutPageJsonLd(page, null)).toBeNull();
   });
 });
