@@ -399,6 +399,16 @@ export function EyeIcon(props: IconProps) {
   );
 }
 
+/** What the site is: a letter i in a ring. */
+export function InfoIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="10" cy="10" r="7" />
+      <path d="M10 9.2v4.3M10 6.6h.01" />
+    </Svg>
+  );
+}
+
 /** A feed for a reader: three arcs from a point. */
 export function RssIcon(props: IconProps) {
   return (

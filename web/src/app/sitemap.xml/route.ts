@@ -138,6 +138,7 @@ export async function GET(request: Request): Promise<Response> {
     // every static public page to be HERE or in a named exclusion with a
     // reason, so the next omission is a failing test rather than a page
     // nobody can find for a year.
+    { path: "about", lastmod: null },
     { path: "docs", lastmod: null },
     { path: "docs/formulas", lastmod: null },
     { path: "docs/checks", lastmod: null },

@@ -1959,6 +1959,7 @@ export const ROUTES = [
   { path: `/threads/${SAMPLE_THREAD}`, name: "thread", expect: "How do I run this locally?" },
   { path: "/transparency", name: "transparency report", expect: "11" },
   { path: "/blog", name: "blog index", expect: "Guides for building in public" },
+  { path: "/about", name: "about page", expect: "What is openproduct?" },
   { path: "/blog/where-to-launch-a-side-project", name: "blog guide", expect: "Where to launch a side project" },
   { path: "/docs", name: "API docs", expect: "openproduct" },
   { path: "/docs/formulas", name: "published formulas", expect: "openproduct" },

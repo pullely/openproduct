@@ -27,6 +27,7 @@ export function llmsTxt(origin: string, apiBase: string): string {
     "",
     "## Docs and data",
     "",
+    link("About", "/about", "what openproduct is, who it is for, how a listing qualifies and who makes it."),
     link("Docs", "/docs", "the catalog as a machine-readable API, how every number is computed, and what qualifies for a listing."),
     link("How every number is computed", "/docs/formulas", "the formula behind each count and order on the site."),
     link("How posting works", "/docs/posting", "the kinds of post a product can publish, block by block."),

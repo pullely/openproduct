@@ -6,6 +6,7 @@ import {
   FeedIcon,
   FolderIcon,
   GearIcon,
+  InfoIcon,
   MailIcon,
   NewIcon,
   PenIcon,
@@ -71,6 +72,8 @@ export function RailGlyph({ icon, className }: { readonly icon: RailIcon; readon
       return <EyeIcon className={className} />;
     case "blog":
       return <NewIcon className={className} />;
+    case "about":
+      return <InfoIcon className={className} />;
     case "settings":
       return <GearIcon className={className} />;
     case "agents":
