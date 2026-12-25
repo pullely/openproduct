@@ -224,7 +224,7 @@ describe("`/` is the feed, and `/products` lists the products (openproduct-redes
     expect(page).toContain("return <HelpWantedView />;");
     const view = read("help-wanted/seats-view.tsx");
     expect(view.match(/<h1\b/g)).toHaveLength(1);
-    expect(view).toContain("<h1 className={`${PAGE_TITLE} mb-4`}>Help wanted</h1>");
+    expect(view).toContain("<h1 className={`${PAGE_TITLE} mb-4`}>{stage === \"all\" ? HELP_HEADING : \"Help wanted\"}</h1>");
     // Every ask, poll and open seat, in the order the API gives them: the
     // page narrows to a stage and never re-orders.
     expect(view).toContain("const items = await fetchHelp();");

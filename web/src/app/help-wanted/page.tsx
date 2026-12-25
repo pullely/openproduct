@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { publicApexOrigin } from "../public-api";
 
+import { SITE_CARD_ALT, cardMeta } from "../ui/og";
+import { HELP_DESCRIPTION, HELP_TITLE } from "./help-copy";
 import { HelpWantedView } from "./seats-view";
 
 /**
@@ -15,10 +17,19 @@ import { HelpWantedView } from "./seats-view";
  */
 export const revalidate = 60;
 
+const SITE_CARD = cardMeta(publicApexOrigin(), "/og/site", SITE_CARD_ALT);
+
 export const metadata: Metadata = {
-  title: "Help wanted",
-  description: "Every open seat and every open ask on a product built in the open: what it asks for, and where to take it.",
+  title: HELP_TITLE,
+  description: HELP_DESCRIPTION,
   ...(publicApexOrigin() ? { alternates: { canonical: `${publicApexOrigin()}/help-wanted` } } : {}),
+  openGraph: {
+    title: `${HELP_TITLE} · openproduct`,
+    description: HELP_DESCRIPTION,
+    type: "website",
+    ...(SITE_CARD ? { images: SITE_CARD.images } : {}),
+  },
+  ...(SITE_CARD ? { twitter: SITE_CARD.twitter } : {}),
 };
 
 export default function HelpWantedPage() {
