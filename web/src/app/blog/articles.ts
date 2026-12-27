@@ -21,6 +21,8 @@ export type ArticleBlock =
   | { readonly kind: "p"; readonly text: string }
   | { readonly kind: "ul"; readonly items: readonly string[] }
   | { readonly kind: "ol"; readonly items: readonly string[] }
+  /** Text to copy as it stands: `label` names it, and the page draws a Copy button. */
+  | { readonly kind: "template"; readonly label: string; readonly text: string }
   | { readonly kind: "table"; readonly head: readonly string[]; readonly rows: readonly (readonly string[])[] };
 
 export interface ArticleSource {
@@ -86,6 +88,7 @@ export function wordCount(article: Article): number {
   let total = 0;
   for (const block of article.body) {
     if (block.kind === "h2" || block.kind === "p") total += words(block.text);
+    else if (block.kind === "template") total += words(block.label) + words(block.text);
     else if (block.kind === "ul" || block.kind === "ol") total += block.items.reduce((sum, item) => sum + words(item), 0);
     else total += [...block.head, ...block.rows.flat()].reduce((sum, cell) => sum + words(cell), 0);
   }
@@ -282,14 +285,14 @@ const REWRITE_CHALLENGE: Article = {
 
 const FIND_CONTRIBUTORS: Article = {
   slug: "how-to-find-contributors-for-open-source-projects",
-  title: "How to find contributors for your open source project",
-  metaTitle: "How to find contributors for open source",
+  title: "How to find contributors for your open source project, with templates",
+  metaTitle: "Find open source contributors, with templates",
   description:
-    "A practical guide to finding contributors for an open source or side project: a clear README, labelled first issues, one-off asks, and where to post them.",
+    "How to find contributors for an open source project, with templates to copy: a good first issue, a one-off ask and an ongoing role, and where to post them.",
   keyword: "how to find contributors for open source project",
   keywords: ["find contributors", "open source contributors", "good first issue", "side project help", "build in public"],
   published: "2026-12-20",
-  updated: "2026-12-20",
+  updated: "2026-12-27",
   checked: "2026-12-20",
   body: [
     {
@@ -298,7 +301,7 @@ const FIND_CONTRIBUTORS: Article = {
     },
     {
       kind: "p",
-      text: "This guide walks through the steps in the order they pay off: make the project easy to understand, make the first task easy to find, ask for more than code, post the request where builders already look, and keep the people who show up.",
+      text: "This guide walks through the steps in the order they pay off: make the project easy to understand, make the first task easy to find, ask for more than code, post the request where builders already look, and keep the people who show up. Three of the steps come with a template to copy: a good first issue, a one-off ask and an ongoing role.",
     },
     { kind: "h2", text: "1. Make the project understandable in a minute" },
     {
@@ -348,6 +351,26 @@ const FIND_CONTRIBUTORS: Article = {
       kind: "p",
       text: "It is tempting to fix small things yourself because it is faster. Open Source Guides suggests resisting that for easy, non-critical bugs and inviting a contributor to make the fix instead. A queue of small, well-described issues is the most reliable way to turn a visitor into a contributor.",
     },
+    { kind: "p", text: "Copy this into a new issue, replace the square brackets, and add the “good first issue” label:" },
+    {
+      kind: "template",
+      label: "Good first issue template",
+      text: `Title: [Verb] [one small thing], for example "Show an error when the import file is empty"
+
+**Why it matters**
+[Who runs into this, and what happens to them today, in one or two sentences.]
+
+**Where to look**
+[path/to/file], around [function or component name].
+
+**Done when**
+- [ ] [What a user sees or can do that they can't now]
+- [ ] [The test to add or update, or "no test needed"]
+
+**Size:** about [an afternoon]. You need to know [language or tool], and nothing about the rest of the project.
+
+New here? Comment to say you're taking it, and ask anything in this issue. [Your name] will answer within [two days].`,
+    },
     { kind: "h2", text: "4. Ask for more than code" },
     {
       kind: "p",
@@ -373,6 +396,39 @@ const FIND_CONTRIBUTORS: Article = {
       kind: "p",
       text: "For both, say what is needed, roughly how long it takes, and what the helper gets back, whether that is credit, a line on their profile, early access, or payment. People decide faster when they can see the whole trade.",
     },
+    { kind: "p", text: "For a one-off ask, copy this:" },
+    {
+      kind: "template",
+      label: "One-off ask template",
+      text: `[Try our sign-up flow and tell us where you got stuck]
+
+[Project] is [what it is, in one sentence a stranger understands]. We need [one person / five people] to [the one task].
+
+Time: about [20 minutes]
+What to do: [go to this link, do this, note each step that made you stop]
+What we get: [your notes, in any form]
+What you get: [credit in the release notes / early access / $X]
+
+Two questions to answer when you're done:
+1. What did you try?
+2. Where did you get stuck?`,
+    },
+    { kind: "p", text: "For an ongoing role, copy this:" },
+    {
+      kind: "template",
+      label: "Ongoing role template",
+      text: `[Project] is looking for [someone to own the documentation site]
+
+[Project] is [one sentence]. It is [an idea / a working prototype / used by N people], and [N] of us work on it.
+
+You would: [the two or three things this person decides and does]
+Time: about [two hours a week], for [three months, then we both decide]
+You'd suit this if: [one skill they need, and one they don't]
+What you get: [credit as a maintainer / commit access / payment of $X / no payment, and we say so]
+First step: [one small task to do together before either side commits]
+
+To talk about it, [comment here / email name@example.com].`,
+    },
     { kind: "h2", text: "6. Post the request where builders already look" },
     {
       kind: "p",
@@ -385,6 +441,10 @@ const FIND_CONTRIBUTORS: Article = {
     {
       kind: "p",
       text: "[openproduct](/) is built for this step. A listing for a product built in public can open seats, which are ongoing roles on the product's crew, and asks, which are one-off pieces of help, each tagged as product, build, test, grow or advise work. An ask says what is needed, how long it takes and what the helper gets. Every open seat and every open ask across the directory is collected on one [Help wanted](/help-wanted) page, so a person looking for somewhere to help can browse them all at once. Replies to an ask are private to the product's crew, and a helper's name is shown as credit only when the crew accepts the reply and the helper agrees.",
+    },
+    {
+      kind: "p",
+      text: "The templates above fit its forms. On your product's page, the crew sees **Add an ask** for the one-off ask and **Add a seat** for the ongoing role. If your project isn't listed yet, [open a build](/submit) to add it first.",
     },
     { kind: "h2", text: "7. Answer quickly and say thank you" },
     {
@@ -406,7 +466,7 @@ const FIND_CONTRIBUTORS: Article = {
       items: [
         "Rewrite the top of the README: what it is, its stage, how to run it, what is next.",
         "Add a CONTRIBUTING file with setup, conventions and review steps.",
-        "Write three to five small issues and label them “good first issue”.",
+        "Write three to five small issues with the template and label them “good first issue”.",
         "Write one non-code ask with a time estimate and what the helper gets.",
         "Post the asks where your users and other builders will see them.",
         "Reply to every new issue and pull request within a few days, even if only to say thanks.",
