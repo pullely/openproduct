@@ -196,6 +196,39 @@ describe("the workspace-events receiver (/seam/v1/workspace-events)", () => {
     expect(res.status).toBe(401);
     expect(captured).toEqual([]);
   });
+
+  // LX6 — the takedown clears every cached public document at once.
+  it("purges the whole public plane after core applies it, and not when core refuses", async () => {
+    for (const [answer, expected] of [
+      [Response.json({ data: { revoked: 1 } }), [["op-public"]]],
+      [Response.json({ error: { code: "internal_error" } }, { status: 503 }), []],
+    ] as const) {
+      const purged: string[][] = [];
+      const waits: Promise<unknown>[] = [];
+      const ctx = {
+        waitUntil(promise: Promise<unknown>) {
+          waits.push(promise);
+        },
+        cache: {
+          async purge({ tags }: { tags: string[] }) {
+            purged.push(tags);
+            return { success: true };
+          },
+        },
+      };
+      const ts = nowSeconds();
+      await route(
+        await seamPost("/seam/v1/workspace-events", EVENT_NARROWED, {
+          "X-Webhook-Signature": await sign(EVENT_NARROWED, ts),
+          "X-Webhook-Timestamp": ts,
+        }),
+        env(coreStub(answer)),
+        { ctx } as never,
+      );
+      await Promise.all(waits);
+      expect(purged).toEqual(expected);
+    }
+  });
 });
 
 describe("the S7 receiver (/seam/v1/workspace-purge) is synchronous", () => {
