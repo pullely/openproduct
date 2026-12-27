@@ -3,6 +3,7 @@ import { CRUMBS, EYEBROW, FOCUS, PAGE_NARROW, PAGE_TITLE } from "../ui/design";
 import { AppLink } from "../ui/link";
 
 import { BLOG_PATH, inlineParts, type Article, type ArticleBlock } from "./articles";
+import { CopyTemplate } from "./copy-template";
 
 /**
  * One guide, as the docs draw prose (SEO pass, 2026-12-20): the narrow
@@ -83,6 +84,8 @@ function Block({ block, id }: { block: ArticleBlock; id: string }) {
         </List>
       );
     }
+    case "template":
+      return <CopyTemplate label={block.label} text={block.text} />;
     case "table":
       return (
         <div role="region" aria-label="Comparison" tabIndex={0} className={`${DOC_ROWS} overflow-x-auto`}>
