@@ -1750,6 +1750,29 @@ export interface IssueAuthSessionInput {
 }
 
 /** A session row as stored — no address, no name, no user agent. */
+/** Who made a subject id: the platform, or openproduct itself. */
+export type AccountHomeName = "orunbase" | "openproduct";
+/** A provider openproduct asks who somebody is. */
+export type SignInProviderName = "github" | "google";
+
+/** One recorded account. The provider ids stay inside the database layer's callers and are never shown. */
+export interface AccountRecord {
+  readonly subjectId: string;
+  readonly home: AccountHomeName;
+  readonly githubAddedAt: string | null;
+  readonly googleAddedAt: string | null;
+}
+
+/**
+ * What adding a way in came to.
+ *
+ * `added`    it leads here now
+ * `already`  it led here before
+ * `taken`    it leads to another account, and stays there
+ * `full`     this account already has a different one from the same provider
+ */
+export type AddSignInWayOutcome = "added" | "already" | "taken" | "full";
+
 export interface AuthSessionRecord {
   subjectId: string;
   expiresAt: string;
@@ -2977,6 +3000,22 @@ export interface OpenproductRepository {
   /** AC1 — drop unconsumed tokens past their window. An abandoned sign-up
    *  leaves a hashed password nobody is coming back for. */
   expireCredentialTokens(before: string): Promise<number>;
+
+  // ─── accounts and the ways into them (openproduct on its own, step 3) ────
+
+  /** The recorded account, or null. Null is an account the platform made that
+   *  nobody has added a way to: never read it as "no such person". */
+  getAccount(subjectId: string): Promise<AccountRecord | null>;
+  /** Whose account this provider's id leads to. */
+  findAccountByProvider(provider: SignInProviderName, providerId: string): Promise<string | null>;
+  /** Make an account here, with the way in that made it. False when that way
+   *  already leads somewhere (two tabs, a double press): read it, make nothing. */
+  createAccount(input: { subjectId: string; provider: SignInProviderName; providerId: string; at: string }): Promise<boolean>;
+  /** Add a way into an account that exists. */
+  addSignInWay(input: { subjectId: string; provider: SignInProviderName; providerId: string; at: string }): Promise<AddSignInWayOutcome>;
+  /** Take a way out. False when it was not there, or when it is the last way
+   *  in: one statement on one row, so two removals cannot take both. */
+  removeSignInWay(subjectId: string, provider: SignInProviderName): Promise<boolean>;
 
   // ─── AC2b — openproduct's own session ────────────────────────────────────
   //

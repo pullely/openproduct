@@ -142,6 +142,7 @@ export const OPENPRODUCT_SUBJECT_REGISTRY: readonly SubjectColumn[] = [
   { table: "notification_outbox", column: "subject_id", class: "theirs", export: "omit", nullable: false, reason: "Mail queued for them and not yet sent; nobody else's to keep." },
   { table: "digest_subscriptions", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their digest subscription (LC1)." },
   { table: "auth_sessions", column: "subject_id", class: "theirs", export: "omit", nullable: false, reason: "Their sessions — deleting them signs them out everywhere (AC2b)." },
+  { table: "accounts", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their account and the ways into it: a GitHub or Google id that leads here. Deleting it means the same way in starts a new account." },
   { table: "credentials", column: "subject_id", class: "theirs", export: "omit", nullable: false, reason: "Their password verifier (AC1). The platform still owns the subject; this is openproduct's own door, and it closes." },
   { table: "agent_credentials", column: "subject_id", class: "theirs", export: "omit", nullable: false, reason: "Their connected agents and personal tokens (MC1). Deleting them disconnects every agent at once; the token hashes are secrets and never exported." },
   { table: "oauth_codes", column: "subject_id", class: "theirs", export: "omit", nullable: false, reason: "Authorization codes they approved and a client has not yet redeemed (MC1): ten-minute secrets, nobody else's to keep." },

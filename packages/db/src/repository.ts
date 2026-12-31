@@ -29,7 +29,7 @@ import {
   tombstoneSql,
   type SubjectColumn,
 } from "./subject-registry.js";
-import type { ProfileLink, TipLinkRecord } from "./types.js";
+import type { AccountHomeName, ProfileLink, SignInProviderName, TipLinkRecord } from "./types.js";
 import type {
   ActivityEventRecord,
   AgentCredentialRecord,
@@ -1994,6 +1994,12 @@ function intArrayOf(value: unknown): number[] {
 
 /** The most posts one page of the feed holds. */
 const MAX_PRODUCT_POSTS_PAGE = 50;
+
+/** Where each provider's id lives on an account row. Fixed names, never input. */
+const SIGN_IN_COLUMNS: Record<SignInProviderName, { id: string; addedAt: string }> = {
+  github: { id: "github_id", addedAt: "github_added_at" },
+  google: { id: "google_id", addedAt: "google_added_at" },
+};
 
 export function createOpenproductRepository(sql: SqlExecutor): OpenproductRepository {
   async function profileRow(text: string, params: unknown[]): Promise<ProfileRecord | null> {
@@ -6559,6 +6565,90 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         [before],
       );
       return res.rows.length;
+    },
+
+    async getAccount(subjectId) {
+      const res = await sql.execute<{
+        subject_id: string;
+        home: string;
+        github_added_at: string | Date | null;
+        google_added_at: string | Date | null;
+      }>(
+        `SELECT subject_id, home, github_added_at, google_added_at
+           FROM openproduct.accounts WHERE subject_id = $1`,
+        [subjectId],
+      );
+      const row = res.rows[0];
+      if (!row) return null;
+      return {
+        subjectId: row.subject_id,
+        home: row.home as AccountHomeName,
+        githubAddedAt: iso(row.github_added_at),
+        googleAddedAt: iso(row.google_added_at),
+      };
+    },
+
+    async findAccountByProvider(provider, providerId) {
+      const { id } = SIGN_IN_COLUMNS[provider];
+      const res = await sql.execute<{ subject_id: string }>(
+        `SELECT subject_id FROM openproduct.accounts WHERE ${id} = $1`,
+        [providerId],
+      );
+      return res.rows[0]?.subject_id ?? null;
+    },
+
+    async createAccount(input) {
+      // NO CONFLICT TARGET: the way in may already lead somewhere, and that is
+      // the case this must not turn into a second account.
+      const { id, addedAt } = SIGN_IN_COLUMNS[input.provider];
+      const res = await sql.execute<{ subject_id: string }>(
+        `INSERT INTO openproduct.accounts (subject_id, home, ${id}, ${addedAt}, recorded_at)
+         VALUES ($1, 'openproduct', $2, $3, $3)
+         ON CONFLICT DO NOTHING
+         RETURNING subject_id`,
+        [input.subjectId, input.providerId, input.at],
+      );
+      return res.rows.length > 0;
+    },
+
+    async addSignInWay(input) {
+      // An account with no row is the platform's (see the migration), so the
+      // row this writes for one says so. Two people adding the same way at the
+      // same instant meet the unique index, and the second is an error rather
+      // than a moved way in.
+      const { id, addedAt } = SIGN_IN_COLUMNS[input.provider];
+      const res = await sql.execute<{ subject_id: string }>(
+        `INSERT INTO openproduct.accounts AS a (subject_id, home, ${id}, ${addedAt}, recorded_at)
+         SELECT $1::text, 'orunbase', $2::text, $3::timestamptz, $3::timestamptz
+          WHERE NOT EXISTS (SELECT 1 FROM openproduct.accounts WHERE ${id} = $2::text)
+         ON CONFLICT (subject_id) DO UPDATE
+            SET ${id} = EXCLUDED.${id}, ${addedAt} = EXCLUDED.${addedAt}
+          WHERE a.${id} IS NULL
+         RETURNING subject_id`,
+        [input.subjectId, input.providerId, input.at],
+      );
+      if (res.rows.length > 0) return "added";
+      const held = await sql.execute<{ subject_id: string }>(
+        `SELECT subject_id FROM openproduct.accounts WHERE ${id} = $1`,
+        [input.providerId],
+      );
+      const holder = held.rows[0]?.subject_id;
+      if (holder === undefined) return "full";
+      return holder === input.subjectId ? "already" : "taken";
+    },
+
+    async removeSignInWay(subjectId, provider) {
+      const { id, addedAt } = SIGN_IN_COLUMNS[provider];
+      const other = SIGN_IN_COLUMNS[provider === "github" ? "google" : "github"];
+      const res = await sql.execute<{ subject_id: string }>(
+        `UPDATE openproduct.accounts
+            SET ${id} = NULL, ${addedAt} = NULL
+          WHERE subject_id = $1 AND ${id} IS NOT NULL
+            AND (home = 'orunbase' OR ${other.id} IS NOT NULL)
+        RETURNING subject_id`,
+        [subjectId],
+      );
+      return res.rows.length > 0;
     },
 
     async issueAuthSession(input) {

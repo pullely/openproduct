@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { TIP_LINKS_HINT, tipLinksToText } from "@openproduct/contracts";
+import { SIGN_IN_WAY_WORDS, TIP_LINKS_HINT, tipLinksToText } from "@openproduct/contracts";
 
 import { consoleOrigin, mcpEndpoint } from "@/lib/platform";
 
+import { sessionKind } from "../../auth/auth";
 import { readSession } from "../../auth/session-server";
 import { BOARD_CARD_TITLE, BTN_SOFT, EYEBROW, NOTICE_WARN, PAGE_TITLE } from "../../ui/design";
 import { AppLink } from "../../ui/link";
@@ -12,6 +13,7 @@ import { GLYPH_BACK, GLYPH_BELL, GLYPH_LOCK, GLYPH_OUT, GLYPH_PERSON, GLYPH_PLUG
 import { fetchAgentCredentials } from "../agents-api";
 import { CopyField } from "./agents/copy-field";
 import { fetchDigestStanding, fetchMe } from "../me-api";
+import { fetchSignInWays } from "../sign-in-api";
 import { SETTINGS_MAIN } from "../nav";
 import { signInFor } from "../section";
 import { MeUnavailable } from "../unavailable";
@@ -135,12 +137,15 @@ export default async function SettingsPage(props: {
   // "never asked" state rather than taking the page down — the standing is a
   // preference, and being unable to read it is not a reason to lose the
   // profile somebody came here to edit.
-  const [result, digest, agents] = await Promise.all([
+  const [result, digest, agents, signIn] = await Promise.all([
     fetchMe(session.accessToken),
     fetchDigestStanding(session.accessToken),
     fetchAgentCredentials(session.accessToken),
+    fetchSignInWays(session.accessToken),
   ]);
   // A failed agents read draws the section without a count, never takes the page down.
+  // The same for the ways in: a failed read leaves the list out.
+  const ways = signIn.kind === "ok" ? signIn.data.ways : [];
   const agentCount = agents.kind === "ok" ? agents.data.credentials.length : null;
   // A dead token (expired mid-session, revoked from the console) reads as
   // signed out; a service failure renders as one, never as a redirect loop.
@@ -424,13 +429,30 @@ export default async function SettingsPage(props: {
                 </svg>
               </span>
               <span className="flex min-w-0 flex-[1_1_180px] flex-col">
-                <span className="font-semibold leading-[1.3]">Signed in with Orunbase</span>
+                <span className="font-semibold leading-[1.3]">
+                  {sessionKind(session) === "platform" ? "Signed in with Orunbase" : "Signed in"}
+                </span>
                 <span className="break-all font-mono text-[13px] text-muted-foreground">{me.subjectId}</span>
               </span>
               <a href="/auth/signout" className={`${BTN_SOFT} max-sm:w-full`}>
                 Sign out
               </a>
             </div>
+            {ways.length > 0 ? (
+              <div className="flex flex-col" data-sign-in-ways>
+                <h3 className="m-0 mb-1.5 text-[14px] font-semibold">How you sign in</h3>
+                <ul className="m-0 flex list-none flex-col p-0">
+                  {ways.map(({ way, addedAt }) => (
+                    <li key={way} className={SWITCH_ROW} data-way={way}>
+                      <span className="min-w-0 flex-1 font-semibold">{SIGN_IN_WAY_WORDS[way]}</span>
+                      {addedAt ? (
+                        <span className="text-[13px] text-muted-foreground">since {day(addedAt)}</span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-center gap-2.5 border-t border-line pt-[18px] max-sm:flex-col max-sm:items-stretch max-sm:pt-2.5">
               {workspace ? (
                 <a href={workspace} rel="noreferrer noopener" className={BTN_SOFT}>
@@ -491,6 +513,11 @@ function noticeFor(params: { error?: string; field?: string; message?: string; s
     };
   }
   return null;
+}
+
+/** A day, as settings say one: 31 Dec 2026. */
+function day(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 function fieldLabel(field: string | undefined): string | null {
