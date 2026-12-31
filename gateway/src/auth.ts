@@ -341,20 +341,8 @@ export async function handleSignIn(
   }
 
   // ─── they are who they said, and this is where the session begins ─────
-  const token = `${SESSION_TOKEN_PREFIX}${randomToken()}`;
-  const now = deps.now?.() ?? Date.now();
-  const expiresAt = sessionExpiry(now);
-  try {
-    const res = await core.fetch(
-      "https://openproduct.internal/internal/openproduct/auth/sessions",
-      {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-request-id": requestId },
-        body: JSON.stringify({ token, subjectId: subjectId!, expiresAt }),
-      },
-    );
-    if (!res.ok) throw new Error(`session mint failed: ${res.status}`);
-  } catch {
+  const session = await mintSession(core, subjectId!, requestId, deps.now);
+  if (session === null) {
     // NOT `SIGN_IN_REFUSAL`. They typed the right password and this is our
     // fault, so it says so — and it says nothing about the account, because
     // by this point the password was already correct and there is no longer
@@ -362,7 +350,32 @@ export async function handleSignIn(
     return json({ note: SIGN_IN_UNAVAILABLE_NOTE }, 503, requestId);
   }
 
-  return json({ token, expiresAt }, 200, requestId);
+  return json(session, 200, requestId);
+}
+
+/**
+ * One of openproduct's own sessions for somebody who has just proved who they
+ * are, by a password or at a provider. Null when core could not remember it:
+ * a token nobody stored would sign in to nothing.
+ */
+export async function mintSession(
+  core: Fetcher,
+  subjectId: string,
+  requestId: string,
+  now: () => number = Date.now,
+): Promise<{ token: string; expiresAt: string } | null> {
+  const token = `${SESSION_TOKEN_PREFIX}${randomToken()}`;
+  const expiresAt = sessionExpiry(now());
+  try {
+    const res = await core.fetch("https://openproduct.internal/internal/openproduct/auth/sessions", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-request-id": requestId },
+      body: JSON.stringify({ token, subjectId, expiresAt }),
+    });
+    return res.ok ? { token, expiresAt } : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

@@ -674,5 +674,32 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: product_posts.image_ref, image_alt, image_width, image_height, one picture on a post with what it shows, all four or none (RD-4)",
     },
+    {
+      id: "2360_openproduct_orunbase_links",
+      context: "openproduct",
+      path: "2360_openproduct_orunbase_links/up.sql",
+      checksum:
+        "b6fc6ee7362dedb885693aca3f2f4eff714cb75eae9e78095dbba44facf93400",
+      description:
+        "openproduct: orunbase_links, one row per listing that follows an Orunbase project, filled from the grants stored on profiles today; the old columns stay and are still written",
+    },
+    {
+      id: "2365_openproduct_accounts",
+      context: "openproduct",
+      path: "2365_openproduct_accounts/up.sql",
+      checksum:
+        "a44876a82f2928163315e81aefa327f638539c60de19d10cc09e27da91db4c09",
+      description:
+        "openproduct: accounts, one row per recorded account with who made its id and the GitHub and Google ids that lead to it, filled from everybody known today; no address, and never without a way in",
+    },
+    {
+      id: "2370_openproduct_pending_ways",
+      context: "openproduct",
+      path: "2370_openproduct_pending_ways/up.sql",
+      checksum:
+        "fe6badda91d577c0d9bca7db5599795f4b51025541341eafd479be16eed25855",
+      description:
+        "openproduct: pending_ways, a GitHub or Google id somebody just proved, held for fifteen minutes while they say which account it is for",
+    },
   ],
 };

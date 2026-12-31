@@ -1157,6 +1157,7 @@ export * from "./inbox.js";
  * module says what that buys and what it costs.
  */
 export * from "./credentials.js";
+export * from "./accounts.js";
 export * from "./sessions.js";
 
 /**

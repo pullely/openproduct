@@ -60,6 +60,7 @@ headers the gateway sets after resolving the bearer.
 | various | `/internal/openproduct/reports/**` | Reports, moderation acts, triage, flags and appeals |
 | POST, PUT, DELETE | `/internal/openproduct/threads/**`, `/comments`, `/posts/{id}/vote` | Discussion writes |
 | POST | `/internal/openproduct/auth/{sign-up,verify}` | Password sign-up and email verification |
+| POST | `/internal/openproduct/auth/provider/{identify,create}` | Whose a proven GitHub or Google id is; make the account it is waiting for |
 | POST | `/internal/openproduct/auth/sessions[/resolve,/revoke]` | Issue, resolve and revoke openproduct sessions |
 | GET | `/internal/openproduct/credentials/{id}` | The credential read the gateway's sign-in uses |
 | POST | `/internal/openproduct/seam/{join-request,workspace-event}` | S6 seam events (signature already checked by the gateway) |

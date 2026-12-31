@@ -29,7 +29,7 @@ import {
   tombstoneSql,
   type SubjectColumn,
 } from "./subject-registry.js";
-import type { ProfileLink, TipLinkRecord } from "./types.js";
+import type { AccountHomeName, ProfileLink, SignInProviderName, TipLinkRecord } from "./types.js";
 import type {
   ActivityEventRecord,
   AgentCredentialRecord,
@@ -1995,6 +1995,12 @@ function intArrayOf(value: unknown): number[] {
 /** The most posts one page of the feed holds. */
 const MAX_PRODUCT_POSTS_PAGE = 50;
 
+/** Where each provider's id lives on an account row. Fixed names, never input. */
+const SIGN_IN_COLUMNS: Record<SignInProviderName, { id: string; addedAt: string }> = {
+  github: { id: "github_id", addedAt: "github_added_at" },
+  google: { id: "google_id", addedAt: "google_added_at" },
+};
+
 export function createOpenproductRepository(sql: SqlExecutor): OpenproductRepository {
   async function profileRow(text: string, params: unknown[]): Promise<ProfileRecord | null> {
     const res = await sql.execute<ProfileRow>(text, params);
@@ -2854,14 +2860,24 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
     // ---------------------------------------------------------------------
 
     async createProfile(input: CreateProfileInput): Promise<ProfileRecord> {
+      // The listing and its link to Orunbase, in ONE statement: a listing
+      // created with a grant is never seen without its `orunbase_links` row.
       const created = await profileRow(
-        `INSERT INTO openproduct.profiles
+        `WITH created AS (
+         INSERT INTO openproduct.profiles
            (id, org_id, project_id, slug, tagline, pitch_body, pitch_digest,
             repo_url, live_url, try_url, stack, stack_canonical, link_grant, created_by)
          -- OPR-3 — a new listing's "Try it" address starts as the address it
          -- declared, as 2265's backfill did for the listings before it.
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10::text::jsonb, $11::text::jsonb, $12::text::jsonb, $13)
-         RETURNING ${PROFILE_COLUMNS}`,
+         RETURNING ${PROFILE_COLUMNS}
+         ), linked AS (
+           INSERT INTO openproduct.orunbase_links
+             (profile_id, org_id, project_id, door_ref, granted_by, granted_at)
+           SELECT id, org_id, project_id, $14::text, $15::text, $16::timestamptz
+             FROM created WHERE $12::text IS NOT NULL
+         )
+         SELECT ${PROFILE_COLUMNS} FROM created`,
         [
           input.id,
           input.orgId,
@@ -2878,6 +2894,9 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           JSON.stringify(canonicaliseStack(input.stack ?? []).canonical),
           input.linkGrant ? JSON.stringify(input.linkGrant) : null,
           input.createdBy,
+          input.linkGrant?.doorRef ?? null,
+          input.linkGrant?.grantedBy ?? null,
+          input.linkGrant?.grantedAt ?? null,
         ],
       );
       // INSERT ... RETURNING always yields a row or throws.
@@ -3076,10 +3095,21 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
 
     async setProfileLinkGrant(profileId: Uuid, grant: StoredLinkGrant): Promise<ProfileRecord | null> {
       return profileRow(
-        `UPDATE openproduct.profiles SET link_grant = $2::text::jsonb, updated_at = now()
-          WHERE id = $1
-         RETURNING ${PROFILE_COLUMNS}`,
-        [profileId, JSON.stringify(grant)],
+        `WITH updated AS (
+           UPDATE openproduct.profiles SET link_grant = $2::text::jsonb, updated_at = $6::timestamptz
+            WHERE id = $1
+           RETURNING ${PROFILE_COLUMNS}
+         ), linked AS (
+           INSERT INTO openproduct.orunbase_links
+             (profile_id, org_id, project_id, door_ref, granted_by, granted_at)
+           SELECT id, org_id, project_id, $3::text, $4::text, $5::timestamptz FROM updated
+           ON CONFLICT (profile_id) DO UPDATE
+             SET org_id = EXCLUDED.org_id, project_id = EXCLUDED.project_id,
+                 door_ref = EXCLUDED.door_ref, granted_by = EXCLUDED.granted_by,
+                 granted_at = EXCLUDED.granted_at, linked_at = $6::timestamptz
+         )
+         SELECT ${PROFILE_COLUMNS} FROM updated`,
+        [profileId, JSON.stringify(grant), grant.doorRef, grant.grantedBy, grant.grantedAt, new Date().toISOString()],
       );
     },
 
@@ -3087,12 +3117,25 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // One statement, both consequences: no grant to publish against, and no
       // page still serving. A private workspace with a live listing is the
       // drift the visibility_narrowed event exists to prevent.
+      //
+      // THE LINK IS WHAT MAKES A LISTING THE PLATFORM'S TO TAKE DOWN. A row
+      // without one was never linked, or is not linked any more, so nothing
+      // the platform says about a workspace is about it: a public listing
+      // with no link stays up.
+      //
+      // LINKED MEANS EITHER RECORD: the `orunbase_links` row, or the grant on
+      // the listing that the code before 2360 wrote. Asking both is what keeps
+      // a listing linked during a deploy from outliving its workspace.
       const res = await sql.execute<{ id: string }>(
-        `UPDATE openproduct.profiles
-            SET link_grant = NULL, visibility = 'private', updated_at = now()
-          WHERE org_id = $1 AND (link_grant IS NOT NULL OR visibility = 'public')
-         RETURNING id`,
-        [orgId],
+        `WITH unlinked AS (
+           DELETE FROM openproduct.orunbase_links WHERE org_id = $1 RETURNING profile_id
+         )
+         UPDATE openproduct.profiles p
+            SET link_grant = NULL, visibility = 'private', updated_at = $2::timestamptz
+          WHERE p.id IN (SELECT profile_id FROM unlinked)
+             OR (p.org_id = $1 AND p.link_grant IS NOT NULL)
+         RETURNING p.id`,
+        [orgId, new Date().toISOString()],
       );
       return res.rows.map((row) => row.id);
     },
@@ -3102,8 +3145,9 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // LX6 — the reconcile's set: exactly the rows `revokeWorkspaceEligibility`
       // would change, so the sweep asks about nothing it could not act on.
       const res = await sql.execute<{ org_id: string }>(
-        `SELECT DISTINCT org_id FROM openproduct.profiles
-          WHERE link_grant IS NOT NULL OR visibility = 'public'
+        `SELECT org_id FROM openproduct.orunbase_links
+          UNION
+         SELECT org_id FROM openproduct.profiles WHERE link_grant IS NOT NULL
           ORDER BY org_id`,
         [],
       );
@@ -3113,13 +3157,17 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
     // ---- synced from Orunbase (SC-4, seam S14) ----
 
     async listProfilesLinkedToProject(orgId, projectId) {
-      // THE STORED GRANT IS THE PROOF. A listing that never completed the
-      // link flow (or whose workspace went private, which clears the grant)
-      // names no project the platform can speak for, and gets nothing.
+      // THE LINK IS THE PROOF. A listing that never completed the link flow
+      // (or whose workspace went private, which removes the link) names no
+      // project the platform can speak for, and gets nothing. Either record
+      // counts, as in `revokeWorkspaceEligibility`.
       const res = await sql.execute<{ id: string; slug: string }>(
-        `SELECT id, slug FROM openproduct.profiles
-          WHERE org_id = $1 AND project_id = $2 AND link_grant IS NOT NULL
-          ORDER BY id`,
+        `SELECT p.id, p.slug
+           FROM openproduct.profiles p
+           LEFT JOIN openproduct.orunbase_links l ON l.profile_id = p.id
+          WHERE (l.org_id = $1 AND l.project_id = $2)
+             OR (p.org_id = $1 AND p.project_id = $2 AND p.link_grant IS NOT NULL)
+          ORDER BY p.id`,
         [orgId, projectId],
       );
       return res.rows.map((row) => ({ id: row.id, slug: row.slug }));
@@ -6517,6 +6565,110 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         [before],
       );
       return res.rows.length;
+    },
+
+    async getAccount(subjectId) {
+      const res = await sql.execute<{
+        subject_id: string;
+        home: string;
+        github_added_at: string | Date | null;
+        google_added_at: string | Date | null;
+      }>(
+        `SELECT subject_id, home, github_added_at, google_added_at
+           FROM openproduct.accounts WHERE subject_id = $1`,
+        [subjectId],
+      );
+      const row = res.rows[0];
+      if (!row) return null;
+      return {
+        subjectId: row.subject_id,
+        home: row.home as AccountHomeName,
+        githubAddedAt: iso(row.github_added_at),
+        googleAddedAt: iso(row.google_added_at),
+      };
+    },
+
+    async findAccountByProvider(provider, providerId) {
+      const { id } = SIGN_IN_COLUMNS[provider];
+      const res = await sql.execute<{ subject_id: string }>(
+        `SELECT subject_id FROM openproduct.accounts WHERE ${id} = $1`,
+        [providerId],
+      );
+      return res.rows[0]?.subject_id ?? null;
+    },
+
+    async createAccount(input) {
+      // NO CONFLICT TARGET: the way in may already lead somewhere, and that is
+      // the case this must not turn into a second account.
+      const { id, addedAt } = SIGN_IN_COLUMNS[input.provider];
+      const res = await sql.execute<{ subject_id: string }>(
+        `INSERT INTO openproduct.accounts (subject_id, home, ${id}, ${addedAt}, recorded_at)
+         VALUES ($1, 'openproduct', $2, $3, $3)
+         ON CONFLICT DO NOTHING
+         RETURNING subject_id`,
+        [input.subjectId, input.providerId, input.at],
+      );
+      return res.rows.length > 0;
+    },
+
+    async addSignInWay(input) {
+      // An account with no row is the platform's (see the migration), so the
+      // row this writes for one says so. Two people adding the same way at the
+      // same instant meet the unique index, and the second is an error rather
+      // than a moved way in.
+      const { id, addedAt } = SIGN_IN_COLUMNS[input.provider];
+      const res = await sql.execute<{ subject_id: string }>(
+        `INSERT INTO openproduct.accounts AS a (subject_id, home, ${id}, ${addedAt}, recorded_at)
+         SELECT $1::text, 'orunbase', $2::text, $3::timestamptz, $3::timestamptz
+          WHERE NOT EXISTS (SELECT 1 FROM openproduct.accounts WHERE ${id} = $2::text)
+         ON CONFLICT (subject_id) DO UPDATE
+            SET ${id} = EXCLUDED.${id}, ${addedAt} = EXCLUDED.${addedAt}
+          WHERE a.${id} IS NULL
+         RETURNING subject_id`,
+        [input.subjectId, input.providerId, input.at],
+      );
+      if (res.rows.length > 0) return "added";
+      const held = await sql.execute<{ subject_id: string }>(
+        `SELECT subject_id FROM openproduct.accounts WHERE ${id} = $1`,
+        [input.providerId],
+      );
+      const holder = held.rows[0]?.subject_id;
+      if (holder === undefined) return "full";
+      return holder === input.subjectId ? "already" : "taken";
+    },
+
+    async holdPendingWay(input) {
+      await sql.execute(`DELETE FROM openproduct.pending_ways WHERE expires_at <= $1`, [input.at]);
+      await sql.execute(
+        `INSERT INTO openproduct.pending_ways (token_hash, provider, provider_id, created_at, expires_at)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [input.tokenHash, input.provider, input.providerId, input.at, input.expiresAt],
+      );
+    },
+
+    async takePendingWay(tokenHash, at) {
+      const res = await sql.execute<{ provider: string; provider_id: string }>(
+        `DELETE FROM openproduct.pending_ways
+          WHERE token_hash = $1 AND expires_at > $2
+        RETURNING provider, provider_id`,
+        [tokenHash, at],
+      );
+      const row = res.rows[0];
+      return row ? { provider: row.provider as SignInProviderName, providerId: row.provider_id } : null;
+    },
+
+    async removeSignInWay(subjectId, provider) {
+      const { id, addedAt } = SIGN_IN_COLUMNS[provider];
+      const other = SIGN_IN_COLUMNS[provider === "github" ? "google" : "github"];
+      const res = await sql.execute<{ subject_id: string }>(
+        `UPDATE openproduct.accounts
+            SET ${id} = NULL, ${addedAt} = NULL
+          WHERE subject_id = $1 AND ${id} IS NOT NULL
+            AND (home = 'orunbase' OR ${other.id} IS NOT NULL)
+        RETURNING subject_id`,
+        [subjectId],
+      );
+      return res.rows.length > 0;
     },
 
     async issueAuthSession(input) {

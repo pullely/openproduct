@@ -1750,6 +1750,29 @@ export interface IssueAuthSessionInput {
 }
 
 /** A session row as stored — no address, no name, no user agent. */
+/** Who made a subject id: the platform, or openproduct itself. */
+export type AccountHomeName = "orunbase" | "openproduct";
+/** A provider openproduct asks who somebody is. */
+export type SignInProviderName = "github" | "google";
+
+/** One recorded account. The provider ids stay inside the database layer's callers and are never shown. */
+export interface AccountRecord {
+  readonly subjectId: string;
+  readonly home: AccountHomeName;
+  readonly githubAddedAt: string | null;
+  readonly googleAddedAt: string | null;
+}
+
+/**
+ * What adding a way in came to.
+ *
+ * `added`    it leads here now
+ * `already`  it led here before
+ * `taken`    it leads to another account, and stays there
+ * `full`     this account already has a different one from the same provider
+ */
+export type AddSignInWayOutcome = "added" | "already" | "taken" | "full";
+
 export interface AuthSessionRecord {
   subjectId: string;
   expiresAt: string;
@@ -2466,11 +2489,13 @@ export interface OpenproductRepository {
   /** Store the platform's verified link attestation (S4/S5). */
   setProfileLinkGrant(profileId: Uuid, grant: StoredLinkGrant): Promise<ProfileRecord | null>;
   /** The workspace narrowed to private (seam `workspace.visibility_narrowed`,
-   *  OX5c): every listing in the org loses its grant AND its public page in
-   *  one statement — a private workspace with a live listing is exactly the
-   *  drift the event exists to prevent. Returns the affected profile ids. */
+   *  OX5c): every LINKED listing in the org loses its grant AND its public
+   *  page in one statement — a private workspace with a live listing is
+   *  exactly the drift the event exists to prevent. A listing with no grant
+   *  is not the platform's to take down and is left alone. Returns the
+   *  affected profile ids. */
   revokeWorkspaceEligibility(orgId: Uuid): Promise<string[]>;
-  /** LX6 — every org with a listing that is public or holds a link grant: what the reconcile asks the platform about. */
+  /** LX6 — every org with a listing that holds a link grant: what the reconcile asks the platform about. */
   listListedOrgIds(): Promise<string[]>;
 
   // ---- synced from Orunbase (SC-4, seam S14) ----
@@ -2975,6 +3000,28 @@ export interface OpenproductRepository {
   /** AC1 — drop unconsumed tokens past their window. An abandoned sign-up
    *  leaves a hashed password nobody is coming back for. */
   expireCredentialTokens(before: string): Promise<number>;
+
+  // ─── accounts and the ways into them (openproduct on its own, step 3) ────
+
+  /** The recorded account, or null. Null is an account the platform made that
+   *  nobody has added a way to: never read it as "no such person". */
+  getAccount(subjectId: string): Promise<AccountRecord | null>;
+  /** Whose account this provider's id leads to. */
+  findAccountByProvider(provider: SignInProviderName, providerId: string): Promise<string | null>;
+  /** Make an account here, with the way in that made it. False when that way
+   *  already leads somewhere (two tabs, a double press): read it, make nothing. */
+  createAccount(input: { subjectId: string; provider: SignInProviderName; providerId: string; at: string }): Promise<boolean>;
+  /** Add a way into an account that exists. */
+  addSignInWay(input: { subjectId: string; provider: SignInProviderName; providerId: string; at: string }): Promise<AddSignInWayOutcome>;
+  /** Hold a proven provider id while the person says which account it is for.
+   *  Clears the ones nobody answered for in time. */
+  holdPendingWay(input: { tokenHash: string; provider: SignInProviderName; providerId: string; at: string; expiresAt: string }): Promise<void>;
+  /** Take it, EXACTLY ONCE: the row is deleted by the statement that reads it.
+   *  Null means spent, expired or never held. */
+  takePendingWay(tokenHash: string, at: string): Promise<{ provider: SignInProviderName; providerId: string } | null>;
+  /** Take a way out. False when it was not there, or when it is the last way
+   *  in: one statement on one row, so two removals cannot take both. */
+  removeSignInWay(subjectId: string, provider: SignInProviderName): Promise<boolean>;
 
   // ─── AC2b — openproduct's own session ────────────────────────────────────
   //
