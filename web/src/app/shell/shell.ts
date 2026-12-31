@@ -93,6 +93,7 @@ export type RailIcon =
   | "transparency"
   | "blog"
   | "about"
+  | "privacy"
   | "settings"
   | "agents";
 
@@ -190,6 +191,7 @@ export const RAIL_GROUPS: readonly RailGroup[] = [
       { id: "transparency", label: "Transparency", href: "/transparency", icon: "transparency" },
       { id: "blog", label: "Blog", href: "/blog", icon: "blog" },
       { id: "about", label: "About", href: "/about", icon: "about" },
+      { id: "privacy", label: "Privacy", href: "/privacy", icon: "privacy" },
     ],
   },
 ] as const;
@@ -265,6 +267,7 @@ export const FOOTER_LINKS: readonly FooterLink[] = [
   { label: "Transparency", href: "/transparency" },
   { label: "Blog", href: "/blog" },
   { label: "About", href: "/about" },
+  { label: "Privacy", href: "/privacy" },
 ] as const;
 
 /**

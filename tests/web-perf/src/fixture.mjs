@@ -1960,6 +1960,7 @@ export const ROUTES = [
   { path: "/transparency", name: "transparency report", expect: "11" },
   { path: "/blog", name: "blog index", expect: "Guides for building in public" },
   { path: "/about", name: "about page", expect: "What is openproduct?" },
+  { path: "/privacy", name: "privacy page", expect: "What stays private" },
   { path: "/blog/where-to-launch-a-side-project", name: "blog guide", expect: "Where to launch a side project" },
   { path: "/docs", name: "API docs", expect: "openproduct" },
   { path: "/docs/formulas", name: "published formulas", expect: "openproduct" },
