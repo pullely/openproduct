@@ -29,10 +29,12 @@ import {
   MILESTONE_SUMMARY_MAX,
   MILESTONE_TITLE_MAX,
   ME_FOLLOWING_LIMIT,
+  OWN_LISTING_REPO_FIXED,
   PRODUCT_POST_KIND_LABELS,
   decodeProductPostCursor,
   emptyReactionCounts,
   encodeProductPostCursor,
+  hasNoWorkspace,
   isAuthoredProductPostKind,
   isProductPostReaction,
   parseHandle,
@@ -83,7 +85,7 @@ import {
 import { thumbnailsForSlugs } from "./media.js";
 import { privateThreadNotices } from "./talk.js";
 import { requireUserSubject } from "./me.js";
-import { authorizeFor, type ProfileHandlerDeps } from "./profiles.js";
+import { authorizeFor, repoIsFixed, type ProfileHandlerDeps } from "./profiles.js";
 import { auditProductWrite, offerFeaturePost, publishDraft, type PostWriteContext, type SelfPostDeps } from "./self-posts.js";
 
 export interface ProductPostHandlerDeps {
@@ -1168,6 +1170,9 @@ export async function handleChangeStage(
   const result = validateStageChange(crew.ctx.profile.stage, body, now);
   if (!result.ok) return validationError(requestId, result.fields);
   const change = result.change;
+  if (change.direction === "forward" && change.to === "building" && repoIsFixed(crew.ctx.profile, change.repository)) {
+    return validationError(requestId, { repository: [OWN_LISTING_REPO_FIXED] });
+  }
 
   const at = now.toISOString();
   // SC-4 — USE SYNCED, as stored (design §3.3). The popup pre-fills each
@@ -1215,7 +1220,7 @@ export async function handleChangeStage(
 
   let milestone: ProductMilestoneRecord | null = null;
   if (change.direction === "forward" && change.to === "building") {
-    if (crew.ctx.profile.repoUrl !== change.repository) {
+    if (crew.ctx.profile.repoUrl !== change.repository && !hasNoWorkspace(crew.ctx.profile)) {
       await deps.repo.updateProfile(orgId, profileId, {
         repoUrl: change.repository,
         // eslint-disable-next-line no-restricted-syntax
@@ -1269,7 +1274,10 @@ export async function handleChangeStage(
  * GET …/needs-you — what waits on the crew, in one read: pending requests to
  * join, and the product's drafts.
  *
- * A REQUEST IS DECIDED ON ORUNBASE, NOT HERE. A request to join is a join
+ * A REQUEST WITH NO `requestRef` WAS MADE HERE, on a product with no Orunbase
+ * link, and this crew answers it (`crew-invites.ts`).
+ *
+ * ANY OTHER IS DECIDED ON ORUNBASE, NOT HERE. A request to join is a join
  * request of the workspace behind the listing; this estate holds a snapshot
  * of its status, written by the platform's seam events, and has no binding
  * through which to approve or deny one. Each row carries `requestRef`, the

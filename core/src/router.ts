@@ -29,12 +29,29 @@ import {
   handleConsumeUploadTicket,
   type AgentCredentialDeps,
 } from "./handlers/agent-credentials.js";
+import {
+  handleAddSignInWay,
+  handleCreateAccount,
+  handleGetSignInWays,
+  handleIdentifyProvider,
+  handleRemoveSignInWay,
+  type AccountHandlerDeps,
+} from "./handlers/accounts.js";
+import {
+  handleAskRepoProofCode,
+  handleCheckRepoProof,
+  handleGetRepoProof,
+  handleListRepoProofs,
+  handleProveRepoByAccount,
+  handleProveRepoByFile,
+  type RepoProofHandlerDeps,
+} from "./handlers/repo-proofs.js";
 import { repoFor } from "./db.js";
 import { startRequestScope, type RequestScope } from "./request.js";
 
 import type { ActorContext } from "./authorize.js";
 import type { Env } from "./env.js";
-import { readOnly } from "./env.js";
+import { crewInvitesOn, ownListingsOn, readOnly } from "./env.js";
 import { handleHealth } from "./handlers/health.js";
 import {
   handleSweepOutcome,
@@ -270,6 +287,19 @@ import {
   type CrewHandlerDeps,
 } from "./handlers/crew.js";
 import {
+  handleAnswerCrewInvite,
+  handleDecideSeatRequest,
+  handleInviteToCrew,
+  handleLeaveCrew,
+  handleListCrewInvites,
+  handleMyCrewInvites,
+  handleRemoveFromCrew,
+  handleSeatRequest,
+  handleWithdrawCrewInvite,
+  type CrewInviteDeps,
+} from "./handlers/crew-invites.js";
+import { handleAskForReview, handleCreateOwnListing, handleListingsToReview } from "./handlers/own-listings.js";
+import {
   handleCloseAsk,
   handleDecideAskReply,
   handleListAskReplies,
@@ -301,6 +331,9 @@ const ORG_PROFILE_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]
 const PROFILE_PUBLISH_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/publish$/;
 const PROFILE_REPO_OBSERVATION_RE =
   /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/repo-observation$/;
+// A listing with no workspace is sent for review here, and waits there.
+const PROFILE_REVIEW_REQUEST_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/review-request$/;
+const LISTINGS_TO_REVIEW_PATH = "/internal/openproduct/reports/listings";
 const PROFILE_REVIEW_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/review$/;
 const PROFILE_MAINTAINERS_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/maintainers$/;
 const PROFILE_LINK_GRANT_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/link-grant$/;
@@ -464,6 +497,21 @@ const AGENT_IDEMPOTENCY_STORE_PATH = "/internal/openproduct/agent-idempotency/st
 // MC4 — an image an agent PUTs, by one-time ticket. The gateway's alone.
 const AGENT_UPLOAD_TICKETS_PATH = "/internal/openproduct/agent-upload-tickets";
 const AGENT_UPLOAD_TICKET_CONSUME_PATH = "/internal/openproduct/agent-upload-tickets/consume";
+// How the asker can sign in: names and dates, for their settings page.
+const ME_SIGN_IN_PATH = "/internal/openproduct/me/sign-in";
+const ME_SIGN_IN_WAY_RE = /^\/internal\/openproduct\/me\/sign-in\/([a-z]{1,32})$/;
+// Signing in with GitHub or Google. No actor: nobody is signed in yet, and only
+// the gateway, which asked the provider, reaches these.
+const AUTH_PROVIDER_IDENTIFY_PATH = "/internal/openproduct/auth/provider/identify";
+const AUTH_PROVIDER_CREATE_PATH = "/internal/openproduct/auth/provider/create";
+// Whose a GitHub repository is. Not under `/me`, on purpose: the gateway passes
+// `/me` on as the caller sent it, and these say what the gateway read itself.
+const REPO_PROOFS_INTERNAL_PATH = "/internal/openproduct/repo-proofs";
+const REPO_PROOF_CODE_PATH = "/internal/openproduct/repo-proofs/code";
+const REPO_PROOF_ACCOUNT_PATH = "/internal/openproduct/repo-proofs/account";
+const REPO_PROOF_FILE_PATH = "/internal/openproduct/repo-proofs/file";
+const REPO_PROOF_RE = /^\/internal\/openproduct\/repo-proofs\/([1-9][0-9]{0,19})$/;
+const REPO_PROOF_CHECK_RE = /^\/internal\/openproduct\/repo-proofs\/([1-9][0-9]{0,19})\/check$/;
 const ME_OAUTH_GRANTS_PATH = "/internal/openproduct/me/oauth-grants";
 const ME_AGENT_CREDENTIALS_PATH = "/internal/openproduct/me/agent-credentials";
 const ME_AGENT_CREDENTIAL_RE = /^\/internal\/openproduct\/me\/agent-credentials\/(agc_[A-Za-z0-9_-]{1,64})$/;
@@ -548,6 +596,18 @@ const PROFILE_LAUNCHES_RE =
 const PROFILE_LAUNCH_RE =
   /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/launches\/([^/]+)$/;
 const ORG_ROSTER_SUBJECT_RE = /^\/internal\/openproduct\/listings\/([^/]+)\/people\/([^/]+)$/;
+// Joining a crew on openproduct itself. Keyed by slug like the roster: the
+// authority is a role on this listing, and no workspace is part of it.
+const LISTING_CREW_INVITES_RE = /^\/internal\/openproduct\/listings\/([^/]+)\/crew-invites$/;
+const LISTING_CREW_INVITE_RE = /^\/internal\/openproduct\/listings\/([^/]+)\/crew-invites\/([^/]+)$/;
+const LISTING_CREW_PERSON_RE = /^\/internal\/openproduct\/listings\/([^/]+)\/crew\/([^/]+)$/;
+const LISTING_SEAT_REQUEST_RE = /^\/internal\/openproduct\/listings\/([^/]+)\/seat-requests\/([^/]+)$/;
+// The person's own side: what they were invited to, their answer, a seat they
+// ask for, and leaving.
+const ME_CREW_INVITES_PATH = "/internal/openproduct/me/crew-invites";
+const ME_CREW_INVITE_ANSWER_RE = /^\/internal\/openproduct\/me\/crew-invites\/([^/]+)\/(accept|decline)$/;
+const ME_SEAT_REQUEST_RE = /^\/internal\/openproduct\/me\/seats\/([^/]+)\/request$/;
+const ME_CREW_RE = /^\/internal\/openproduct\/me\/crew\/([^/]+)$/;
 const ME_ROSTER_PATH = "/internal/openproduct/me/roster";
 const ME_ROSTER_ANSWER_RE = /^\/internal\/openproduct\/me\/roster\/([^/]+)\/(confirm|decline|leave)$/;
 // DS0 — the rebuild, deliberately NOT public: a read that writes is a read
@@ -762,7 +822,12 @@ export function routeLabel(pathname: string): string {
     .replace(/\/\d{4}-w\d{1,2}\b/gi, "/:week")
     .replace(/\/\d{4}-\d{2}-\d{2}\b/g, "/:day")
     .replace(/(\/projects|\/collections|\/topics)\/[^/]+/g, "$1/:slug")
-    .replace(/(\/people|\/contributors)\/[^/]+/g, "$1/:handle");
+    .replace(/\/me\/(crew-invites|crew)\/[^/]+/, "/me/$1/:slug")
+    .replace(/\/me\/seats\/[^/]+/, "/me/seats/:id")
+    .replace(/(\/people|\/contributors)\/[^/]+/g, "$1/:handle")
+    .replace(/(\/listings)\/[^/]+\/(crew-invites|crew|seat-requests)(\/[^/]+)?$/, (_all, head: string, kind: string, tail?: string) =>
+      `${head}/:slug/${kind}${tail ? "/:id" : ""}`,
+    );
 }
 
 async function dispatch(
@@ -817,6 +882,17 @@ async function dispatch(
     return url.pathname === AUTH_SIGN_UP_PATH
       ? handleSignUp(env, request, requestId, deps)
       : handleVerify(env, request, requestId, deps);
+  }
+
+  if (url.pathname === AUTH_PROVIDER_IDENTIFY_PATH || url.pathname === AUTH_PROVIDER_CREATE_PATH) {
+    if (request.method !== "POST") return methodNotAllowed(requestId);
+    if (!env.PLATFORM_DB && !injected) {
+      return errorResponse("internal_error", "Service unavailable", 503, requestId);
+    }
+    const deps = (injected as unknown as AccountHandlerDeps) ?? ({ repo: repoFor(env, scope) } as AccountHandlerDeps);
+    return url.pathname === AUTH_PROVIDER_IDENTIFY_PATH
+      ? handleIdentifyProvider(env, request, requestId, deps)
+      : handleCreateAccount(env, request, requestId, deps);
   }
 
   // AC2b — the verifier read. No actor: the gateway is asking on behalf of
@@ -1106,6 +1182,10 @@ async function dispatch(
   // Before the maintainer family so /me never parses as an org segment.
   if (url.pathname === ME_PATH || url.pathname.startsWith(`${ME_PATH}/`)) {
     return meRoutes(request, url, env, requestId, scope, injected);
+  }
+
+  if (url.pathname === REPO_PROOFS_INTERNAL_PATH || url.pathname.startsWith(`${REPO_PROOFS_INTERNAL_PATH}/`)) {
+    return repoProofRoutes(request, url.pathname, env, requestId, scope, injected);
   }
 
   // The report door (openproduct-commons TS0): subject-keyed and org-free for
@@ -1492,6 +1572,11 @@ async function reportRoutes(
     if (request.method !== "GET") return methodNotAllowed(requestId);
     return handleListReportQueue(env, requestId, actor, deps);
   }
+  if (url.pathname === LISTINGS_TO_REVIEW_PATH) {
+    if (!ownListingsOn(env)) return notFound(requestId, url.pathname);
+    if (request.method !== "GET") return methodNotAllowed(requestId);
+    return handleListingsToReview(env, requestId, actor, deps as unknown as ProfileHandlerDeps);
+  }
   // TS3. Before the bare REPORTS_PATH match below, which is the door anybody
   // signed in may post through — these three are operator-only.
   if (url.pathname === MODERATION_ACTS_PATH) {
@@ -1534,6 +1619,41 @@ async function reportRoutes(
   return notFound(requestId, url.pathname);
 }
 
+/** Whose a GitHub repository is: the asker's own proofs, written by the gateway. */
+async function repoProofRoutes(
+  request: Request,
+  path: string,
+  env: Env,
+  requestId: string,
+  scope: RequestScope,
+  injected?: ProfileHandlerDeps,
+): Promise<Response> {
+  const actor = resolveActor(request);
+  if (!actor) return errorResponse("unauthenticated", "Missing actor context", 401, requestId);
+  if (!env.PLATFORM_DB && !injected) {
+    return errorResponse("internal_error", "Service unavailable", 503, requestId);
+  }
+  const deps = (injected as unknown as RepoProofHandlerDeps) ?? ({ repo: repoFor(env, scope) } as RepoProofHandlerDeps);
+
+  const one = REPO_PROOF_RE.exec(path);
+  if (path === REPO_PROOFS_INTERNAL_PATH || one) {
+    if (request.method !== "GET") return methodNotAllowed(requestId);
+    return one ? handleGetRepoProof(env, requestId, actor, one[1]!, deps) : handleListRepoProofs(env, requestId, actor, deps);
+  }
+  const check = REPO_PROOF_CHECK_RE.exec(path);
+  const write =
+    path === REPO_PROOF_CODE_PATH
+      ? handleAskRepoProofCode
+      : path === REPO_PROOF_ACCOUNT_PATH
+        ? handleProveRepoByAccount
+        : path === REPO_PROOF_FILE_PATH
+          ? handleProveRepoByFile
+          : null;
+  if (!check && !write) return notFound(requestId, path);
+  if (request.method !== "POST") return methodNotAllowed(requestId);
+  return check ? handleCheckRepoProof(env, request, requestId, actor, check[1]!, deps) : write!(env, request, requestId, actor, deps);
+}
+
 /**
  * The contributor's own routes (openproduct-home OH2). Authorized by the
  * forwarded subject id alone — no org, no policy call: the only authority any
@@ -1560,6 +1680,17 @@ async function meRoutes(
     injected ?? { repo: repoFor(env, scope) };
 
   const path = url.pathname;
+  if (path === ME_SIGN_IN_PATH) {
+    const accountDeps = deps as unknown as AccountHandlerDeps;
+    if (request.method === "GET") return handleGetSignInWays(env, requestId, actor, accountDeps);
+    if (request.method === "POST") return handleAddSignInWay(env, request, requestId, actor, accountDeps);
+    return methodNotAllowed(requestId);
+  }
+  const signInWay = ME_SIGN_IN_WAY_RE.exec(path);
+  if (signInWay) {
+    if (request.method !== "DELETE") return methodNotAllowed(requestId);
+    return handleRemoveSignInWay(env, requestId, actor, signInWay[1]!, deps as unknown as AccountHandlerDeps);
+  }
   // MC1 — the person's own agents, and their Allow on the consent screen.
   if (path === ME_OAUTH_GRANTS_PATH || path === ME_AGENT_CREDENTIALS_PATH || ME_AGENT_CREDENTIAL_RE.test(path)) {
     const agentDeps = (injected as unknown as AgentCredentialDeps) ?? ({ repo: deps.repo } as unknown as AgentCredentialDeps);
@@ -1651,6 +1782,32 @@ async function meRoutes(
     );
   }
 
+  // Joining a crew on openproduct itself: the person's own side.
+  if (path === ME_CREW_INVITES_PATH || path.startsWith(`${ME_CREW_INVITES_PATH}/`) || ME_SEAT_REQUEST_RE.test(path) || ME_CREW_RE.test(path)) {
+    if (!crewInvitesOn(env)) return notFound(requestId, path);
+    const joinDeps = deps as unknown as CrewInviteDeps;
+    if (path === ME_CREW_INVITES_PATH) {
+      if (request.method !== "GET") return methodNotAllowed(requestId);
+      return handleMyCrewInvites(requestId, actor, joinDeps);
+    }
+    const inviteAnswer = ME_CREW_INVITE_ANSWER_RE.exec(path);
+    if (inviteAnswer) {
+      if (request.method !== "POST") return methodNotAllowed(requestId);
+      return handleAnswerCrewInvite(requestId, actor, inviteAnswer[1]!, inviteAnswer[2] as "accept" | "decline", joinDeps);
+    }
+    const seat = ME_SEAT_REQUEST_RE.exec(path);
+    if (seat) {
+      const openingId = parseRoleOpeningPublicId(seat[1]!);
+      if (!openingId) return notFound(requestId, path);
+      if (request.method !== "POST" && request.method !== "DELETE") return methodNotAllowed(requestId);
+      return handleSeatRequest(requestId, actor, openingId, request.method === "POST" ? "ask" : "withdraw", joinDeps);
+    }
+    const leaving = ME_CREW_RE.exec(path);
+    if (!leaving) return notFound(requestId, path);
+    if (request.method !== "DELETE") return methodNotAllowed(requestId);
+    return handleLeaveCrew(requestId, actor, leaving[1]!, joinDeps);
+  }
+
   const endorsedSlug = ME_ENDORSEMENT_SLUG_RE.exec(path);
   if (endorsedSlug) {
     // TS2 — THE SLUG MOVED FROM THE BODY INTO THE PATH. EN1 shipped
@@ -1709,8 +1866,11 @@ async function meRoutes(
     return methodNotAllowed(requestId);
   }
   if (path === ME_LISTINGS_PATH) {
-    if (request.method !== "GET") return methodNotAllowed(requestId);
-    return handleListMyListings(env, requestId, actor, deps);
+    if (request.method === "GET") return handleListMyListings(env, requestId, actor, deps);
+    if (request.method === "POST" && ownListingsOn(env)) {
+      return handleCreateOwnListing(env, request, requestId, actor, deps as unknown as ProfileHandlerDeps);
+    }
+    return methodNotAllowed(requestId);
   }
   if (path === ME_SAVED_PATH) {
     if (request.method === "GET") return handleListSaved(env, requestId, actor, deps);
@@ -1827,6 +1987,32 @@ async function maintainerRoutes(
       decodeURIComponent(rosterCollection[1]!),
       deps as unknown as RosterHandlerDeps,
     );
+  }
+
+  // Joining a crew on openproduct itself: the crew's side. The bodies and the
+  // segments are checked in the handlers.
+  const crewInvites = LISTING_CREW_INVITES_RE.exec(path);
+  const crewInvite = LISTING_CREW_INVITE_RE.exec(path);
+  const crewPerson = LISTING_CREW_PERSON_RE.exec(path);
+  const seatRequest = LISTING_SEAT_REQUEST_RE.exec(path);
+  if (crewInvites || crewInvite || crewPerson || seatRequest) {
+    if (!crewInvitesOn(env)) return notFound(requestId, path);
+    const joinDeps = deps as unknown as CrewInviteDeps;
+    if (crewInvites) {
+      if (request.method === "GET") return handleListCrewInvites(requestId, actor, crewInvites[1]!, joinDeps);
+      if (request.method === "POST") return handleInviteToCrew(request, requestId, actor, crewInvites[1]!, joinDeps);
+      return methodNotAllowed(requestId);
+    }
+    if (crewInvite) {
+      if (request.method !== "DELETE") return methodNotAllowed(requestId);
+      return handleWithdrawCrewInvite(requestId, actor, crewInvite[1]!, crewInvite[2]!, joinDeps);
+    }
+    if (crewPerson) {
+      if (request.method !== "DELETE") return methodNotAllowed(requestId);
+      return handleRemoveFromCrew(requestId, actor, crewPerson[1]!, crewPerson[2]!, joinDeps);
+    }
+    if (request.method !== "PUT") return methodNotAllowed(requestId);
+    return handleDecideSeatRequest(request, requestId, actor, seatRequest![1]!, seatRequest![2]!, joinDeps);
   }
 
   // LC0 — the launch scheduler. Before ORG_PROFILE_RE so `/launches` never
@@ -2050,6 +2236,15 @@ async function maintainerRoutes(
     if (!orgId || !profileId) return notFound(requestId, path);
     if (request.method !== "POST") return methodNotAllowed(requestId);
     return handleReviewProfile(env, requestId, actor, orgId, profileId, deps);
+  }
+
+  const reviewRequest = PROFILE_REVIEW_REQUEST_RE.exec(path);
+  if (reviewRequest) {
+    const orgId = parseOrgPublicId(reviewRequest[1]!);
+    const profileId = parseProfilePublicId(reviewRequest[2]!);
+    if (!ownListingsOn(env) || !orgId || !profileId) return notFound(requestId, path);
+    if (request.method !== "POST") return methodNotAllowed(requestId);
+    return handleAskForReview(env, requestId, actor, orgId, profileId, deps);
   }
 
   const maintainers = PROFILE_MAINTAINERS_RE.exec(path);

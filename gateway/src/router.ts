@@ -25,7 +25,18 @@
 // epic's status doc), and the Durable-Object rate counter (see ratelimit.ts).
 
 import type { WriteAction } from "@openproduct/contracts";
-import { AGENT_UPLOAD_PATH_PREFIX, MCP_SIGNED_IN_PATH, mcpChallenge, type ResolvedAgentCredential } from "@openproduct/contracts";
+import {
+  AGENT_UPLOAD_PATH_PREFIX,
+  MCP_SIGNED_IN_PATH,
+  PROVIDER_COMPLETE_PATH,
+  PROVIDER_CREATE_PATH,
+  PROVIDER_START_PATH,
+  REPO_PROOFS_PATH,
+  OWN_LISTINGS_API,
+  mcpChallenge,
+  ownListingRoute,
+  type ResolvedAgentCredential,
+} from "@openproduct/contracts";
 
 import type { Env } from "./env.js";
 import { errorResponse, methodNotAllowed, notFound, resolveRequestId, successResponse } from "./http.js";
@@ -49,6 +60,8 @@ import {
   handleSignOut as handleAuthSignOut,
 } from "./auth.js";
 import { resolveSubjectByEmail } from "./auth-seam.js";
+import { handleProviderComplete, handleProviderCreate, handleProviderStart } from "./provider-sign-in.js";
+import { handleRepoProofs } from "./repo-proof.js";
 import { verifyPassword } from "./password.js";
 import { hashPassword } from "./password.js";
 import { anonKey, rateLimitGate } from "./ratelimit.js";
@@ -194,6 +207,15 @@ const POST_VOTE_RE = /^\/v1\/openproduct\/posts\/([0-9a-fA-F-]{36})\/vote$/;
 /** CG3 — the maintainer's roster door. On the AUTHENTICATED plane: naming
  *  somebody on a listing is a write about a person, and it needs a subject. */
 const LISTING_ROSTER_RE = /^\/v1\/openproduct\/listings\/([A-Za-z0-9-]{1,64})\/people(?:\/[^/]+)?$/;
+/** Joining a crew on openproduct itself: the crew's side, by slug like the
+ *  roster above. The person's own side is under `/me`. Core answers 404 to
+ *  all of it while it is switched off. */
+const LISTING_CREW_RE =
+  /^\/v1\/openproduct\/listings\/([A-Za-z0-9-]{1,64})\/(?:crew-invites(?:\/[^/]+)?|crew\/[^/]+|seat-requests\/[^/]+)$/;
+/** A request for a seat. THE SEAT IS IN THE PATH, so a per-seat bound exists. */
+const ME_SEAT_REQUEST_RE = /^\/v1\/openproduct\/me\/seats\/(opr_[0-9a-f]{32})\/request$/;
+/** My answer to an invite, or my leaving a crew. */
+const ME_CREW_RE = /^\/v1\/openproduct\/me\/(?:crew-invites\/[^/]+\/(?:accept|decline)|crew\/[^/]+)$/;
 /**
  * TS3 — the report door and the moderation surface behind it.
  *
@@ -357,6 +379,15 @@ export function classifyWrite(pathname: string, method: string): WriteClassifica
   if (helpComment) return { action: "post", target: helpComment[1]! };
   if (ME_ASK_REPLY_NAMED_RE.test(pathname)) return { action: "profile-write", target: null };
 
+  // Asking for a seat is bounded as an answer to an ask is, per person and
+  // per seat. Answering an invite and leaving are about the person's own
+  // place; what a crew does here is a write on its own listing. How many
+  // invites a product sends in a day is bounded in core.
+  const seatRequest = ME_SEAT_REQUEST_RE.exec(pathname);
+  if (seatRequest) return { action: "post", target: seatRequest[1]! };
+  if (ME_CREW_RE.test(pathname)) return { action: "profile-write", target: null };
+  if (LISTING_CREW_RE.test(pathname)) return { action: "listing-write", target: null };
+
   // FL0 — a follow. NO TARGET BOUND, and that is the one place this departs
   // from the endorsement above: a target rule catches a brigade moving a
   // PUBLIC number, and a follower count ranks nothing and decides nothing
@@ -379,6 +410,8 @@ export function classifyWrite(pathname: string, method: string): WriteClassifica
   ) {
     return { action: "profile-write", target: null };
   }
+  // Making a listing with no workspace.
+  if (pathname === OWN_LISTINGS_API.mine) return { action: "listing-write", target: null };
   // CG3 — naming somebody on a listing is a write ABOUT A PERSON, so it is
   // bounded like every other one. Same rule as a listing edit: it is the
   // maintainer's own listing, and the honest version of it is occasional.
@@ -506,6 +539,7 @@ export function isPublicRoute(pathname: string): boolean {
 export function isAuthenticatedRoute(pathname: string): boolean {
   return (
     LISTING_ROSTER_RE.test(pathname) ||
+    LISTING_CREW_RE.test(pathname) ||
     ME_OPENPRODUCT_RE.test(pathname) ||
     REPORTS_RE.test(pathname) ||
     THREADS_WRITE_RE.test(pathname) ||
@@ -516,8 +550,9 @@ export function isAuthenticatedRoute(pathname: string): boolean {
 }
 
 export function internalPath(pathname: string): string | null {
-  // CG3 — the maintainer's roster door keeps its shape across the seam.
-  if (LISTING_ROSTER_RE.test(pathname)) {
+  // CG3 — the maintainer's roster door keeps its shape across the seam, and
+  // so does the crew's.
+  if (LISTING_ROSTER_RE.test(pathname) || LISTING_CREW_RE.test(pathname)) {
     return `/internal/openproduct${pathname.slice("/v1/openproduct".length)}`;
   }
   if (ME_OPENPRODUCT_RE.test(pathname)) {
@@ -1359,7 +1394,11 @@ export async function route(
   options?: RouteOptions,
 ): Promise<Response> {
   const requestId = resolveRequestId(request);
-  const pathname = new URL(request.url).pathname;
+  // A listing with no workspace is addressed by its own id. That address is
+  // turned into its maker route here, before anything looks at the path, so
+  // sign-in, limits, uploads, the repository read and the purges are the ones
+  // every listing gets.
+  const pathname = ownListingRoute(new URL(request.url).pathname);
 
   if (pathname === "/health") {
     // RS1 — health stopped being a list of things that are CONFIGURED and
@@ -1450,6 +1489,26 @@ export async function route(
           verifyPassword: options?.verifyPassword ?? verifyPassword,
         })
       : handleAuthSignOut(request, env, env.CORE, requestId);
+  }
+
+  // Continue with GitHub, Continue with Google: beside the password door and
+  // for the same reasons, never cached and with no bearer yet.
+  if (pathname === PROVIDER_START_PATH) {
+    if (request.method !== "POST") return methodNotAllowed(requestId);
+    return handleProviderStart(request, env, requestId);
+  }
+  if (pathname === PROVIDER_COMPLETE_PATH || pathname === PROVIDER_CREATE_PATH) {
+    if (request.method !== "POST") return methodNotAllowed(requestId);
+    if (!env.CORE) return errorResponse("internal_error", "Service unavailable", 503, requestId);
+    return pathname === PROVIDER_COMPLETE_PATH
+      ? handleProviderComplete(request, env, env.CORE, requestId)
+      : handleProviderCreate(request, env, env.CORE, requestId);
+  }
+
+  // Proving a GitHub repository. Its own door rather than one of the signed-in
+  // plane's: those pass a body on to core as it came, and these never may.
+  if (pathname === REPO_PROOFS_PATH || pathname.startsWith(`${REPO_PROOFS_PATH}/`)) {
+    return handleRepoProofs(request, env, requestId, pathname);
   }
 
   // AG1 — the agent surface. Before the public read branch because it is a

@@ -26,6 +26,7 @@ import {
   parseOverlayAskIds,
   parseOverlayOpeningIds,
   followKey,
+  hasNoWorkspace,
   type FollowTarget,
   parseProfileLink,
   thumbnailOf,
@@ -354,6 +355,9 @@ export async function handleListMyListings(
         reviewedAt: p.reviewedAt,
         repoVisibility: p.repoVisibility,
         workspaceLinkedAt: p.linkGrant?.grantedAt ?? null,
+        // Listed on openproduct itself: `orgId` and `projectId` are the
+        // listing's own id again, and no workspace or project has them.
+        noWorkspace: hasNoWorkspace(p),
         thumbnail: thumbnailOf((media.get(p.id) ?? []).map(mediaFactOf)),
       })),
     },

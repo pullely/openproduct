@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import {
   AGENT_EXCLUSIONS,
   AGENT_ROUTE_CATALOGUE,
+  AGENT_ROUTE_SWITCHES,
   AGENT_SIGNED_IN_TOOLS,
   AGENT_TOOLS,
   catalogueUses,
@@ -53,9 +54,17 @@ describe("every route is a tool or a stated exclusion", () => {
     for (const [route, entry] of Object.entries(AGENT_ROUTE_CATALOGUE)) expect([route, Object.keys(entry).length > 0]).toEqual([route, true]);
   });
 
-  it("is every method a tool or a stated exclusion — nothing is still to come (MC8)", () => {
+  it("is every method a tool, a stated exclusion, or off behind a switch — nothing is still to come (MC8)", () => {
     for (const { route, method, use } of catalogueUses()) {
-      expect([route, method, "tool" in use || "excluded" in use]).toEqual([route, method, true]);
+      expect([route, method, "tool" in use || "excluded" in use || "behind" in use]).toEqual([route, method, true]);
+    }
+  });
+
+  it("waits only behind a switch core reads, so the wait ends with the switch", () => {
+    const env = readFileSync(resolve(__dirname, "../../../core/src/env.ts"), "utf-8");
+    for (const name of AGENT_ROUTE_SWITCHES) {
+      expect([name, env.includes(`env.${name} === "true"`)]).toEqual([name, true]);
+      expect([name, catalogueUses().some(({ use }) => "behind" in use && use.behind === name)]).toEqual([name, true]);
     }
   });
 });

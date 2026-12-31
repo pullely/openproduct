@@ -110,6 +110,8 @@ interface MyListing {
   slug: string;
   visibility?: string;
   workspaceLinkedAt?: string | null;
+  /** Listed on openproduct itself: `orgId` is the listing's own id. */
+  noWorkspace?: boolean;
 }
 
 function crewPath(listing: MyListing, rest = ""): string {
@@ -268,6 +270,7 @@ const HANDLERS: Record<string, Handler> = {
     if (!Array.isArray(listings)) return listings;
     const byOrg = new Map<string, { workspace: string; listings: string[]; linkedAt: string | null }>();
     for (const l of listings) {
+      if (l.noWorkspace) continue;
       const entry = byOrg.get(l.orgId) ?? { workspace: l.orgId, listings: [], linkedAt: l.workspaceLinkedAt ?? null };
       entry.listings.push(l.slug);
       byOrg.set(l.orgId, entry);

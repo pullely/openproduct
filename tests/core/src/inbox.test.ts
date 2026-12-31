@@ -381,6 +381,10 @@ describe("the four kinds, and the fifth that is not here", () => {
         "ask.accepted",
         "ask.reply",
         "ask.thanked",
+        // Joining a crew on openproduct itself.
+        "crew.answer",
+        "crew.invite",
+        "crew.request",
         "launch.listing",
         "launch.topic",
         "post.reply",

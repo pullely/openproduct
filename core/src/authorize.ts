@@ -29,7 +29,8 @@ import type { ListingRole } from "@openproduct/db";
  *                 milestones, seats, media, launches, publish/unpublish, the
  *                 link grant, the published roster, discussion moderation
  *   read_crew     the crew's own list of itself (names, roles, counts)
- *   manage_crew   changing who does what — the role routes
+ *   manage_crew   changing who does what — the role routes — and who is on the
+ *                 crew: inviting somebody, and taking somebody off
  *   read_private  the product's private threads and their notices
  *   review        the curation gate, the operator's alone
  */

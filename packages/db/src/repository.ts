@@ -29,7 +29,15 @@ import {
   tombstoneSql,
   type SubjectColumn,
 } from "./subject-registry.js";
-import type { ProfileLink, TipLinkRecord } from "./types.js";
+import type {
+  AccountHomeName,
+  ProfileLink,
+  RepoProofLossName,
+  RepoProofMethodName,
+  RepoProofRecord,
+  SignInProviderName,
+  TipLinkRecord,
+} from "./types.js";
 import type {
   ActivityEventRecord,
   AgentCredentialRecord,
@@ -74,7 +82,12 @@ import type {
   CrewPageRecord,
   CrewPersonRecord,
   CrewRoleChange,
+  CrewInviteAnswer,
+  CrewInviteOutcome,
+  CrewRemoval,
   CrewSource,
+  SeatDecision,
+  SeatRequestOutcome,
   StoredLinkGrant,
   CreateProfileInput,
   MaintainerInput,
@@ -355,6 +368,7 @@ const PROFILE_COLUMNS = `
   repo_language, repo_pushed_at, repo_open_issues,
   repo_has_readme, repo_has_tests, repo_builds_passing,
   reviewed_at, reviewed_by, published_at, indexable, clean_votes, components, link_grant,
+  github_repo_id, review_asked_at,
   moderation_state, moderated_at, moderation_act_id,
   created_by, updated_by, created_at, updated_at
 `;
@@ -421,6 +435,9 @@ type ProfileRow = {
   indexable?: boolean | null;
   components?: unknown;
   link_grant?: unknown;
+  // Optional, against a database before 2400: no listing without a workspace.
+  github_repo_id?: string | null;
+  review_asked_at?: string | Date | null;
   moderation_state?: string | null;
   moderated_at?: string | Date | null;
   moderation_act_id?: string | null;
@@ -686,6 +703,8 @@ function profileOf(row: ProfileRow): ProfileRecord {
     indexable: row.indexable !== false,
     components: componentsOf(row.components),
     linkGrant: linkGrantOf(row.link_grant),
+    githubRepoId: row.github_repo_id ?? null,
+    reviewAskedAt: iso(row.review_asked_at ?? null),
     // TS3. Absent only on a row read before migration 1440, and every such
     // row is `visible` by construction: until 1440 there was nowhere to
     // record an act, so nothing had been acted on.
@@ -1023,6 +1042,30 @@ function latestUpvotesLateral(profileCol: string, sinceParam: string): string {
 function listed(alias: string): string {
   const a = alias ? `${alias}.` : "";
   return `${a}visibility = 'public' AND ${a}moderation_state = 'visible'`;
+}
+
+/**
+ * Does this listing have an Orunbase link? EITHER RECORD counts, the
+ * `orunbase_links` row or the grant on the listing, as in
+ * `revokeWorkspaceEligibility`.
+ */
+function linked(alias: string): string {
+  return `(${alias}.link_grant IS NOT NULL
+           OR EXISTS (SELECT 1 FROM openproduct.orunbase_links ol WHERE ol.profile_id = ${alias}.id))`;
+}
+
+/**
+ * Proofs that hold for a listing's repository, by anybody on its crew. Which
+ * of them made the listing does not matter: people leave.
+ */
+function crewProof(alias: string): string {
+  return `SELECT rp.subject_id, rp.github_repo_id, rp.repo_name, rp.github_owner_id, rp.is_fork, rp.method,
+                 rp.code_hash, rp.proven_at, rp.checked_at, rp.lost_at, rp.lost_reason
+            FROM openproduct.repo_proofs rp
+            JOIN openproduct.listing_maintainers lm ON lm.subject_id = rp.subject_id
+           WHERE lm.profile_id = ${alias}.id
+             AND rp.github_repo_id = ${alias}.github_repo_id
+             AND rp.lost_at IS NULL`;
 }
 
 /**
@@ -1995,6 +2038,51 @@ function intArrayOf(value: unknown): number[] {
 /** The most posts one page of the feed holds. */
 const MAX_PRODUCT_POSTS_PAGE = 50;
 
+/** Where each provider's id lives on an account row. Fixed names, never input. */
+const SIGN_IN_COLUMNS: Record<SignInProviderName, { id: string; addedAt: string }> = {
+  github: { id: "github_id", addedAt: "github_added_at" },
+  google: { id: "google_id", addedAt: "google_added_at" },
+};
+
+const REPO_PROOF_COLUMNS =
+  "github_repo_id, repo_name, github_owner_id, is_fork, method, code_hash, proven_at, checked_at, lost_at, lost_reason";
+
+interface RepoProofRow extends SqlRow {
+  github_repo_id: string;
+  repo_name: string;
+  github_owner_id: string;
+  is_fork: boolean;
+  method: string;
+  code_hash: string | null;
+  proven_at: string | Date;
+  checked_at: string | Date;
+  lost_at: string | Date | null;
+  lost_reason: string | null;
+}
+
+function repoProofOf(row: RepoProofRow): RepoProofRecord {
+  return {
+    repoId: row.github_repo_id,
+    name: row.repo_name,
+    ownerId: row.github_owner_id,
+    isFork: row.is_fork,
+    method: row.method as RepoProofMethodName,
+    codeHash: row.code_hash,
+    provenAt: iso(row.proven_at)!,
+    checkedAt: iso(row.checked_at)!,
+    lostAt: iso(row.lost_at),
+    lostReason: row.lost_reason as RepoProofLossName | null,
+  };
+}
+
+/** Proving a repository again starts its proof afresh, whichever way it was proven before. */
+const REPO_PROOF_REPLACES = `ON CONFLICT (subject_id, github_repo_id) DO UPDATE
+            SET repo_name = EXCLUDED.repo_name, github_owner_id = EXCLUDED.github_owner_id,
+                is_fork = EXCLUDED.is_fork, method = EXCLUDED.method, code_hash = EXCLUDED.code_hash,
+                proven_at = EXCLUDED.proven_at, checked_at = EXCLUDED.checked_at,
+                lost_at = NULL, lost_reason = NULL
+         RETURNING ${REPO_PROOF_COLUMNS}`;
+
 export function createOpenproductRepository(sql: SqlExecutor): OpenproductRepository {
   async function profileRow(text: string, params: unknown[]): Promise<ProfileRecord | null> {
     const res = await sql.execute<ProfileRow>(text, params);
@@ -2854,14 +2942,24 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
     // ---------------------------------------------------------------------
 
     async createProfile(input: CreateProfileInput): Promise<ProfileRecord> {
+      // The listing and its link to Orunbase, in ONE statement: a listing
+      // created with a grant is never seen without its `orunbase_links` row.
       const created = await profileRow(
-        `INSERT INTO openproduct.profiles
+        `WITH created AS (
+         INSERT INTO openproduct.profiles
            (id, org_id, project_id, slug, tagline, pitch_body, pitch_digest,
-            repo_url, live_url, try_url, stack, stack_canonical, link_grant, created_by)
+            repo_url, live_url, try_url, stack, stack_canonical, link_grant, created_by, github_repo_id)
          -- OPR-3 — a new listing's "Try it" address starts as the address it
          -- declared, as 2265's backfill did for the listings before it.
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10::text::jsonb, $11::text::jsonb, $12::text::jsonb, $13)
-         RETURNING ${PROFILE_COLUMNS}`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10::text::jsonb, $11::text::jsonb, $12::text::jsonb, $13, $17)
+         RETURNING ${PROFILE_COLUMNS}
+         ), linked AS (
+           INSERT INTO openproduct.orunbase_links
+             (profile_id, org_id, project_id, door_ref, granted_by, granted_at)
+           SELECT id, org_id, project_id, $14::text, $15::text, $16::timestamptz
+             FROM created WHERE $12::text IS NOT NULL
+         )
+         SELECT ${PROFILE_COLUMNS} FROM created`,
         [
           input.id,
           input.orgId,
@@ -2878,6 +2976,10 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           JSON.stringify(canonicaliseStack(input.stack ?? []).canonical),
           input.linkGrant ? JSON.stringify(input.linkGrant) : null,
           input.createdBy,
+          input.linkGrant?.doorRef ?? null,
+          input.linkGrant?.grantedBy ?? null,
+          input.linkGrant?.grantedAt ?? null,
+          input.githubRepoId ?? null,
         ],
       );
       // INSERT ... RETURNING always yields a row or throws.
@@ -3076,10 +3178,21 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
 
     async setProfileLinkGrant(profileId: Uuid, grant: StoredLinkGrant): Promise<ProfileRecord | null> {
       return profileRow(
-        `UPDATE openproduct.profiles SET link_grant = $2::text::jsonb, updated_at = now()
-          WHERE id = $1
-         RETURNING ${PROFILE_COLUMNS}`,
-        [profileId, JSON.stringify(grant)],
+        `WITH updated AS (
+           UPDATE openproduct.profiles SET link_grant = $2::text::jsonb, updated_at = $6::timestamptz
+            WHERE id = $1
+           RETURNING ${PROFILE_COLUMNS}
+         ), linked AS (
+           INSERT INTO openproduct.orunbase_links
+             (profile_id, org_id, project_id, door_ref, granted_by, granted_at)
+           SELECT id, org_id, project_id, $3::text, $4::text, $5::timestamptz FROM updated
+           ON CONFLICT (profile_id) DO UPDATE
+             SET org_id = EXCLUDED.org_id, project_id = EXCLUDED.project_id,
+                 door_ref = EXCLUDED.door_ref, granted_by = EXCLUDED.granted_by,
+                 granted_at = EXCLUDED.granted_at, linked_at = $6::timestamptz
+         )
+         SELECT ${PROFILE_COLUMNS} FROM updated`,
+        [profileId, JSON.stringify(grant), grant.doorRef, grant.grantedBy, grant.grantedAt, new Date().toISOString()],
       );
     },
 
@@ -3087,12 +3200,25 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // One statement, both consequences: no grant to publish against, and no
       // page still serving. A private workspace with a live listing is the
       // drift the visibility_narrowed event exists to prevent.
+      //
+      // THE LINK IS WHAT MAKES A LISTING THE PLATFORM'S TO TAKE DOWN. A row
+      // without one was never linked, or is not linked any more, so nothing
+      // the platform says about a workspace is about it: a public listing
+      // with no link stays up.
+      //
+      // LINKED MEANS EITHER RECORD: the `orunbase_links` row, or the grant on
+      // the listing that the code before 2360 wrote. Asking both is what keeps
+      // a listing linked during a deploy from outliving its workspace.
       const res = await sql.execute<{ id: string }>(
-        `UPDATE openproduct.profiles
-            SET link_grant = NULL, visibility = 'private', updated_at = now()
-          WHERE org_id = $1 AND (link_grant IS NOT NULL OR visibility = 'public')
-         RETURNING id`,
-        [orgId],
+        `WITH unlinked AS (
+           DELETE FROM openproduct.orunbase_links WHERE org_id = $1 RETURNING profile_id
+         )
+         UPDATE openproduct.profiles p
+            SET link_grant = NULL, visibility = 'private', updated_at = $2::timestamptz
+          WHERE p.id IN (SELECT profile_id FROM unlinked)
+             OR (p.org_id = $1 AND p.link_grant IS NOT NULL)
+         RETURNING p.id`,
+        [orgId, new Date().toISOString()],
       );
       return res.rows.map((row) => row.id);
     },
@@ -3102,24 +3228,98 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // LX6 — the reconcile's set: exactly the rows `revokeWorkspaceEligibility`
       // would change, so the sweep asks about nothing it could not act on.
       const res = await sql.execute<{ org_id: string }>(
-        `SELECT DISTINCT org_id FROM openproduct.profiles
-          WHERE link_grant IS NOT NULL OR visibility = 'public'
+        `SELECT org_id FROM openproduct.orunbase_links
+          UNION
+         SELECT org_id FROM openproduct.profiles WHERE link_grant IS NOT NULL
           ORDER BY org_id`,
         [],
       );
       return res.rows.map((row) => row.org_id);
     },
 
+    // ---- a listing with no workspace (2400) ----
+
+    async getListingProof(profileId) {
+      const res = await sql.execute<RepoProofRow>(
+        `SELECT proof.* FROM openproduct.profiles p
+          CROSS JOIN LATERAL (${crewProof("p")} ORDER BY rp.checked_at DESC, rp.subject_id LIMIT 1) proof
+          WHERE p.id = $1`,
+        [profileId],
+      );
+      return res.rows[0] ? repoProofOf(res.rows[0]) : null;
+    },
+
+    async findLiveListingOfRepo(input) {
+      const res = await sql.execute<{ slug: string }>(
+        `SELECT slug FROM openproduct.profiles
+          WHERE visibility = 'public'
+            AND ($3::uuid IS NULL OR id <> $3)
+            AND (github_repo_id = $1
+                 OR (org_id <> id AND lower(rtrim(repo_url, '/')) = ANY($2::text[])))
+          ORDER BY published_at, id
+          LIMIT 1`,
+        [input.repoId, [...input.addresses], input.except],
+      );
+      return res.rows[0]?.slug ?? null;
+    },
+
+    async findOwnListingOfRepo(subjectId, repoId) {
+      const res = await sql.execute<{ slug: string }>(
+        `SELECT p.slug FROM openproduct.profiles p
+           JOIN openproduct.listing_maintainers lm ON lm.profile_id = p.id
+          WHERE lm.subject_id = $1 AND p.github_repo_id = $2
+          ORDER BY p.created_at, p.id
+          LIMIT 1`,
+        [subjectId, repoId],
+      );
+      return res.rows[0]?.slug ?? null;
+    },
+
+    async askForListingReview(profileId, at) {
+      return profileRow(
+        `UPDATE openproduct.profiles
+            SET review_asked_at = COALESCE(review_asked_at, $2)
+          WHERE id = $1 AND org_id = id
+          RETURNING ${PROFILE_COLUMNS}`,
+        [profileId, at],
+      );
+    },
+
+    async listListingsToReview(limit) {
+      const res = await sql.execute<
+        { listing_id: string; slug: string; tagline: string | null; asked_at: string | Date } & (RepoProofRow | { github_repo_id: null })
+      >(
+        `SELECT p.id AS listing_id, p.slug, p.tagline, p.review_asked_at AS asked_at, proof.*
+           FROM openproduct.profiles p
+           LEFT JOIN LATERAL (${crewProof("p")} ORDER BY rp.checked_at DESC, rp.subject_id LIMIT 1) proof ON true
+          WHERE p.review_asked_at IS NOT NULL AND p.reviewed_at IS NULL
+          ORDER BY p.review_asked_at, p.id
+          LIMIT $1`,
+        [Math.min(Math.max(1, limit), 100)],
+      );
+      return res.rows.map((row) => ({
+        id: row.listing_id,
+        slug: row.slug,
+        tagline: row.tagline,
+        askedAt: iso(row.asked_at)!,
+        proof: row.github_repo_id === null ? null : repoProofOf(row),
+      }));
+    },
+
     // ---- synced from Orunbase (SC-4, seam S14) ----
 
     async listProfilesLinkedToProject(orgId, projectId) {
-      // THE STORED GRANT IS THE PROOF. A listing that never completed the
-      // link flow (or whose workspace went private, which clears the grant)
-      // names no project the platform can speak for, and gets nothing.
+      // THE LINK IS THE PROOF. A listing that never completed the link flow
+      // (or whose workspace went private, which removes the link) names no
+      // project the platform can speak for, and gets nothing. Either record
+      // counts, as in `revokeWorkspaceEligibility`.
       const res = await sql.execute<{ id: string; slug: string }>(
-        `SELECT id, slug FROM openproduct.profiles
-          WHERE org_id = $1 AND project_id = $2 AND link_grant IS NOT NULL
-          ORDER BY id`,
+        `SELECT p.id, p.slug
+           FROM openproduct.profiles p
+           LEFT JOIN openproduct.orunbase_links l ON l.profile_id = p.id
+          WHERE (l.org_id = $1 AND l.project_id = $2)
+             OR (p.org_id = $1 AND p.project_id = $2 AND p.link_grant IS NOT NULL)
+          ORDER BY p.id`,
         [orgId, projectId],
       );
       return res.rows.map((row) => ({ id: row.id, slug: row.slug }));
@@ -4244,6 +4444,9 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
             -- not (a listing without a repository is a listing, 2026-09-03).
             -- NULL passes IS DISTINCT FROM; 'public' passes; 'private' fails.
             AND repo_visibility IS DISTINCT FROM 'private'
+            -- A listing with no workspace always waits for a review, whatever
+            -- $6 says, and needs a proof that holds (2400).
+            AND (org_id <> id OR (reviewed_at IS NOT NULL AND EXISTS (${crewProof("openproduct.profiles")})))
           RETURNING ${PROFILE_COLUMNS}`,
         [
           orgId,
@@ -6519,6 +6722,214 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       return res.rows.length;
     },
 
+    async getAccount(subjectId) {
+      const res = await sql.execute<{
+        subject_id: string;
+        home: string;
+        github_added_at: string | Date | null;
+        google_added_at: string | Date | null;
+      }>(
+        `SELECT subject_id, home, github_added_at, google_added_at
+           FROM openproduct.accounts WHERE subject_id = $1`,
+        [subjectId],
+      );
+      const row = res.rows[0];
+      if (!row) return null;
+      return {
+        subjectId: row.subject_id,
+        home: row.home as AccountHomeName,
+        githubAddedAt: iso(row.github_added_at),
+        googleAddedAt: iso(row.google_added_at),
+      };
+    },
+
+    async findAccountByProvider(provider, providerId) {
+      const { id } = SIGN_IN_COLUMNS[provider];
+      const res = await sql.execute<{ subject_id: string }>(
+        `SELECT subject_id FROM openproduct.accounts WHERE ${id} = $1`,
+        [providerId],
+      );
+      return res.rows[0]?.subject_id ?? null;
+    },
+
+    async createAccount(input) {
+      // NO CONFLICT TARGET: the way in may already lead somewhere, and that is
+      // the case this must not turn into a second account.
+      const { id, addedAt } = SIGN_IN_COLUMNS[input.provider];
+      const res = await sql.execute<{ subject_id: string }>(
+        `INSERT INTO openproduct.accounts (subject_id, home, ${id}, ${addedAt}, recorded_at)
+         VALUES ($1, 'openproduct', $2, $3, $3)
+         ON CONFLICT DO NOTHING
+         RETURNING subject_id`,
+        [input.subjectId, input.providerId, input.at],
+      );
+      return res.rows.length > 0;
+    },
+
+    async addSignInWay(input) {
+      // An account with no row is the platform's (see the migration), so the
+      // row this writes for one says so. Two people adding the same way at the
+      // same instant meet the unique index, and the second is an error rather
+      // than a moved way in.
+      const { id, addedAt } = SIGN_IN_COLUMNS[input.provider];
+      const res = await sql.execute<{ subject_id: string }>(
+        `INSERT INTO openproduct.accounts AS a (subject_id, home, ${id}, ${addedAt}, recorded_at)
+         SELECT $1::text, 'orunbase', $2::text, $3::timestamptz, $3::timestamptz
+          WHERE NOT EXISTS (SELECT 1 FROM openproduct.accounts WHERE ${id} = $2::text)
+         ON CONFLICT (subject_id) DO UPDATE
+            SET ${id} = EXCLUDED.${id}, ${addedAt} = EXCLUDED.${addedAt}
+          WHERE a.${id} IS NULL
+         RETURNING subject_id`,
+        [input.subjectId, input.providerId, input.at],
+      );
+      if (res.rows.length > 0) return "added";
+      const held = await sql.execute<{ subject_id: string }>(
+        `SELECT subject_id FROM openproduct.accounts WHERE ${id} = $1`,
+        [input.providerId],
+      );
+      const holder = held.rows[0]?.subject_id;
+      if (holder === undefined) return "full";
+      return holder === input.subjectId ? "already" : "taken";
+    },
+
+    async holdPendingWay(input) {
+      await sql.execute(`DELETE FROM openproduct.pending_ways WHERE expires_at <= $1`, [input.at]);
+      await sql.execute(
+        `INSERT INTO openproduct.pending_ways (token_hash, provider, provider_id, created_at, expires_at)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [input.tokenHash, input.provider, input.providerId, input.at, input.expiresAt],
+      );
+    },
+
+    async takePendingWay(tokenHash, at) {
+      const res = await sql.execute<{ provider: string; provider_id: string }>(
+        `DELETE FROM openproduct.pending_ways
+          WHERE token_hash = $1 AND expires_at > $2
+        RETURNING provider, provider_id`,
+        [tokenHash, at],
+      );
+      const row = res.rows[0];
+      return row ? { provider: row.provider as SignInProviderName, providerId: row.provider_id } : null;
+    },
+
+    async removeSignInWay(subjectId, provider) {
+      const { id, addedAt } = SIGN_IN_COLUMNS[provider];
+      const other = SIGN_IN_COLUMNS[provider === "github" ? "google" : "github"];
+      const res = await sql.execute<{ subject_id: string }>(
+        `UPDATE openproduct.accounts
+            SET ${id} = NULL, ${addedAt} = NULL
+          WHERE subject_id = $1 AND ${id} IS NOT NULL
+            AND (home = 'orunbase' OR ${other.id} IS NOT NULL)
+        RETURNING subject_id`,
+        [subjectId],
+      );
+      return res.rows.length > 0;
+    },
+
+    async getAccountGithubId(subjectId) {
+      const res = await sql.execute<{ github_id: string | null }>(
+        `SELECT github_id FROM openproduct.accounts WHERE subject_id = $1`,
+        [subjectId],
+      );
+      return res.rows[0]?.github_id ?? null;
+    },
+
+    async holdRepoProofCode(input) {
+      await sql.execute(`DELETE FROM openproduct.repo_proof_codes WHERE expires_at <= $1`, [input.at]);
+      await sql.execute(
+        `INSERT INTO openproduct.repo_proof_codes
+           (subject_id, github_repo_id, github_owner_id, code_hash, created_at, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (subject_id, github_repo_id) DO UPDATE
+            SET github_owner_id = EXCLUDED.github_owner_id, code_hash = EXCLUDED.code_hash,
+                created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at`,
+        [input.subjectId, input.repoId, input.ownerId, input.codeHash, input.at, input.expiresAt],
+      );
+    },
+
+    async hasRepoProofCode(input) {
+      const res = await sql.execute<{ code_hash: string }>(
+        `SELECT code_hash FROM openproduct.repo_proof_codes
+          WHERE subject_id = $1 AND github_repo_id = $2 AND github_owner_id = $3 AND expires_at > $4`,
+        [input.subjectId, input.repoId, input.ownerId, input.at],
+      );
+      return res.rows.length > 0;
+    },
+
+    async proveRepoByCode(input) {
+      const res = await sql.execute<RepoProofRow>(
+        `WITH spent AS (
+           DELETE FROM openproduct.repo_proof_codes
+            WHERE subject_id = $1 AND github_repo_id = $2 AND github_owner_id = $3
+              AND code_hash = ANY($6::text[]) AND expires_at > $7::timestamptz
+           RETURNING code_hash
+         )
+         INSERT INTO openproduct.repo_proofs
+           (subject_id, github_repo_id, github_owner_id, repo_name, is_fork, method, code_hash, proven_at, checked_at)
+         SELECT $1::text, $2::text, $3::text, $4::text, $5::boolean, 'file', code_hash, $7::timestamptz, $7::timestamptz
+           FROM spent
+         ${REPO_PROOF_REPLACES}`,
+        [input.subjectId, input.repo.repoId, input.repo.ownerId, input.repo.name, input.repo.isFork, [...input.codeHashes], input.at],
+      );
+      return res.rows[0] ? repoProofOf(res.rows[0]) : null;
+    },
+
+    async proveRepoByAccount(input) {
+      const res = await sql.execute<RepoProofRow>(
+        `INSERT INTO openproduct.repo_proofs
+           (subject_id, github_repo_id, github_owner_id, repo_name, is_fork, method, code_hash, proven_at, checked_at)
+         VALUES ($1, $2, $3, $4, $5, 'account', NULL, $6, $6)
+         ${REPO_PROOF_REPLACES}`,
+        [input.subjectId, input.repo.repoId, input.repo.ownerId, input.repo.name, input.repo.isFork, input.at],
+      );
+      return repoProofOf(res.rows[0]!);
+    },
+
+    async getRepoProof(subjectId, repoId) {
+      const res = await sql.execute<RepoProofRow>(
+        `SELECT ${REPO_PROOF_COLUMNS} FROM openproduct.repo_proofs WHERE subject_id = $1 AND github_repo_id = $2`,
+        [subjectId, repoId],
+      );
+      return res.rows[0] ? repoProofOf(res.rows[0]) : null;
+    },
+
+    async listRepoProofs(subjectId) {
+      const res = await sql.execute<RepoProofRow>(
+        `SELECT ${REPO_PROOF_COLUMNS} FROM openproduct.repo_proofs
+          WHERE subject_id = $1 ORDER BY proven_at DESC, github_repo_id`,
+        [subjectId],
+      );
+      return res.rows.map(repoProofOf);
+    },
+
+    async recordRepoProofCheck(input) {
+      // A lost proof keeps the name and the owner it was proven under: what
+      // the repository is called by somebody else is not this person's.
+      const res = await sql.execute<RepoProofRow>(
+        `UPDATE openproduct.repo_proofs
+            SET checked_at = $5::timestamptz,
+                lost_at = CASE WHEN $6::text IS NULL THEN NULL ELSE COALESCE(lost_at, $5::timestamptz) END,
+                lost_reason = $6::text,
+                repo_name = COALESCE($7::text, repo_name),
+                github_owner_id = COALESCE($8::text, github_owner_id),
+                is_fork = COALESCE($9::boolean, is_fork)
+          WHERE subject_id = $1 AND github_repo_id = $2 AND method = $3 AND proven_at = $4::timestamptz
+         RETURNING ${REPO_PROOF_COLUMNS}`,
+        [
+          input.subjectId,
+          input.proof.repoId,
+          input.proof.method,
+          input.proof.provenAt,
+          input.at,
+          input.loss,
+          input.repo?.name ?? null,
+          input.repo?.ownerId ?? null,
+          input.repo?.isFork ?? null,
+        ],
+      );
+      return res.rows[0] ? repoProofOf(res.rows[0]) : null;
+    },
+
     async issueAuthSession(input) {
       // NO CONFLICT CLAUSE, deliberately. The key is a hash of 32 random
       // bytes this app just generated: a collision means the RNG failed, and
@@ -7615,6 +8026,289 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         [profileId, subjectId, at, retiredBy],
       );
       return res.rows[0] ? rosterEdgeOf(res.rows[0]) : null;
+    },
+
+    // ---- joining a crew on openproduct itself (2390) ----
+    //
+    // Every write is ONE STATEMENT that reads the link, the crew and the row
+    // it acts on, so two answers at once cannot both count.
+
+    async getCrewListing(slug) {
+      const res = await sql.execute<{ id: string; org_id: string; slug: string }>(
+        `SELECT id, org_id, slug FROM openproduct.profiles WHERE lower(slug) = lower($1)`,
+        [slug],
+      );
+      const row = res.rows[0];
+      return row ? { id: row.id as Uuid, orgId: row.org_id as Uuid, slug: row.slug } : null;
+    },
+
+    async inviteToCrew(input) {
+      // The day's count is read from the audit log, where each invite sent is
+      // an entry, because an invite that was taken back has no row here.
+      const res = await sql.execute<{ outcome: string }>(
+        `WITH facts AS (
+           SELECT ${linked("p")} AS linked,
+                  EXISTS (SELECT 1 FROM openproduct.listing_maintainers lm
+                           WHERE lm.profile_id = p.id AND lm.subject_id = $2) AS on_crew,
+                  EXISTS (SELECT 1 FROM openproduct.crew_invites i
+                           WHERE i.profile_id = p.id AND i.subject_id = $2) AS waiting,
+                  (SELECT count(*) FROM openproduct.audit_log a
+                    WHERE a.profile_id = p.id
+                      AND a.type = 'openproduct.crew.invited'
+                      AND a.occurred_at > $5::timestamptz - interval '1 day') >= $6::int AS too_many
+             FROM openproduct.profiles p
+            WHERE p.id = $1
+         ),
+         written AS (
+           INSERT INTO openproduct.crew_invites (profile_id, subject_id, handle, invited_by, invited_at)
+           SELECT $1, $2, $3, $4, $5::timestamptz FROM facts
+            WHERE NOT linked AND NOT on_crew AND NOT waiting AND NOT too_many
+           ON CONFLICT (profile_id, subject_id) DO NOTHING
+           RETURNING subject_id
+         )
+         SELECT CASE
+                  WHEN f.linked THEN 'linked'
+                  WHEN f.on_crew THEN 'on_crew'
+                  WHEN EXISTS (SELECT 1 FROM written) THEN 'invited'
+                  WHEN f.too_many AND NOT f.waiting THEN 'too_many'
+                  ELSE 'waiting'
+                END AS outcome
+           FROM facts f`,
+        [input.profileId, input.subjectId, input.handle, input.invitedBy, input.at, input.perDay],
+      );
+      return (res.rows[0]?.outcome ?? "linked") as CrewInviteOutcome;
+    },
+
+    async listCrewInvites(profileId) {
+      const res = await sql.execute<{ handle: string; invited_at: string | Date }>(
+        `SELECT handle, invited_at FROM openproduct.crew_invites
+          WHERE profile_id = $1
+          ORDER BY invited_at DESC, handle
+          LIMIT 200`,
+        [profileId],
+      );
+      return res.rows.map((row) => ({ handle: row.handle, invitedAt: iso(row.invited_at)! }));
+    },
+
+    async withdrawCrewInvite(profileId, handle) {
+      const res = await sql.execute<{ handle: string }>(
+        `DELETE FROM openproduct.crew_invites WHERE profile_id = $1 AND handle = $2 RETURNING handle`,
+        [profileId, handle],
+      );
+      return res.rows.length > 0;
+    },
+
+    async listCrewInvitesFor(subjectId) {
+      // Whatever the listing's visibility, as with the roster: somebody asked
+      // to join a draft still has to be able to answer. One that was linked
+      // since is left out, because it can no longer be accepted.
+      const res = await sql.execute<{ slug: string; tagline: string | null; invited_at: string | Date }>(
+        `SELECT p.slug, p.tagline, i.invited_at
+           FROM openproduct.crew_invites i
+           JOIN openproduct.profiles p ON p.id = i.profile_id
+          WHERE i.subject_id = $1 AND NOT ${linked("p")}
+          ORDER BY i.invited_at DESC, p.slug
+          LIMIT 200`,
+        [subjectId],
+      );
+      return res.rows.map((row) => ({ slug: row.slug, tagline: row.tagline, invitedAt: iso(row.invited_at)! }));
+    },
+
+    async acceptCrewInvite(profileId, subjectId, at) {
+      const res = await sql.execute<{ outcome: string }>(
+        `WITH facts AS (
+           SELECT ${linked("p")} AS linked,
+                  EXISTS (SELECT 1 FROM openproduct.listing_maintainers lm
+                           WHERE lm.profile_id = p.id AND lm.subject_id = $2) AS on_crew,
+                  EXISTS (SELECT 1 FROM openproduct.crew_invites i
+                           WHERE i.profile_id = p.id AND i.subject_id = $2) AS invited
+             FROM openproduct.profiles p
+            WHERE p.id = $1
+         ),
+         taken AS (
+           DELETE FROM openproduct.crew_invites i
+            WHERE i.profile_id = $1 AND i.subject_id = $2
+              AND EXISTS (SELECT 1 FROM facts WHERE NOT linked)
+           RETURNING i.invited_by
+         ),
+         joined AS (
+           INSERT INTO openproduct.listing_maintainers (profile_id, subject_id, role, source, added_by)
+           SELECT $1, $2, 'member', 'invite', invited_by FROM taken
+           ON CONFLICT (profile_id, subject_id) DO NOTHING
+           RETURNING subject_id
+         ),
+         -- They are on the crew now, so a request of theirs that was still
+         -- waiting for it has its answer.
+         settled AS (
+           UPDATE openproduct.applications SET status = 'approved', updated_at = $3::timestamptz
+            WHERE profile_id = $1 AND subject_id IN (SELECT subject_id FROM joined)
+              AND status = 'pending' AND jr_request_ref IS NULL
+         )
+         SELECT CASE
+                  WHEN EXISTS (SELECT 1 FROM joined) THEN 'joined'
+                  WHEN f.on_crew THEN 'on_crew'
+                  WHEN f.invited AND f.linked THEN 'linked'
+                  ELSE 'absent'
+                END AS outcome
+           FROM facts f`,
+        [profileId, subjectId, at],
+      );
+      return (res.rows[0]?.outcome ?? "absent") as CrewInviteAnswer;
+    },
+
+    async declineCrewInvite(profileId, subjectId) {
+      const res = await sql.execute<{ handle: string }>(
+        `DELETE FROM openproduct.crew_invites WHERE profile_id = $1 AND subject_id = $2 RETURNING handle`,
+        [profileId, subjectId],
+      );
+      return res.rows.length > 0;
+    },
+
+    async requestSeat(input): Promise<SeatRequestOutcome> {
+      // `jr_request_ref` NULL is what makes the request this crew's to decide.
+      // A row still waiting on Orunbase, from before the product stood on its
+      // own, is taken over: nobody there can answer it any more.
+      const res = await sql.execute<{ outcome: string; id: string | null; profile_id: string; slug: string }>(
+        `WITH seat AS (
+           SELECT o.id AS opening_id, p.id AS profile_id, p.slug, ${linked("p")} AS linked,
+                  EXISTS (SELECT 1 FROM openproduct.listing_maintainers lm
+                           WHERE lm.profile_id = p.id AND lm.subject_id = $2) AS on_crew,
+                  EXISTS (SELECT 1 FROM openproduct.contributors c
+                           WHERE c.subject_id = $2 AND btrim(coalesce(c.display_name, '')) <> '') AS named,
+                  a.status,
+                  a.status = 'pending' AND a.jr_request_ref IS NULL AS waiting
+             FROM openproduct.role_openings o
+             JOIN openproduct.profiles p ON p.id = o.profile_id
+             LEFT JOIN openproduct.applications a ON a.role_opening_id = o.id AND a.subject_id = $2
+            WHERE o.id = $3 AND o.status = 'open' AND ${listed("p")}
+         ),
+         written AS (
+           INSERT INTO openproduct.applications (id, subject_id, profile_id, role_opening_id, jr_request_ref)
+           SELECT $1, $2, profile_id, opening_id, NULL FROM seat
+            WHERE NOT linked AND NOT on_crew AND named
+              AND status IS DISTINCT FROM 'denied' AND waiting IS NOT TRUE
+           ON CONFLICT (subject_id, role_opening_id) DO UPDATE
+             SET status = 'pending', jr_request_ref = NULL, updated_at = $4::timestamptz
+             WHERE applications.status <> 'denied'
+               AND NOT (applications.status = 'pending' AND applications.jr_request_ref IS NULL)
+           RETURNING id
+         )
+         SELECT CASE
+                  WHEN s.linked THEN 'linked'
+                  WHEN s.on_crew THEN 'on_crew'
+                  WHEN EXISTS (SELECT 1 FROM written) THEN 'requested'
+                  WHEN s.status = 'denied' THEN 'declined'
+                  WHEN NOT s.named AND s.waiting IS NOT TRUE THEN 'no_name'
+                  ELSE 'waiting'
+                END AS outcome,
+                (SELECT id FROM written) AS id, s.profile_id, s.slug
+           FROM seat s`,
+        [input.id, input.subjectId, input.openingId, input.at],
+      );
+      const row = res.rows[0];
+      if (!row) return { outcome: "absent" };
+      if (row.outcome === "requested") {
+        return { outcome: row.outcome, applicationId: row.id!, profileId: row.profile_id as Uuid, slug: row.slug };
+      }
+      // Also the second of two presses at once, which wrote nothing.
+      if (row.outcome === "waiting") return { outcome: row.outcome, slug: row.slug };
+      return { outcome: row.outcome as "on_crew" | "declined" | "no_name" | "linked" };
+    },
+
+    async withdrawSeatRequest(subjectId, openingId) {
+      const res = await sql.execute<{ id: string }>(
+        `UPDATE openproduct.applications SET status = 'withdrawn', updated_at = now()
+          WHERE subject_id = $1 AND role_opening_id = $2 AND status = 'pending' AND jr_request_ref IS NULL
+         RETURNING id`,
+        [subjectId, openingId],
+      );
+      return res.rows.length > 0;
+    },
+
+    async decideSeatRequest(input): Promise<SeatDecision> {
+      const res = await sql.execute<{
+        linked: boolean;
+        subject_id: string | null;
+        opening_title: string | null;
+        joined: boolean;
+      }>(
+        `WITH request AS (
+           SELECT a.id, ${linked("p")} AS linked
+             FROM openproduct.applications a
+             JOIN openproduct.profiles p ON p.id = a.profile_id
+            WHERE a.id = $2 AND a.profile_id = $1 AND a.jr_request_ref IS NULL
+         ),
+         decided AS (
+           UPDATE openproduct.applications a SET status = $3, updated_at = $5::timestamptz
+             FROM request r
+            WHERE a.id = r.id AND a.status = 'pending' AND a.jr_request_ref IS NULL AND NOT r.linked
+           RETURNING a.subject_id, a.role_opening_id
+         ),
+         joined AS (
+           INSERT INTO openproduct.listing_maintainers (profile_id, subject_id, role, source, added_by)
+           SELECT $1, subject_id, 'member', 'seat', $4 FROM decided WHERE $3 = 'approved'
+           ON CONFLICT (profile_id, subject_id) DO NOTHING
+           RETURNING subject_id
+         ),
+         -- An invite to somebody who is on the crew now has nothing to ask.
+         settled AS (
+           DELETE FROM openproduct.crew_invites
+            WHERE profile_id = $1 AND subject_id IN (SELECT subject_id FROM joined)
+         )
+         SELECT r.linked, d.subject_id, o.title AS opening_title,
+                EXISTS (SELECT 1 FROM joined) AS joined
+           FROM request r
+           LEFT JOIN decided d ON true
+           LEFT JOIN openproduct.role_openings o ON o.id = d.role_opening_id`,
+        [input.profileId, input.applicationId, input.status, input.decidedBy, input.at],
+      );
+      const row = res.rows[0];
+      if (!row) return { outcome: "absent" };
+      if (row.subject_id === null) return { outcome: row.linked ? "linked" : "answered" };
+      return { outcome: "decided", subjectId: row.subject_id, openingTitle: row.opening_title, joined: row.joined === true };
+    },
+
+    async removeFromCrew(profileId, subjectId, removedBy, at) {
+      // `leads` locks every Lead row first, as in `setCrewRole`: two Leads
+      // leaving at once are serialised, and the second is refused.
+      const res = await sql.execute<{ outcome: string }>(
+        `WITH leads AS (
+           SELECT subject_id FROM openproduct.listing_maintainers
+            WHERE profile_id = $1 AND role = 'lead'
+            FOR UPDATE
+         ),
+         target AS (
+           SELECT lm.role, lm.locked, ${linked("p")} AS linked,
+                  (SELECT count(*) FROM leads WHERE subject_id <> $2) AS other_leads
+             FROM openproduct.listing_maintainers lm
+             JOIN openproduct.profiles p ON p.id = lm.profile_id
+            WHERE lm.profile_id = $1 AND lm.subject_id = $2
+         ),
+         removed AS (
+           DELETE FROM openproduct.listing_maintainers lm
+            USING target t
+            WHERE lm.profile_id = $1 AND lm.subject_id = $2
+              AND NOT t.linked AND NOT t.locked
+              AND (t.role <> 'lead' OR t.other_leads > 0)
+           RETURNING lm.subject_id
+         ),
+         retired AS (
+           UPDATE openproduct.product_people pp
+              SET state = 'retired', retired_at = $4::timestamptz, retired_by = $3
+            WHERE pp.profile_id = $1
+              AND pp.state IN ('pending', 'confirmed')
+              AND pp.subject_id IN (SELECT subject_id FROM removed)
+         )
+         SELECT CASE
+                  WHEN EXISTS (SELECT 1 FROM removed) THEN 'removed'
+                  WHEN t.linked THEN 'linked'
+                  WHEN t.locked THEN 'locked'
+                  ELSE 'last_lead'
+                END AS outcome
+           FROM target t`,
+        [profileId, subjectId, removedBy, at],
+      );
+      return (res.rows[0]?.outcome ?? "absent") as CrewRemoval;
     },
 
     async countRosterMemberships(subjectId) {

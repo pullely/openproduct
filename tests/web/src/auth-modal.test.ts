@@ -172,16 +172,20 @@ describe("OPR1 — the card is the board's, and says what is true", () => {
    *  prose, because the header explains the wording it rejected. */
   const CODE = MODAL.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
-  it("offers the two ways in that exist, Orunbase first, across an OR rule", () => {
+  it("offers the doors first, then email, across an OR rule", () => {
     const platform = CODE.indexOf("Continue with Orunbase");
     const rule = CODE.indexOf('uppercase text-muted-foreground">or</span>');
     const email = CODE.indexOf('type="email"');
     expect(platform).toBeGreaterThan(-1);
     expect(rule).toBeGreaterThan(platform);
     expect(email).toBeGreaterThan(rule);
-    // The platform's door is the ink button and still an ANCHOR to the
-    // handshake, carrying the way back.
-    expect(CODE).toMatch(/href=\{returnTo \? `\/auth\/start\?return_to=\$\{encodeURIComponent\(returnTo\)\}` : "\/auth\/start"\}\s*className=\{PLATFORM\}/);
+    // GitHub and Google come before it, and only where the build names them.
+    expect(CODE.indexOf("PROVIDERS.map(")).toBeGreaterThan(-1);
+    expect(CODE.indexOf("PROVIDERS.map(")).toBeLessThan(platform);
+    expect(CODE).toContain("const PROVIDERS = enabledProviders();");
+    // The platform's door is the ink button while it is the only one, and
+    // still an ANCHOR to the handshake, carrying the way back.
+    expect(CODE).toMatch(/href=\{returnTo \? `\/auth\/start\?return_to=\$\{encodeURIComponent\(returnTo\)\}` : "\/auth\/start"\}\s*className=\{PROVIDERS\.length > 0 \? DOOR : PLATFORM\}/);
     expect(CODE).toMatch(/const PLATFORM =\s*"[^"]*bg-primary[^"]*text-primary-foreground/);
   });
 
@@ -441,6 +445,7 @@ describe("AC3 — the reset, on the surface that has the two tabs", () => {
       .sort();
     // MC1 added `agent-token-seen`: it clears the one-minute cookie a new
     // personal token rode in on, and has nothing to do with a reset.
-    expect(routes).toEqual(["agent-token-seen", "callback", "password", "session", "signout", "start"]);
+    // `provider` is Continue with GitHub and Google, and resets nothing either.
+    expect(routes).toEqual(["agent-token-seen", "callback", "password", "provider", "session", "signout", "start"]);
   });
 });

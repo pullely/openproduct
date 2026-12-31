@@ -142,6 +142,9 @@ export const OPENPRODUCT_SUBJECT_REGISTRY: readonly SubjectColumn[] = [
   { table: "notification_outbox", column: "subject_id", class: "theirs", export: "omit", nullable: false, reason: "Mail queued for them and not yet sent; nobody else's to keep." },
   { table: "digest_subscriptions", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their digest subscription (LC1)." },
   { table: "auth_sessions", column: "subject_id", class: "theirs", export: "omit", nullable: false, reason: "Their sessions — deleting them signs them out everywhere (AC2b)." },
+  { table: "accounts", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their account and the ways into it: a GitHub or Google id that leads here. Deleting it means the same way in starts a new account." },
+  { table: "repo_proofs", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "The GitHub repositories they proved are theirs. A proof is about this account and means nothing without it." },
+  { table: "repo_proof_codes", column: "subject_id", class: "theirs", export: "omit", nullable: false, reason: "Codes they asked for and have not used yet, as hashes: seven days, and nobody else's to keep." },
   { table: "credentials", column: "subject_id", class: "theirs", export: "omit", nullable: false, reason: "Their password verifier (AC1). The platform still owns the subject; this is openproduct's own door, and it closes." },
   { table: "agent_credentials", column: "subject_id", class: "theirs", export: "omit", nullable: false, reason: "Their connected agents and personal tokens (MC1). Deleting them disconnects every agent at once; the token hashes are secrets and never exported." },
   { table: "oauth_codes", column: "subject_id", class: "theirs", export: "omit", nullable: false, reason: "Authorization codes they approved and a client has not yet redeemed (MC1): ten-minute secrets, nobody else's to keep." },
@@ -149,6 +152,7 @@ export const OPENPRODUCT_SUBJECT_REGISTRY: readonly SubjectColumn[] = [
   { table: "trust_levels", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "The ladder's assessment of them (TS1). Goes with them: CS-5 pseudonymises every record of them, so a returning subject starts where a new one does, and a level kept under a tombstone would apply to nobody." },
   { table: "listing_maintainers", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their membership of a listing's roster. The listing belongs to its workspace and stays (OX5c)." },
   { table: "product_people", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their consented place on a listing's public roster (CG3). Consent leaves with them." },
+  { table: "crew_invites", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their open invites to a crew, not yet answered. Nobody is left to answer them." },
   { table: "published_maintainers", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their credit line on a listing's page (CG3 reconciles it with consent; no consent, no line)." },
   { table: "collections", column: "curator_subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their curation (XP3). Its items cascade with it." },
 
@@ -162,6 +166,7 @@ export const OPENPRODUCT_SUBJECT_REGISTRY: readonly SubjectColumn[] = [
   { table: "listing_maintainers", column: "added_by", class: "anonymise", export: "omit", nullable: false, reason: "Who added a maintainer — another maintainer's edge, carrying the adder." },
   { table: "product_people", column: "invited_by", class: "anonymise", export: "omit", nullable: false, reason: "Who invited a roster member — the edge is theirs, the inviter is context." },
   { table: "product_people", column: "retired_by", class: "anonymise", export: "omit", nullable: true, reason: "Who retired a roster member." },
+  { table: "crew_invites", column: "invited_by", class: "anonymise", export: "omit", nullable: false, reason: "Who sent an invite to a crew. The invite is the product's and still stands." },
   { table: "trust_levels", column: "set_by", class: "anonymise", export: "omit", nullable: false, reason: "Who set somebody else's level ('automatic' is not a subject and is untouched)." },
 
   // ── record: kept, pseudonymised, and the reason says why (CS-5, OS-5) ──
@@ -169,6 +174,7 @@ export const OPENPRODUCT_SUBJECT_REGISTRY: readonly SubjectColumn[] = [
   { table: "profiles", column: "updated_by", class: "record", export: "omit", nullable: true, reason: "The listing's provenance, last editor." },
   { table: "profiles", column: "reviewed_by", class: "record", export: "omit", nullable: true, reason: "Who reviewed the listing before publication (TS1). The review happened; the reviewer is nulled." },
   { table: "profiles", column: "stage_changed_by", class: "record", export: "omit", nullable: true, reason: "Who last moved the listing's stage (SC-2). The move happened; the mover becomes the tombstone, which no roster names, so Where it runs then says the crew set it." },
+  { table: "orunbase_links", column: "granted_by", class: "record", export: "omit", nullable: false, reason: "Who linked the listing to its Orunbase project, under that workspace's authority. The link is the listing's and stands; the person becomes the tombstone." },
   { table: "launches", column: "scheduled_by", class: "record", export: "omit", nullable: false, reason: "A launch is the listing's record of a day (LC0). Who scheduled it becomes the tombstone." },
   { table: "launches", column: "cancelled_by", class: "record", export: "omit", nullable: true, reason: "Who cancelled a launch." },
   { table: "audit_log", column: "actor_id", class: "record", export: "omit", nullable: false, reason: "The studio's audit trail is a record of acts under the workspace's authority; the actor becomes the tombstone, the act stays." },

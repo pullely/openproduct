@@ -79,6 +79,34 @@ export interface Env {
    * until the receipt arrives.
    */
   READ_ONLY?: string;
+  /**
+   * Joining a crew on openproduct itself (`handlers/crew-invites.ts`): a
+   * Lead's invites, requests for a seat, leaving a crew. The string "true"
+   * turns the routes on; absent or anything else, each one is the same 404 an
+   * unknown address is. Not declared in wrangler.template.jsonc, so turning it
+   * on is something somebody does. Even when it is on, a product with an
+   * Orunbase link keeps its crew there.
+   */
+  OPENPRODUCT_CREW_INVITES?: string;
+  /**
+   * Listing a product on openproduct itself, with no workspace
+   * (`handlers/own-listings.ts`). The string "true" turns on making one,
+   * sending it for review and publishing it; absent or anything else, those
+   * are refused. Turning it off again takes nothing down, and a crew can still
+   * read, edit and unpublish what it has. Not declared in
+   * wrangler.template.jsonc, like the switch above.
+   */
+  OPENPRODUCT_OWN_LISTINGS?: string;
+}
+
+/** Exact-match on "true", so a stray value leaves it off. */
+export function ownListingsOn(env: Env): boolean {
+  return env.OPENPRODUCT_OWN_LISTINGS === "true";
+}
+
+/** Exact-match on "true", so a stray value leaves it off. */
+export function crewInvitesOn(env: Env): boolean {
+  return env.OPENPRODUCT_CREW_INVITES === "true";
 }
 
 /** The cutover freeze, exact-match on "true" — the same posture as
