@@ -669,13 +669,15 @@ const BUDGETS = {
   /* ─── 2026-12-31: THE PRIVACY PAGE IS ON THE RAIL ──────────────────────────
  *
  * One more row and its glyph, in every document: 51 to 111 bytes over these
- * four limits, measured in CI (job 164087612981). Amended to the measurement
+ * four limits, measured in CI (job 164087612981), and 1 byte over a post's
+ * (job 164113107482). Amended to the measurement
  * plus 100 bytes; every other route absorbed it.
  *
  *   /                                                    doc   20_471 →   20_654  (measured 20,554)
  *   /people                                              doc   14_753 →   14_964  (measured 14,864)
  *   /people/ada                                          doc   20_805 →   20_983  (measured 20,883)
  *   /submit                                              doc   11_793 →   11_944  (measured 11,844)
+ *   /product-00/posts/ppo_00000000000000000000000000000001 doc   18_826 →   18_927  (measured 18,827)
  */
   "/": { js: 187_928, doc: 20_654, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // THREE, AND IT HAS BEEN THREE SINCE CB1 — the number here was stale, and
@@ -874,7 +876,7 @@ const BUDGETS = {
   // 2026-12-03 — #59, measured 188,821 B (see the note at `/{slug}`).
   // 2026-12-03 — #63: JS 189,752 B, document 16,489 B (Share and the OG tags).
   // 2026-12-10 — AK-1: the post's page shares the tabs' chunks. 190,829 B.
-  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 208_354, doc: 18_826, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
+  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 208_354, doc: 18_927, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
   // OPP1 RE-BASELINED THE JS HERE, AND ONLY HERE, WITH THE NUMBER NAMED.
   //
   // Converting the public surface to `next/link` pulls the App Router's
