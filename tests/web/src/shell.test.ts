@@ -216,7 +216,7 @@ describe("the left rail lists the whole site", () => {
       ["Account", ["Settings", "Agents & MCP"]],
       ["Topics", ["All topics"]],
       ["Explore", ["People", "Stacks", "Pricing", "Collections", "Weekly digest", "RSS"]],
-      ["Resources", ["Docs", "How posting works", "What runs automatically", "Transparency", "Blog", "About"]],
+      ["Resources", ["Docs", "How posting works", "What runs automatically", "Transparency", "Blog", "About", "Privacy"]],
     ]);
     // Only the first two are for a signed-in visitor; hidden, not left out.
     expect(RAIL_GROUPS.map((group) => group.signedIn === true)).toEqual([true, true, false, false, false]);
@@ -333,6 +333,7 @@ describe("the footer holds what left the bar", () => {
       "/transparency",
       "/submit",
       "/about",
+      "/privacy",
     ]) {
       expect(hrefs).toContain(href);
     }

@@ -80,6 +80,7 @@ export const RESERVED_HEADS: ReadonlySet<string> = new Set([
   // OPR1 — these left the bar and are linked from the footer.
   "people",
   "pricing",
+  "privacy",
   "stack",
   "topics",
   "report",

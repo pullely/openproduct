@@ -666,7 +666,20 @@ const BUDGETS = {
   //   `/` 187,828 · `/{slug}` and its tabs 202,435 · talk 206,267 · a post
   //   208,254 (document 18,726) · `/people` 194,414 · `/people/ada` 192,148 ·
   //   `/submit` 197,665
-  "/": { js: 187_928, doc: 20_471, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
+  /* ─── 2026-12-31: THE PRIVACY PAGE IS ON THE RAIL ──────────────────────────
+ *
+ * One more row and its glyph, in every document: 51 to 111 bytes over these
+ * four limits, measured in CI (job 164087612981), and 1 byte over a post's
+ * (job 164113107482). Amended to the measurement
+ * plus 100 bytes; every other route absorbed it.
+ *
+ *   /                                                    doc   20_471 →   20_654  (measured 20,554)
+ *   /people                                              doc   14_753 →   14_964  (measured 14,864)
+ *   /people/ada                                          doc   20_805 →   20_983  (measured 20,883)
+ *   /submit                                              doc   11_793 →   11_944  (measured 11,844)
+ *   /product-00/posts/ppo_00000000000000000000000000000001 doc   18_826 →   18_927  (measured 18,827)
+ */
+  "/": { js: 187_928, doc: 20_654, cls: 0.02, lcp: 2000, reads: 2, images: 400_000 },
   // THREE, AND IT HAS BEEN THREE SINCE CB1 — the number here was stale, and
   // it took a lane that failed on one run and passed on the next to notice.
   //
@@ -863,7 +876,7 @@ const BUDGETS = {
   // 2026-12-03 — #59, measured 188,821 B (see the note at `/{slug}`).
   // 2026-12-03 — #63: JS 189,752 B, document 16,489 B (Share and the OG tags).
   // 2026-12-10 — AK-1: the post's page shares the tabs' chunks. 190,829 B.
-  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 208_354, doc: 18_826, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
+  [`/${SAMPLE_SLUG}/posts/${SAMPLE_POST}`]: { js: 208_354, doc: 18_927, cls: 0.02, lcp: 2000, reads: 4, images: 400_000 },
   // OPP1 RE-BASELINED THE JS HERE, AND ONLY HERE, WITH THE NUMBER NAMED.
   //
   // Converting the public surface to `next/link` pulls the App Router's
@@ -892,7 +905,7 @@ const BUDGETS = {
   // budget because they share a prefix is how a budget stops noticing.
   //
   // 133,500 is the measurement plus ~2.2%.
-  "/people": { js: 194_514, doc: 14_753, cls: 0.02, lcp: 2000, reads: 1 },
+  "/people": { js: 194_514, doc: 14_964, cls: 0.02, lcp: 2000, reads: 1 },
   // MP0 put the design's counter row and the three tabs on this page, and the
   // launched tab's rows with them. Still ONE read — the header, all three
   // counts and the tab's list arrive as one document — and the weight is
@@ -938,7 +951,7 @@ const BUDGETS = {
   //   each the same cached read a product page makes. Carrying the stage on
   //   the person document's own listings would bring this back to two, and
   //   is the change to make if this number ever needs to fall.
-  "/people/ada": { js: 192_248, doc: 20_805, cls: 0.02, lcp: 2000, reads: 5 },
+  "/people/ada": { js: 192_248, doc: 20_983, cls: 0.02, lcp: 2000, reads: 5 },
   // IN0 ADDED THIS ROUTE TO THE TABLE, because IN0 is what made the page worth
   // measuring: `/submit` was a three-field form, and it now renders the feed's
   // own row as a live preview — the row shell, the logo tile and the tile
@@ -966,7 +979,7 @@ const BUDGETS = {
   // thing IN0's design is built to prevent.
   // 2026-12-03 — #63, measured 181,178 B (the shared chunk carries Share).
   // 2026-12-10 — AK-1: the overlay's sixth bound (see `/`). 181,420 B.
-  "/submit": { js: 197_765, doc: 11_793, cls: 0.02, lcp: 2000, reads: 0 },
+  "/submit": { js: 197_765, doc: 11_944, cls: 0.02, lcp: 2000, reads: 0 },
 };
 
 /**
