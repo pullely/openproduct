@@ -1,7 +1,7 @@
 // The workspace purge, product-side (openproduct-independence OX6a).
 //
 // VENDORED and SPECIALIZED from the platform's `packages/db/src/
-// workspace-purge.ts` + `workspace-purge-endpoint.ts`: the batching SQL, the
+// workspace-purge.ts` + `workspace-purge-endpoint.ts`: the batching, the
 // guards (kill switch before body parse, literal `confirm`, required
 // lifecycleRequestId), and the receipt shape are byte-for-byte the
 // platform's — the S7 orchestrator parses this receipt and must not be able
@@ -28,6 +28,9 @@ export interface PurgeEntry {
   schema: "openproduct";
   table: string;
   orgColumn: "org_id";
+  /** The column that equals `orgColumn` on a row of a listing with no
+   *  workspace (2400). Such a row is no workspace's to delete. */
+  ownColumn: "id" | "profile_id";
   class: "purge";
 }
 
@@ -39,8 +42,8 @@ export interface PurgeEntry {
  * row survives the listing it describes), so the purge names it directly.
  */
 export const OPENPRODUCT_PURGE_REGISTRY: readonly PurgeEntry[] = [
-  { schema: "openproduct", table: "profiles", orgColumn: "org_id", class: "purge" },
-  { schema: "openproduct", table: "audit_log", orgColumn: "org_id", class: "purge" },
+  { schema: "openproduct", table: "profiles", orgColumn: "org_id", ownColumn: "id", class: "purge" },
+  { schema: "openproduct", table: "audit_log", orgColumn: "org_id", ownColumn: "profile_id", class: "purge" },
 ];
 
 /** The one context this product purges. Kept as a list so the endpoint's
@@ -73,9 +76,9 @@ export interface PurgeLimits {
 }
 
 /** Delete up to `maxBatches × batchSize` rows from one table. The SQL is the
- *  platform's exactly: ctid batching (no primary-key assumption), RETURNING
- *  (a driver-independent count — this number reaches a deletion
- *  certificate). */
+ *  platform's (ctid batching, no primary-key assumption; RETURNING, a
+ *  driver-independent count — this number reaches a deletion certificate) and
+ *  one condition more: a listing that belongs to no workspace is left out. */
 async function purgeTable(
   sql: SqlExecutor,
   entry: PurgeEntry,
@@ -91,6 +94,7 @@ async function purgeTable(
         WHERE ctid = ANY (
           ARRAY(SELECT ctid FROM ${entry.schema}.${entry.table}
                  WHERE ${entry.orgColumn} = $1
+                   AND ${entry.ownColumn} IS DISTINCT FROM $1::uuid
                  LIMIT $2)
         )
       RETURNING 1 AS deleted`,

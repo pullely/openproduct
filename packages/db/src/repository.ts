@@ -368,6 +368,7 @@ const PROFILE_COLUMNS = `
   repo_language, repo_pushed_at, repo_open_issues,
   repo_has_readme, repo_has_tests, repo_builds_passing,
   reviewed_at, reviewed_by, published_at, indexable, clean_votes, components, link_grant,
+  github_repo_id, review_asked_at,
   moderation_state, moderated_at, moderation_act_id,
   created_by, updated_by, created_at, updated_at
 `;
@@ -434,6 +435,9 @@ type ProfileRow = {
   indexable?: boolean | null;
   components?: unknown;
   link_grant?: unknown;
+  // Optional, against a database before 2400: no listing without a workspace.
+  github_repo_id?: string | null;
+  review_asked_at?: string | Date | null;
   moderation_state?: string | null;
   moderated_at?: string | Date | null;
   moderation_act_id?: string | null;
@@ -699,6 +703,8 @@ function profileOf(row: ProfileRow): ProfileRecord {
     indexable: row.indexable !== false,
     components: componentsOf(row.components),
     linkGrant: linkGrantOf(row.link_grant),
+    githubRepoId: row.github_repo_id ?? null,
+    reviewAskedAt: iso(row.review_asked_at ?? null),
     // TS3. Absent only on a row read before migration 1440, and every such
     // row is `visible` by construction: until 1440 there was nowhere to
     // record an act, so nothing had been acted on.
@@ -1046,6 +1052,20 @@ function listed(alias: string): string {
 function linked(alias: string): string {
   return `(${alias}.link_grant IS NOT NULL
            OR EXISTS (SELECT 1 FROM openproduct.orunbase_links ol WHERE ol.profile_id = ${alias}.id))`;
+}
+
+/**
+ * Proofs that hold for a listing's repository, by anybody on its crew. Which
+ * of them made the listing does not matter: people leave.
+ */
+function crewProof(alias: string): string {
+  return `SELECT rp.subject_id, rp.github_repo_id, rp.repo_name, rp.github_owner_id, rp.is_fork, rp.method,
+                 rp.code_hash, rp.proven_at, rp.checked_at, rp.lost_at, rp.lost_reason
+            FROM openproduct.repo_proofs rp
+            JOIN openproduct.listing_maintainers lm ON lm.subject_id = rp.subject_id
+           WHERE lm.profile_id = ${alias}.id
+             AND rp.github_repo_id = ${alias}.github_repo_id
+             AND rp.lost_at IS NULL`;
 }
 
 /**
@@ -2928,10 +2948,10 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         `WITH created AS (
          INSERT INTO openproduct.profiles
            (id, org_id, project_id, slug, tagline, pitch_body, pitch_digest,
-            repo_url, live_url, try_url, stack, stack_canonical, link_grant, created_by)
+            repo_url, live_url, try_url, stack, stack_canonical, link_grant, created_by, github_repo_id)
          -- OPR-3 — a new listing's "Try it" address starts as the address it
          -- declared, as 2265's backfill did for the listings before it.
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10::text::jsonb, $11::text::jsonb, $12::text::jsonb, $13)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10::text::jsonb, $11::text::jsonb, $12::text::jsonb, $13, $17)
          RETURNING ${PROFILE_COLUMNS}
          ), linked AS (
            INSERT INTO openproduct.orunbase_links
@@ -2959,6 +2979,7 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           input.linkGrant?.doorRef ?? null,
           input.linkGrant?.grantedBy ?? null,
           input.linkGrant?.grantedAt ?? null,
+          input.githubRepoId ?? null,
         ],
       );
       // INSERT ... RETURNING always yields a row or throws.
@@ -3214,6 +3235,75 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         [],
       );
       return res.rows.map((row) => row.org_id);
+    },
+
+    // ---- a listing with no workspace (2400) ----
+
+    async getListingProof(profileId) {
+      const res = await sql.execute<RepoProofRow>(
+        `SELECT proof.* FROM openproduct.profiles p
+          CROSS JOIN LATERAL (${crewProof("p")} ORDER BY rp.checked_at DESC, rp.subject_id LIMIT 1) proof
+          WHERE p.id = $1`,
+        [profileId],
+      );
+      return res.rows[0] ? repoProofOf(res.rows[0]) : null;
+    },
+
+    async findLiveListingOfRepo(input) {
+      const res = await sql.execute<{ slug: string }>(
+        `SELECT slug FROM openproduct.profiles
+          WHERE visibility = 'public'
+            AND ($3::uuid IS NULL OR id <> $3)
+            AND (github_repo_id = $1
+                 OR (org_id <> id AND lower(rtrim(repo_url, '/')) = ANY($2::text[])))
+          ORDER BY published_at, id
+          LIMIT 1`,
+        [input.repoId, [...input.addresses], input.except],
+      );
+      return res.rows[0]?.slug ?? null;
+    },
+
+    async findOwnListingOfRepo(subjectId, repoId) {
+      const res = await sql.execute<{ slug: string }>(
+        `SELECT p.slug FROM openproduct.profiles p
+           JOIN openproduct.listing_maintainers lm ON lm.profile_id = p.id
+          WHERE lm.subject_id = $1 AND p.github_repo_id = $2
+          ORDER BY p.created_at, p.id
+          LIMIT 1`,
+        [subjectId, repoId],
+      );
+      return res.rows[0]?.slug ?? null;
+    },
+
+    async askForListingReview(profileId, at) {
+      return profileRow(
+        `UPDATE openproduct.profiles
+            SET review_asked_at = COALESCE(review_asked_at, $2)
+          WHERE id = $1 AND org_id = id
+          RETURNING ${PROFILE_COLUMNS}`,
+        [profileId, at],
+      );
+    },
+
+    async listListingsToReview(limit) {
+      const res = await sql.execute<
+        { listing_id: string; slug: string; tagline: string | null; asked_at: string | Date } & (RepoProofRow | { github_repo_id: null })
+      >(
+        `SELECT p.id AS listing_id, p.slug, p.tagline, p.review_asked_at AS asked_at, proof.*
+           FROM openproduct.profiles p
+           LEFT JOIN LATERAL (${crewProof("p")} ORDER BY rp.checked_at DESC, rp.subject_id LIMIT 1) proof ON true
+          WHERE p.review_asked_at IS NOT NULL AND p.reviewed_at IS NULL
+          ORDER BY p.review_asked_at, p.id
+          LIMIT $1`,
+        [Math.min(Math.max(1, limit), 100)],
+      );
+      return res.rows.map((row) => ({
+        id: row.listing_id,
+        slug: row.slug,
+        tagline: row.tagline,
+        askedAt: iso(row.asked_at)!,
+        proof: row.github_repo_id === null ? null : repoProofOf(row),
+      }));
     },
 
     // ---- synced from Orunbase (SC-4, seam S14) ----
@@ -4354,6 +4444,9 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
             -- not (a listing without a repository is a listing, 2026-09-03).
             -- NULL passes IS DISTINCT FROM; 'public' passes; 'private' fails.
             AND repo_visibility IS DISTINCT FROM 'private'
+            -- A listing with no workspace always waits for a review, whatever
+            -- $6 says, and needs a proof that holds (2400).
+            AND (org_id <> id OR (reviewed_at IS NOT NULL AND EXISTS (${crewProof("openproduct.profiles")})))
           RETURNING ${PROFILE_COLUMNS}`,
         [
           orgId,

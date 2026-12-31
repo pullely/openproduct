@@ -55,6 +55,7 @@ headers the gateway sets after resolving the bearer.
 | GET | `/health` | Deployment facts: whether the database and seam secret are configured |
 | GET | `/internal/public/openproduct/**` | Public reads (projects, `catalog/products`, `catalog/facets`, search, people, contributors, threads, topics, launches, feed, leaderboard, sidebar, digest, collections, transparency) |
 | GET, PUT, POST, PATCH, DELETE | `/internal/openproduct/orgs/{org}/profiles/**` | Maker writes on a listing (publish, review, maintainers, link-grant, media, role-openings, launches, threads, repo-observation) |
+| POST | `/internal/openproduct/orgs/{org}/profiles/{profile}/review-request`, `/internal/openproduct/me/listings`; GET `/internal/openproduct/reports/listings` | A listing with no workspace: send it for review, make one, and the operator's queue; off unless `OPENPRODUCT_OWN_LISTINGS` is `"true"`. Such a listing holds its own id as `{org}` |
 | various | `/internal/openproduct/me/**` | The signed-in contributor's own data |
 | various | `/internal/openproduct/listings/{slug}/people[/{subject}]` | A listing's roster |
 | various | `/internal/openproduct/listings/{slug}/{crew-invites[/{handle}],crew/{subject},seat-requests/{id}}` | Joining and leaving a crew on openproduct itself; 404 unless `OPENPRODUCT_CREW_INVITES` is `"true"` |
@@ -106,6 +107,7 @@ From `wrangler.template.jsonc` and `src/env.ts`:
 | `WORKSPACE_PURGE_ENABLED` | var | Must be `"true"` for the purge route to delete anything; set per environment in `intent.yaml` (`environments.<env>.env`), rendered into the template's vars; off unless exactly `"true"` |
 | `READ_ONLY` | var, not templated | `"true"` makes every non-GET/HEAD request answer 503 (cutover freeze) |
 | `OPENPRODUCT_CREW_INVITES` | var, not templated | `"true"` turns on crew invites and seat requests for products with no Orunbase link; off unless exactly `"true"` |
+| `OPENPRODUCT_OWN_LISTINGS` | var, not templated | `"true"` turns on making, sending for review and publishing a listing with no workspace; off unless exactly `"true"`. Off again, those already made stay up |
 
 Placement is `smart` with an `apac` hint, so the worker runs near the database.
 `workers_dev` is off in stage and prod.

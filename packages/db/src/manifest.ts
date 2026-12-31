@@ -719,5 +719,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: crew_invites, a Lead's open invite to one person, gone once it is answered or taken back; 'invite' as a way onto a crew; three inbox kinds about joining one",
     },
+    {
+      id: "2400_openproduct_own_listings",
+      context: "openproduct",
+      path: "2400_openproduct_own_listings/up.sql",
+      checksum:
+        "62c13afd2cbe002d472400a8d0ecc6e3cda42acbde58465162d36b6130fb6af8",
+      description:
+        "openproduct: a listing may belong to no workspace, and then holds its own id in org_id and project_id; profiles.github_repo_id, one live listing for each; profiles.review_asked_at",
+    },
   ],
 };

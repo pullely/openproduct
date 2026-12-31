@@ -70,6 +70,7 @@ platform. It applies CORS, rate limits and auth, then forwards to the
 | GET, POST | `/v1/openproduct/repo-proofs`, `/repo-proofs/{code,account,file}`, `/repo-proofs/{repoId}/check` | Prove that a public GitHub repository is yours. 404 unless `REPO_PROOF_ENABLED` is `"true"` |
 | various | `/v1/openproduct/me/**`, `/listings/{slug}/{people,crew-invites,crew,seat-requests}`, `/reports/**`, `/threads/**`, `/comments`, `/posts/{id}/vote` | Signed-in contributor, roster, moderation and discussion routes |
 | various | `/v1/organizations/{org}/openproduct/profiles/**` | Maker routes for a listing, including media upload and `POST .../repo-check` (the S8 repository read) |
+| various | `/v1/openproduct/listings/{opp_…}/**` | The same maker routes for a listing with no workspace, by its own id |
 | POST | `/seam/v1/{join-requests,workspace-events,workspace-purge,project-events}` | Signed platform webhooks (S6, S7, S14) |
 
 - **Cron triggers:** `*/10 * * * *` and `23 * * * *` (see above).

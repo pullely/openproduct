@@ -51,7 +51,7 @@ import { startRequestScope, type RequestScope } from "./request.js";
 
 import type { ActorContext } from "./authorize.js";
 import type { Env } from "./env.js";
-import { crewInvitesOn, readOnly } from "./env.js";
+import { crewInvitesOn, ownListingsOn, readOnly } from "./env.js";
 import { handleHealth } from "./handlers/health.js";
 import {
   handleSweepOutcome,
@@ -298,6 +298,7 @@ import {
   handleWithdrawCrewInvite,
   type CrewInviteDeps,
 } from "./handlers/crew-invites.js";
+import { handleAskForReview, handleCreateOwnListing, handleListingsToReview } from "./handlers/own-listings.js";
 import {
   handleCloseAsk,
   handleDecideAskReply,
@@ -330,6 +331,9 @@ const ORG_PROFILE_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]
 const PROFILE_PUBLISH_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/publish$/;
 const PROFILE_REPO_OBSERVATION_RE =
   /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/repo-observation$/;
+// A listing with no workspace is sent for review here, and waits there.
+const PROFILE_REVIEW_REQUEST_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/review-request$/;
+const LISTINGS_TO_REVIEW_PATH = "/internal/openproduct/reports/listings";
 const PROFILE_REVIEW_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/review$/;
 const PROFILE_MAINTAINERS_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/maintainers$/;
 const PROFILE_LINK_GRANT_RE = /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/link-grant$/;
@@ -1568,6 +1572,11 @@ async function reportRoutes(
     if (request.method !== "GET") return methodNotAllowed(requestId);
     return handleListReportQueue(env, requestId, actor, deps);
   }
+  if (url.pathname === LISTINGS_TO_REVIEW_PATH) {
+    if (!ownListingsOn(env)) return notFound(requestId, url.pathname);
+    if (request.method !== "GET") return methodNotAllowed(requestId);
+    return handleListingsToReview(env, requestId, actor, deps as unknown as ProfileHandlerDeps);
+  }
   // TS3. Before the bare REPORTS_PATH match below, which is the door anybody
   // signed in may post through — these three are operator-only.
   if (url.pathname === MODERATION_ACTS_PATH) {
@@ -1857,8 +1866,11 @@ async function meRoutes(
     return methodNotAllowed(requestId);
   }
   if (path === ME_LISTINGS_PATH) {
-    if (request.method !== "GET") return methodNotAllowed(requestId);
-    return handleListMyListings(env, requestId, actor, deps);
+    if (request.method === "GET") return handleListMyListings(env, requestId, actor, deps);
+    if (request.method === "POST" && ownListingsOn(env)) {
+      return handleCreateOwnListing(env, request, requestId, actor, deps as unknown as ProfileHandlerDeps);
+    }
+    return methodNotAllowed(requestId);
   }
   if (path === ME_SAVED_PATH) {
     if (request.method === "GET") return handleListSaved(env, requestId, actor, deps);
@@ -2224,6 +2236,15 @@ async function maintainerRoutes(
     if (!orgId || !profileId) return notFound(requestId, path);
     if (request.method !== "POST") return methodNotAllowed(requestId);
     return handleReviewProfile(env, requestId, actor, orgId, profileId, deps);
+  }
+
+  const reviewRequest = PROFILE_REVIEW_REQUEST_RE.exec(path);
+  if (reviewRequest) {
+    const orgId = parseOrgPublicId(reviewRequest[1]!);
+    const profileId = parseProfilePublicId(reviewRequest[2]!);
+    if (!ownListingsOn(env) || !orgId || !profileId) return notFound(requestId, path);
+    if (request.method !== "POST") return methodNotAllowed(requestId);
+    return handleAskForReview(env, requestId, actor, orgId, profileId, deps);
   }
 
   const maintainers = PROFILE_MAINTAINERS_RE.exec(path);

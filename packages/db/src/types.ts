@@ -138,6 +138,11 @@ export interface ProfileRecord {
   /** OH4 — the curated snapshot copied at publish; null = nothing chosen. */
   components: ProfileComponent[] | null;
   linkGrant: StoredLinkGrant | null;
+  /** 2400 — GitHub's number for the repository a listing with no workspace
+   *  (`orgId` is its own id) was made for. Null on any other. */
+  githubRepoId?: string | null;
+  /** 2400 — when its crew sent it for review. */
+  reviewAskedAt?: string | null;
   /**
    * TS3 — what the ESTATE did, on its own axis. Never a value of
    * `visibility`, which is the maintainer's switch: a removal they can flip
@@ -815,6 +820,18 @@ export interface CreateProfileInput {
   liveUrl?: string | null | undefined;
   stack?: string[] | undefined;
   linkGrant?: StoredLinkGrant | null | undefined;
+  /** 2400 — for a listing with no workspace, whose `orgId` and `projectId`
+   *  are its own `id`. */
+  githubRepoId?: string | null | undefined;
+}
+
+/** 2400 — one listing waiting for a reviewer, and the proof its crew holds. */
+export interface ListingToReviewRecord {
+  readonly id: string;
+  readonly slug: string;
+  readonly tagline: string | null;
+  readonly askedAt: string;
+  readonly proof: RepoProofRecord | null;
 }
 
 export interface UpdateProfileInput {
@@ -2567,6 +2584,19 @@ export interface OpenproductRepository {
   revokeWorkspaceEligibility(orgId: Uuid): Promise<string[]>;
   /** LX6 — every org with a listing that holds a link grant: what the reconcile asks the platform about. */
   listListedOrgIds(): Promise<string[]>;
+
+  // ---- a listing with no workspace (2400) ----
+  /** A proof that holds for this listing's repository, by anybody on its crew. */
+  getListingProof(profileId: Uuid): Promise<RepoProofRecord | null>;
+  /** The slug of a live listing of this repository, other than `except`. A
+   *  listing with a workspace counts by the address its crew typed. */
+  findLiveListingOfRepo(input: { repoId: string; addresses: readonly string[]; except: Uuid | null }): Promise<string | null>;
+  /** The slug of the listing this person already has for the repository. */
+  findOwnListingOfRepo(subjectId: string, repoId: string): Promise<string | null>;
+  /** Send it for review. Asking twice keeps the first time. */
+  askForListingReview(profileId: Uuid, at: string): Promise<ProfileRecord | null>;
+  /** What waits for a reviewer, longest wait first. */
+  listListingsToReview(limit: number): Promise<ListingToReviewRecord[]>;
 
   // ---- synced from Orunbase (SC-4, seam S14) ----
   /** The listings whose stored link grant names this workspace and project:

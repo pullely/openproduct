@@ -39,7 +39,7 @@ export const AGENT_EXCLUSIONS = {
 export type AgentExclusion = keyof typeof AGENT_EXCLUSIONS;
 
 /** The switches of `core/src/env.ts` that a catalogued route may wait behind. */
-export const AGENT_ROUTE_SWITCHES = ["OPENPRODUCT_CREW_INVITES"] as const;
+export const AGENT_ROUTE_SWITCHES = ["OPENPRODUCT_CREW_INVITES", "OPENPRODUCT_OWN_LISTINGS"] as const;
 export type AgentRouteSwitch = (typeof AGENT_ROUTE_SWITCHES)[number];
 
 export type RouteUse =
@@ -62,6 +62,10 @@ export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
   PROFILE_STAGE_RE: { PUT: tool("change_stage") },
   PROFILE_REPO_OBSERVATION_RE: { PUT: excluded("observation") },
   PROFILE_REVIEW_RE: { POST: excluded("operator") },
+  // A listing with no workspace is made at `me/listings` and sent for review
+  // here: off for now. Everything else about it is the tools above.
+  PROFILE_REVIEW_REQUEST_RE: { POST: behind("OPENPRODUCT_OWN_LISTINGS") },
+  LISTINGS_TO_REVIEW_PATH: { GET: excluded("operator") },
   PROFILE_MAINTAINERS_RE: { PUT: tool("set_public_crew") },
   PROFILE_LINK_GRANT_RE: { PUT: excluded("link_grant") },
   PROFILE_ORUNBASE_RE: { GET: tool("get_listing_sync") },
@@ -118,7 +122,7 @@ export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
   ME_PATH: { GET: tool("whoami"), PUT: tool("update_my_profile"), DELETE: excluded("account") },
   ME_EXPORT_PATH: { GET: excluded("account") },
   ME_OVERLAY_PATH: { GET: excluded("overlay") },
-  ME_LISTINGS_PATH: { GET: tool("list_my_listings") },
+  ME_LISTINGS_PATH: { GET: tool("list_my_listings"), POST: behind("OPENPRODUCT_OWN_LISTINGS") },
   ME_APPLICATIONS_PATH: { GET: tool("list_my_applications") },
   ME_SAVED_PATH: { GET: tool("list_saved"), PUT: tool("save") },
   ME_SAVED_SLUG_RE: { DELETE: tool("save") },

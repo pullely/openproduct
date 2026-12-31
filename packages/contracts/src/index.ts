@@ -692,6 +692,11 @@ export interface MaintainerProfile {
    * grant's grantedAt); null = pre-seam listing, publish refuses with
    * `workspace_link_required` until the link flow runs. */
   workspaceLinkedAt?: string | null;
+  /** True where it was listed on openproduct itself: no workspace, and
+   *  `projectId` names nothing. `workspaceLinkedAt` is null then for good. */
+  noWorkspace?: boolean;
+  /** When such a listing was sent for review; null = not yet. */
+  reviewAskedAt?: string | null;
   /** OPR-3, SC-2 — the stage. Read-only here: it moves through
    *  `PUT …/stage`, one step at a time. */
   stage?: ProductStage;
@@ -840,6 +845,11 @@ export const PUBLISH_BLOCKERS = [
    * remedy is running the link flow — a workspace owner/admin mints the grant
    * on the platform console. Listings created before the seam start here. */
   "workspace_link_required",
+  /** A listing with no workspace needs what stands in its place: a proof,
+   *  held by somebody on its crew, that its repository is theirs. */
+  "repo_proof_required",
+  /** Another product is live for the same repository. */
+  "repo_already_listed",
   // ─── end openproduct-workspaces (OW4) ───
   /** The LINKED repo read back private at publish time. Flip it public on
    *  GitHub. (A listing with no repository at all is not blocked: since
@@ -1159,6 +1169,7 @@ export * from "./inbox.js";
 export * from "./credentials.js";
 export * from "./accounts.js";
 export * from "./repo-proof.js";
+export * from "./own-listings.js";
 export * from "./sessions.js";
 
 /**

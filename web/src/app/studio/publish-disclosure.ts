@@ -276,6 +276,14 @@ export const BLOCKER_COPY: Record<string, PublishBlockerCopy> = {
     remedy:
       "A workspace owner or admin needs to link this listing to its workspace once \u2014 use \u201cLink a workspace\u201d on this page. Listings created before the link flow start here.",
   },
+  repo_proof_required: {
+    title: "Nobody on the crew has shown that this repository is theirs",
+    remedy: "Prove the repository again, then come back. A proof ends when the repository goes private, changes hands, or loses the code you put in it.",
+  },
+  repo_already_listed: {
+    title: "This repository already has a product on openproduct",
+    remedy: "One repository can have one live product. If the other one is yours, unpublish it first.",
+  },
   pitch_missing: {
     title: "This listing has no pitch",
     remedy: "Write a few lines about what you are building, and save.",

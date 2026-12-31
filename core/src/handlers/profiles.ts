@@ -27,12 +27,16 @@ import type {
 } from "@openproduct/db";
 import {
   DEFAULT_TRUST_LEVEL,
+  OWN_LISTING_REPO_FIXED,
   PRODUCT_TAGLINE_MAX,
   ROLE_OPENING_TITLE_MAX,
   canonicalise,
   facet,
+  hasNoWorkspace,
   installLineRefusal,
+  isRepoAddress,
   normaliseInstallLine,
+  ownPublishDecision,
   parseHandle,
   parseProductLinks,
   postUrl,
@@ -41,6 +45,7 @@ import {
   publishDecision,
   type PublishBlocker,
   type PublishDecision,
+  repoAddressSpellings,
   parseTipLinks,
   tipLinksOf,
   type TipLink,
@@ -55,7 +60,7 @@ import {
 } from "../authorize.js";
 import { readRepoObservation } from "../repo-observation.js";
 import { verifyListingGrant } from "../seam.js";
-import type { Env } from "../env.js";
+import { ownListingsOn, type Env } from "../env.js";
 import { errorResponse, successResponse, validationError } from "../http.js";
 import { offerSeatPost, writeIdeaPost, type SelfPostDeps } from "./self-posts.js";
 import {
@@ -177,6 +182,15 @@ function parseFacet(
   return resolved;
 }
 
+/**
+ * Is this somebody trying to point a listing with no workspace at another
+ * repository, or at none? It was listed because its own was proven. The same
+ * address in another spelling is not a change.
+ */
+export function repoIsFixed(profile: ProfileRecord, repoUrl: string | null): boolean {
+  return hasNoWorkspace(profile) && (repoUrl === null || !isRepoAddress(repoUrl, profile.repoUrl ?? ""));
+}
+
 /** The maintainer-facing shape. Never the public projection — that is OD3's. */
 const MAX_COMPONENTS = 50;
 const MAX_COMPONENT_NAME = 100;
@@ -221,7 +235,7 @@ async function componentsFromRequest(
   return out.length > 0 ? out : null;
 }
 
-function toMaintainerProfile(
+export function toMaintainerProfile(
   profile: ProfileRecord,
   openings: RoleOpeningRecord[],
   maintainers: Array<{ subjectId: string; roleLabel: string | null }>,
@@ -230,7 +244,7 @@ function toMaintainerProfile(
   // pre-fills its People step from that read); every write answer passes
   // nothing and says `null`, which the studio never reads back.
   handles: ReadonlyMap<string, string> = new Map(),
-) {
+): Record<string, unknown> {
   return {
     id: profilePublicId(profile.id),
     projectId: projectPublicId(profile.projectId),
@@ -286,6 +300,8 @@ function toMaintainerProfile(
     // flow. Presence is the fact the console needs; the grant's contents stay
     // server-side.
     workspaceLinkedAt: profile.linkGrant?.grantedAt ?? null,
+    noWorkspace: hasNoWorkspace(profile),
+    reviewAskedAt: profile.reviewAskedAt ?? null,
     maintainers: maintainers.map((m) => ({
       subjectId: m.subjectId,
       displayName: null,
@@ -331,7 +347,7 @@ export async function authorizeFor(
  *  acceptable here. LOCAL since OX5c — `openproduct.audit_log`, the context's
  *  own trail, replacing the platform events write (the last platform-schema
  *  write this worker made). Same type vocabulary; openproduct owns it now. */
-async function audit(
+export async function audit(
   deps: ProfileHandlerDeps,
   input: {
     orgId: string;
@@ -474,6 +490,44 @@ export async function handleGetProfile(
 // Authoring
 // ---------------------------------------------------------------------------
 
+/**
+ * What somebody writes about a new listing, read the same way whether it
+ * belongs to a workspace or to none (`own-listings.ts`). Anything wrong is
+ * put in `fields`; `columns` is only for when nothing is.
+ */
+export function parseNewListing(body: Record<string, unknown>, fields: Record<string, string[]>) {
+  const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
+  if (!slug || slug.length > MAX_SLUG || !SLUG_RE.test(slug)) {
+    fields.slug = ["Lowercase letters, digits and single hyphens"];
+  } else if (RESERVED_SLUGS.has(slug)) {
+    fields.slug = ["That name is reserved"];
+  }
+
+  const tagline = typeof body.tagline === "string" ? body.tagline.trim() : null;
+  if (tagline && tagline.length > MAX_TAGLINE) fields.tagline = [`At most ${MAX_TAGLINE} characters`];
+
+  const pitch = typeof body.pitch === "string" ? body.pitch : null;
+  if (pitch && pitch.length > MAX_PITCH) fields.pitch = [`At most ${MAX_PITCH} characters`];
+
+  const liveUrl = httpsUrl(body.liveUrl);
+  if (body.liveUrl !== undefined && liveUrl === undefined) fields.liveUrl = ["Must be an absolute https URL"];
+
+  const stack = parseStack(body.stack, fields);
+  return {
+    columns: async () => {
+      const pitchBody = pitch === null ? null : canonicalDocBody(pitch);
+      return {
+        slug,
+        tagline,
+        pitchBody,
+        pitchDigest: pitchBody === null ? null : await docDigest(pitchBody),
+        liveUrl: liveUrl ?? null,
+        stack: stack ?? [],
+      };
+    },
+  };
+}
+
 export async function handleCreateProfile(
   env: Env,
   request: Request,
@@ -490,25 +544,9 @@ export async function handleCreateProfile(
   }
 
   const fields: Record<string, string[]> = {};
-  const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
-  if (!slug || slug.length > MAX_SLUG || !SLUG_RE.test(slug)) {
-    fields.slug = ["Lowercase letters, digits and single hyphens"];
-  } else if (RESERVED_SLUGS.has(slug)) {
-    fields.slug = ["That name is reserved"];
-  }
-
-  const tagline = typeof body.tagline === "string" ? body.tagline.trim() : null;
-  if (tagline && tagline.length > MAX_TAGLINE) fields.tagline = [`At most ${MAX_TAGLINE} characters`];
-
-  const pitch = typeof body.pitch === "string" ? body.pitch : null;
-  if (pitch && pitch.length > MAX_PITCH) fields.pitch = [`At most ${MAX_PITCH} characters`];
-
+  const words = parseNewListing(body, fields);
   const repoUrl = httpsUrl(body.repoUrl);
   if (body.repoUrl !== undefined && repoUrl === undefined) fields.repoUrl = ["Must be an absolute https URL"];
-  const liveUrl = httpsUrl(body.liveUrl);
-  if (body.liveUrl !== undefined && liveUrl === undefined) fields.liveUrl = ["Must be an absolute https URL"];
-
-  const stack = parseStack(body.stack, fields);
   if (typeof body.grant !== "string" || body.grant.length === 0) {
     fields.grant = ["Required listing link grant"];
   }
@@ -557,13 +595,12 @@ export async function handleCreateProfile(
     return errorResponse("conflict", "This project already has a listing", 409, requestId);
   }
 
-  const canonical = pitch === null ? null : canonicalDocBody(pitch);
   const profile = await deps.repo
     .createProfile({
       id: (deps.generateId ?? generateId)(),
       orgId,
       projectId,
-      slug,
+      ...(await words.columns()),
       linkGrant: storedGrant,
       // openproduct.profiles.created_by is TEXT, not UUID (1160 migration —
       // the join_links.minted_by / organization_invitations.invited_by
@@ -572,12 +609,7 @@ export async function handleCreateProfile(
       // which kind it was.
       // eslint-disable-next-line no-restricted-syntax
       createdBy: actor.subjectId,
-      tagline,
-      pitchBody: canonical,
-      pitchDigest: canonical === null ? null : await docDigest(canonical),
       repoUrl: repoUrl ?? null,
-      liveUrl: liveUrl ?? null,
-      stack: stack ?? [],
     })
     .catch((error: unknown) => {
       // The global slug index is the one race a caller can lose to a stranger.
@@ -734,6 +766,7 @@ export async function handleUpdateProfile(
   const category = parseFacet("category", body.category, fields);
   const hosting = parseFacet("hosting", body.hosting, fields);
   const pricing = parseFacet("pricing", body.pricing, fields);
+  if (repoUrl !== undefined && repoIsFixed(existing, repoUrl)) fields.repoUrl = [OWN_LISTING_REPO_FIXED];
   if (Object.keys(fields).length > 0) return validationError(requestId, fields);
 
   const updated = await deps.repo
@@ -846,6 +879,27 @@ export async function handleReviewProfile(
   return successResponse({ profile: toMaintainerProfile(reviewed, openings, maintainers) }, requestId);
 }
 
+/** What stands where a workspace's word would, for a listing that has none. */
+export interface OwnListingFacts {
+  /** Somebody on its crew holds a proof of its repository. */
+  readonly proven: boolean;
+  /** Another product is live for the same repository. */
+  readonly listed: boolean;
+}
+
+/** Null for a listing with a workspace, which costs no read. */
+export async function ownListingFacts(profile: ProfileRecord, deps: Pick<ProfileHandlerDeps, "repo">): Promise<OwnListingFacts | null> {
+  if (!hasNoWorkspace(profile)) return null;
+  const proof = await deps.repo.getListingProof(profile.id as Uuid);
+  if (!proof) return { proven: false, listed: false };
+  const listed = await deps.repo.findLiveListingOfRepo({
+    repoId: proof.repoId,
+    addresses: repoAddressSpellings(proof.name),
+    except: profile.id as Uuid,
+  });
+  return { proven: true, listed: listed !== null };
+}
+
 /** Why this profile cannot go public right now, in the order a human fixes them.
  *
  * The workspace gate (OW4) is first and is now a STORED fact (OX5): the link
@@ -863,9 +917,15 @@ export function publishBlockers(
    * rather than the person.
    */
   decision?: PublishDecision | null,
+  /** What `ownListingFacts` found. Only a listing with no workspace reads it,
+   *  and one whose facts were not asked for counts as not proven. */
+  own?: OwnListingFacts | null,
 ): PublishBlocker[] {
   const blockers: PublishBlocker[] = [];
-  if (!profile.linkGrant) blockers.push("workspace_link_required");
+  if (hasNoWorkspace(profile)) {
+    if (!own?.proven) blockers.push("repo_proof_required");
+    if (own?.listed) blockers.push("repo_already_listed");
+  } else if (!profile.linkGrant) blockers.push("workspace_link_required");
   if (!profile.pitchBody) blockers.push("pitch_missing");
   // A listing without a repository IS a listing (openproduct-account, decided
   // 2026-09-03 on the first real walk): a founder lists a product before its
@@ -915,15 +975,20 @@ export async function handlePublishProfile(
   // TS1 — the ladder, consulted once and carried through. The level and the
   // unreviewed count are read together because the cap only matters for a
   // maker who has never been cleared, and the level is what says so.
+  const own = hasNoWorkspace(existing);
+  if (own && !ownListingsOn(env)) return errorResponse("not_found", "Not found", 404, requestId);
   const level = (await deps.repo.getTrustLevel(actor.subjectId))?.level ?? DEFAULT_TRUST_LEVEL;
-  const decision = publishDecision({
-    level,
-    alreadyReviewed: existing.reviewedAt !== null,
-    unreviewedListings:
-      level === "new" ? await deps.repo.countUnreviewedPublished(actor.subjectId) : 0,
-  });
+  const alreadyReviewed = existing.reviewedAt !== null;
+  const decision = own
+    ? ownPublishDecision({ level, alreadyReviewed })
+    : publishDecision({
+        level,
+        alreadyReviewed,
+        unreviewedListings:
+          level === "new" ? await deps.repo.countUnreviewedPublished(actor.subjectId) : 0,
+      });
 
-  const blockers = publishBlockers(existing, decision);
+  const blockers = publishBlockers(existing, decision, await ownListingFacts(existing, deps));
   if (blockers.length > 0) {
     return errorResponse("precondition_failed", "This listing cannot be published yet", 412, requestId, {
       blockers,
@@ -931,11 +996,18 @@ export async function handlePublishProfile(
   }
 
   const now = (deps.now ?? (() => new Date()))();
-  const published = await deps.repo.publishProfile(orgId, profileId, now.toISOString(), actor.subjectId, {
-    components,
-    allowWithoutReview: !decision.requiresReview,
-    indexable: decision.indexable,
-  });
+  const published = await deps.repo
+    .publishProfile(orgId, profileId, now.toISOString(), actor.subjectId, {
+      components,
+      allowWithoutReview: !decision.requiresReview,
+      indexable: decision.indexable,
+    })
+    .catch((error: unknown) => {
+      // Two products for one repository, published at once: the index let one
+      // through, and the read below says so to the other.
+      if (own && String(error).includes("openproduct_profiles_live_repo_idx")) return null;
+      throw error;
+    });
   if (!published) {
     // The repository re-asserts both gates in its WHERE clause. Landing here
     // means the row changed under us between the read and the write — a
@@ -943,7 +1015,7 @@ export async function handlePublishProfile(
     // answer with the real reason rather than a generic conflict.
     const current = await deps.repo.getProfileForOrg(orgId, profileId);
     return errorResponse("precondition_failed", "This listing cannot be published yet", 412, requestId, {
-      blockers: current ? publishBlockers(current, decision) : ["awaiting_review"],
+      blockers: current ? publishBlockers(current, decision, await ownListingFacts(current, deps)) : ["awaiting_review"],
     });
   }
 
@@ -1080,7 +1152,7 @@ export async function handleRecordRepoObservation(
   // The informational blocker list is now exactly the gate publish will apply
   // (OX5): the workspace fact is the stored link grant, read locally, so this
   // one-round-trip answer can no longer diverge from the real gate.
-  const blockers = publishBlockers(recorded);
+  const blockers = publishBlockers(recorded, null, await ownListingFacts(recorded, deps));
   return successResponse(
     { profile: toMaintainerProfile(recorded, openings, maintainers), blockers },
     requestId,
@@ -1352,6 +1424,10 @@ export async function handleSetLinkGrant(
 
   const auth = await authorizeFor(env, actor, "write", profileId, deps, requestId);
   if (!auth.ok) return auth.response;
+
+  // A listing with no workspace has none to be linked to, and the row could
+  // not hold the grant.
+  if (hasNoWorkspace(existing)) return errorResponse("not_found", "Not found", 404, requestId);
 
   if (typeof body.grant !== "string" || body.grant.length === 0) {
     return validationError(requestId, { grant: ["Required listing link grant"] });

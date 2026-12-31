@@ -32,7 +32,9 @@ import {
   PROVIDER_CREATE_PATH,
   PROVIDER_START_PATH,
   REPO_PROOFS_PATH,
+  OWN_LISTINGS_API,
   mcpChallenge,
+  ownListingRoute,
   type ResolvedAgentCredential,
 } from "@openproduct/contracts";
 
@@ -408,6 +410,8 @@ export function classifyWrite(pathname: string, method: string): WriteClassifica
   ) {
     return { action: "profile-write", target: null };
   }
+  // Making a listing with no workspace.
+  if (pathname === OWN_LISTINGS_API.mine) return { action: "listing-write", target: null };
   // CG3 — naming somebody on a listing is a write ABOUT A PERSON, so it is
   // bounded like every other one. Same rule as a listing edit: it is the
   // maintainer's own listing, and the honest version of it is occasional.
@@ -1390,7 +1394,11 @@ export async function route(
   options?: RouteOptions,
 ): Promise<Response> {
   const requestId = resolveRequestId(request);
-  const pathname = new URL(request.url).pathname;
+  // A listing with no workspace is addressed by its own id. That address is
+  // turned into its maker route here, before anything looks at the path, so
+  // sign-in, limits, uploads, the repository read and the purges are the ones
+  // every listing gets.
+  const pathname = ownListingRoute(new URL(request.url).pathname);
 
   if (pathname === "/health") {
     // RS1 — health stopped being a list of things that are CONFIGURED and

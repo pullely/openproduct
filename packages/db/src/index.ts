@@ -29,6 +29,7 @@ export type {
   AgentUploadTicket,
   ConsumedOAuthCode,
   RepoProofRecord,
+  ListingToReviewRecord,
   CreateAgentCredentialInput,
   IssueOAuthCodeInput,
   OAuthClientRecord,
