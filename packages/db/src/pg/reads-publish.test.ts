@@ -456,11 +456,33 @@ describe("revokeWorkspaceEligibility — the visibility_narrowed consequence (OX
     // Idempotent: the second delivery matches nothing.
     expect(await repo.revokeWorkspaceEligibility(ORG)).toEqual([]);
   });
+
+  it("leaves a public listing with no grant up, beside a linked one it takes down", async () => {
+    await seedPublished();
+    await seedPublished(PROFILE_TWO, PROJECT_TWO, "second-thing");
+    await repo.setProfileLinkGrant(PROFILE_TWO, {
+      doorRef: "tok_two",
+      grantedBy: ADMIN,
+      grantedAt: NOW,
+      workspaceVisibility: "public",
+    });
+
+    expect(await repo.revokeWorkspaceEligibility(ORG)).toEqual([PROFILE_TWO]);
+
+    expect((await repo.getPublicProfile("acme-thing"))!.visibility).toBe("public");
+    expect(await repo.getPublicProfile("second-thing")).toBeNull();
+  });
 });
 
 describe("listListedOrgIds — the reconcile's set (LX6)", () => {
-  it("lists the orgs with a public or granted listing, and drops them once revoked", async () => {
+  it("lists the orgs with a linked listing, and drops them once revoked", async () => {
     await seedPublished();
+    await repo.setProfileLinkGrant(PROFILE, {
+      doorRef: "tok_door",
+      grantedBy: ADMIN,
+      grantedAt: NOW,
+      workspaceVisibility: "public",
+    });
     await repo.createProfile({
       id: PROFILE_TWO, orgId: ORG_OTHER, projectId: PROJECT_TWO, slug: "other-thing",
       createdBy: ACTOR, tagline: null, pitchBody: null, pitchDigest: null, stack: [],
@@ -470,6 +492,11 @@ describe("listListedOrgIds — the reconcile's set (LX6)", () => {
 
     await repo.revokeWorkspaceEligibility(ORG);
     expect(await repo.listListedOrgIds()).toEqual([ORG_OTHER]);
+  });
+
+  it("does not ask about an org whose only listing is public with no grant", async () => {
+    await seedPublished();
+    expect(await repo.listListedOrgIds()).toEqual([]);
   });
 
   it("does not list an org whose only listing is a private draft with no grant", async () => {

@@ -3087,10 +3087,15 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // One statement, both consequences: no grant to publish against, and no
       // page still serving. A private workspace with a live listing is the
       // drift the visibility_narrowed event exists to prevent.
+      //
+      // THE GRANT IS WHAT MAKES A LISTING THE PLATFORM'S TO TAKE DOWN. A row
+      // without one was never linked, or is not linked any more, so nothing
+      // the platform says about a workspace is about it: a public listing
+      // with no grant stays up.
       const res = await sql.execute<{ id: string }>(
         `UPDATE openproduct.profiles
             SET link_grant = NULL, visibility = 'private', updated_at = now()
-          WHERE org_id = $1 AND (link_grant IS NOT NULL OR visibility = 'public')
+          WHERE org_id = $1 AND link_grant IS NOT NULL
          RETURNING id`,
         [orgId],
       );
@@ -3103,7 +3108,7 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // would change, so the sweep asks about nothing it could not act on.
       const res = await sql.execute<{ org_id: string }>(
         `SELECT DISTINCT org_id FROM openproduct.profiles
-          WHERE link_grant IS NOT NULL OR visibility = 'public'
+          WHERE link_grant IS NOT NULL
           ORDER BY org_id`,
         [],
       );

@@ -2466,11 +2466,13 @@ export interface OpenproductRepository {
   /** Store the platform's verified link attestation (S4/S5). */
   setProfileLinkGrant(profileId: Uuid, grant: StoredLinkGrant): Promise<ProfileRecord | null>;
   /** The workspace narrowed to private (seam `workspace.visibility_narrowed`,
-   *  OX5c): every listing in the org loses its grant AND its public page in
-   *  one statement — a private workspace with a live listing is exactly the
-   *  drift the event exists to prevent. Returns the affected profile ids. */
+   *  OX5c): every LINKED listing in the org loses its grant AND its public
+   *  page in one statement — a private workspace with a live listing is
+   *  exactly the drift the event exists to prevent. A listing with no grant
+   *  is not the platform's to take down and is left alone. Returns the
+   *  affected profile ids. */
   revokeWorkspaceEligibility(orgId: Uuid): Promise<string[]>;
-  /** LX6 — every org with a listing that is public or holds a link grant: what the reconcile asks the platform about. */
+  /** LX6 — every org with a listing that holds a link grant: what the reconcile asks the platform about. */
   listListedOrgIds(): Promise<string[]>;
 
   // ---- synced from Orunbase (SC-4, seam S14) ----
