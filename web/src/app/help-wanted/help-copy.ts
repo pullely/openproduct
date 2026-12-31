@@ -15,3 +15,6 @@ export const HELP_DESCRIPTION =
   "Projects built in the open that want help now: one-off asks with the time each takes, quick polls, and open seats on a crew. Free to browse.";
 
 export const CONTRIBUTORS_GUIDE = "/blog/how-to-find-contributors-for-open-source-projects";
+
+/** The other half of the pair: for the person looking for a project. */
+export const FIND_A_PROJECT_GUIDE = "/blog/how-to-find-an-open-source-project-to-contribute-to";
