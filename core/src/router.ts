@@ -29,7 +29,14 @@ import {
   handleConsumeUploadTicket,
   type AgentCredentialDeps,
 } from "./handlers/agent-credentials.js";
-import { handleGetSignInWays, type AccountHandlerDeps } from "./handlers/accounts.js";
+import {
+  handleAddSignInWay,
+  handleCreateAccount,
+  handleGetSignInWays,
+  handleIdentifyProvider,
+  handleRemoveSignInWay,
+  type AccountHandlerDeps,
+} from "./handlers/accounts.js";
 import { repoFor } from "./db.js";
 import { startRequestScope, type RequestScope } from "./request.js";
 
@@ -467,6 +474,11 @@ const AGENT_UPLOAD_TICKETS_PATH = "/internal/openproduct/agent-upload-tickets";
 const AGENT_UPLOAD_TICKET_CONSUME_PATH = "/internal/openproduct/agent-upload-tickets/consume";
 // How the asker can sign in: names and dates, for their settings page.
 const ME_SIGN_IN_PATH = "/internal/openproduct/me/sign-in";
+const ME_SIGN_IN_WAY_RE = /^\/internal\/openproduct\/me\/sign-in\/([a-z]{1,32})$/;
+// Signing in with GitHub or Google. No actor: nobody is signed in yet, and only
+// the gateway, which asked the provider, reaches these.
+const AUTH_PROVIDER_IDENTIFY_PATH = "/internal/openproduct/auth/provider/identify";
+const AUTH_PROVIDER_CREATE_PATH = "/internal/openproduct/auth/provider/create";
 const ME_OAUTH_GRANTS_PATH = "/internal/openproduct/me/oauth-grants";
 const ME_AGENT_CREDENTIALS_PATH = "/internal/openproduct/me/agent-credentials";
 const ME_AGENT_CREDENTIAL_RE = /^\/internal\/openproduct\/me\/agent-credentials\/(agc_[A-Za-z0-9_-]{1,64})$/;
@@ -820,6 +832,17 @@ async function dispatch(
     return url.pathname === AUTH_SIGN_UP_PATH
       ? handleSignUp(env, request, requestId, deps)
       : handleVerify(env, request, requestId, deps);
+  }
+
+  if (url.pathname === AUTH_PROVIDER_IDENTIFY_PATH || url.pathname === AUTH_PROVIDER_CREATE_PATH) {
+    if (request.method !== "POST") return methodNotAllowed(requestId);
+    if (!env.PLATFORM_DB && !injected) {
+      return errorResponse("internal_error", "Service unavailable", 503, requestId);
+    }
+    const deps = (injected as unknown as AccountHandlerDeps) ?? ({ repo: repoFor(env, scope) } as AccountHandlerDeps);
+    return url.pathname === AUTH_PROVIDER_IDENTIFY_PATH
+      ? handleIdentifyProvider(env, request, requestId, deps)
+      : handleCreateAccount(env, request, requestId, deps);
   }
 
   // AC2b — the verifier read. No actor: the gateway is asking on behalf of
@@ -1564,8 +1587,15 @@ async function meRoutes(
 
   const path = url.pathname;
   if (path === ME_SIGN_IN_PATH) {
-    if (request.method !== "GET") return methodNotAllowed(requestId);
-    return handleGetSignInWays(env, requestId, actor, deps as unknown as AccountHandlerDeps);
+    const accountDeps = deps as unknown as AccountHandlerDeps;
+    if (request.method === "GET") return handleGetSignInWays(env, requestId, actor, accountDeps);
+    if (request.method === "POST") return handleAddSignInWay(env, request, requestId, actor, accountDeps);
+    return methodNotAllowed(requestId);
+  }
+  const signInWay = ME_SIGN_IN_WAY_RE.exec(path);
+  if (signInWay) {
+    if (request.method !== "DELETE") return methodNotAllowed(requestId);
+    return handleRemoveSignInWay(env, requestId, actor, signInWay[1]!, deps as unknown as AccountHandlerDeps);
   }
   // MC1 — the person's own agents, and their Allow on the consent screen.
   if (path === ME_OAUTH_GRANTS_PATH || path === ME_AGENT_CREDENTIALS_PATH || ME_AGENT_CREDENTIAL_RE.test(path)) {

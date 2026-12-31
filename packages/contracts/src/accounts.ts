@@ -73,3 +73,70 @@ export function signInWaysOf(
   if ((account?.home ?? "orunbase") === "orunbase") ways.push({ way: "orunbase", addedAt: null });
   return ways;
 }
+
+// ─── signing in with a provider (step 5) ──────────────────────────────────
+//
+// The provider answers "who is this", and there are three things to do next:
+//
+//   the id leads to an account   sign in to it
+//   it leads nowhere             ask first: a new account, or one they have?
+//   they are adding a way in     ask first: add it to this account?
+//
+// The question is what stops one person ending up with two accounts, so a
+// first sign-in never makes one by itself. While they answer, a PENDING way in
+// is held: the provider's id, behind a one-time token in their own browser,
+// for fifteen minutes.
+
+/** The website's address a provider sends people back to, on every environment. */
+export const PROVIDER_CALLBACK_PATH = "/auth/provider/callback";
+
+/** The gateway's three doors: where to send somebody, who came back, and make the account. */
+export const PROVIDER_START_PATH = "/v1/openproduct/auth/provider/start";
+export const PROVIDER_COMPLETE_PATH = "/v1/openproduct/auth/provider/complete";
+export const PROVIDER_CREATE_PATH = "/v1/openproduct/auth/provider/create";
+/** The asker's own ways in, on the signed-in plane. */
+export const ME_SIGN_IN_PATH = "/v1/openproduct/me/sign-in";
+
+export const PENDING_WAY_PREFIX = "opw_";
+export const PENDING_WAY_TTL_MS = 15 * 60 * 1000;
+
+export function isPendingWayToken(value: unknown): value is string {
+  return typeof value === "string" && /^opw_[A-Za-z0-9_-]{43}$/.test(value);
+}
+
+export function pendingWayExpiry(now: number): string {
+  return new Date(now + PENDING_WAY_TTL_MS).toISOString();
+}
+
+/** A new account's id: the shape every subject id here has, made by nobody else. */
+export function mintSubjectId(): string {
+  return `usr_${crypto.randomUUID().replace(/-/g, "")}`;
+}
+
+/** What `complete` answers. `name` is the provider's word for them: shown once, never stored. */
+export type ProviderOutcome =
+  | { outcome: "signed_in"; token: string; expiresAt: string }
+  | { outcome: "pending"; pending: string; name: string | null }
+  | { outcome: "known" };
+
+/** What adding a way in came to. `expired` is a pending way that was spent, or took too long. */
+export const ADD_WAY_OUTCOMES = ["added", "already", "taken", "full", "expired"] as const;
+export type AddWayOutcome = (typeof ADD_WAY_OUTCOMES)[number];
+
+/** The sentence for each, on the settings page. */
+export function addWaySentence(outcome: AddWayOutcome | "known", provider: SignInProvider): string {
+  const name = SIGN_IN_WAY_WORDS[provider];
+  switch (outcome) {
+    case "added":
+      return `${name} is connected. You can sign in with it from now on.`;
+    case "already":
+      return `${name} was already connected to this account.`;
+    case "taken":
+    case "known":
+      return `That ${name} account already signs in to an openproduct account. Sign out here and continue with ${name} to see which one.`;
+    case "full":
+      return `This account has a different ${name} account connected. Remove that one first.`;
+    case "expired":
+      return `Connecting ${name} took too long, and nothing changed. Try again.`;
+  }
+}

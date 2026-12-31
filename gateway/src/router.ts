@@ -25,7 +25,15 @@
 // epic's status doc), and the Durable-Object rate counter (see ratelimit.ts).
 
 import type { WriteAction } from "@openproduct/contracts";
-import { AGENT_UPLOAD_PATH_PREFIX, MCP_SIGNED_IN_PATH, mcpChallenge, type ResolvedAgentCredential } from "@openproduct/contracts";
+import {
+  AGENT_UPLOAD_PATH_PREFIX,
+  MCP_SIGNED_IN_PATH,
+  PROVIDER_COMPLETE_PATH,
+  PROVIDER_CREATE_PATH,
+  PROVIDER_START_PATH,
+  mcpChallenge,
+  type ResolvedAgentCredential,
+} from "@openproduct/contracts";
 
 import type { Env } from "./env.js";
 import { errorResponse, methodNotAllowed, notFound, resolveRequestId, successResponse } from "./http.js";
@@ -49,6 +57,7 @@ import {
   handleSignOut as handleAuthSignOut,
 } from "./auth.js";
 import { resolveSubjectByEmail } from "./auth-seam.js";
+import { handleProviderComplete, handleProviderCreate, handleProviderStart } from "./provider-sign-in.js";
 import { verifyPassword } from "./password.js";
 import { hashPassword } from "./password.js";
 import { anonKey, rateLimitGate } from "./ratelimit.js";
@@ -1450,6 +1459,20 @@ export async function route(
           verifyPassword: options?.verifyPassword ?? verifyPassword,
         })
       : handleAuthSignOut(request, env, env.CORE, requestId);
+  }
+
+  // Continue with GitHub, Continue with Google: beside the password door and
+  // for the same reasons, never cached and with no bearer yet.
+  if (pathname === PROVIDER_START_PATH) {
+    if (request.method !== "POST") return methodNotAllowed(requestId);
+    return handleProviderStart(request, env, requestId);
+  }
+  if (pathname === PROVIDER_COMPLETE_PATH || pathname === PROVIDER_CREATE_PATH) {
+    if (request.method !== "POST") return methodNotAllowed(requestId);
+    if (!env.CORE) return errorResponse("internal_error", "Service unavailable", 503, requestId);
+    return pathname === PROVIDER_COMPLETE_PATH
+      ? handleProviderComplete(request, env, env.CORE, requestId)
+      : handleProviderCreate(request, env, env.CORE, requestId);
   }
 
   // AG1 — the agent surface. Before the public read branch because it is a

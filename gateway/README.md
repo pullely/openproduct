@@ -66,6 +66,7 @@ platform. It applies CORS, rate limits and auth, then forwards to the
 | GET | `/v1/media/{sha256}.{png,jpg,webp}`, `/v1/media/{sha256}/w{width}.webp` | Media bytes from R2 |
 | POST | `/mcp` | MCP server, tools `list_products`, `get_product`, `list_facets` |
 | POST | `/v1/openproduct/auth/{sign-up,verify,sign-in,sign-out}` | Password auth plane |
+| POST | `/v1/openproduct/auth/provider/{start,complete,create}` | Continue with GitHub and Google |
 | various | `/v1/openproduct/me/**`, `/listings/{slug}/people`, `/reports/**`, `/threads/**`, `/comments`, `/posts/{id}/vote` | Signed-in contributor, roster, moderation and discussion routes |
 | various | `/v1/organizations/{org}/openproduct/profiles/**` | Maker routes for a listing, including media upload and `POST .../repo-check` (the S8 repository read) |
 | POST | `/seam/v1/{join-requests,workspace-events,workspace-purge,project-events}` | Signed platform webhooks (S6, S7, S14) |
@@ -116,6 +117,8 @@ gateway holds no wired resource IDs. The compatibility flag
 | `LISTING_SEAM_SECRET` | secret | Delivered by `secrets-live` from the `integrations/listing-seam/<env>` escrow doc (`secretsWorker: openproduct-gateway`) |
 | `OPENPRODUCT_AUTH_SEAM_SECRET` | secret | Key for the subject-by-email seam call; unset means sign-in refuses |
 | `GITHUB_TOKEN` | secret, optional | Raises the GitHub rate limit for ingestion |
+| `GITHUB_SIGN_IN_CLIENT_ID`, `GITHUB_SIGN_IN_CLIENT_SECRET` | secrets, optional | Both must be set for Continue with GitHub; otherwise it answers 503 |
+| `GOOGLE_SIGN_IN_CLIENT_ID`, `GOOGLE_SIGN_IN_CLIENT_SECRET` | secrets, optional | The same for Google |
 | `SCREENSHOT_CAPTURE_URL`, `SCREENSHOT_CAPTURE_TOKEN` | secrets, optional | Both must be set for screenshot capture to run |
 
 ## Develop

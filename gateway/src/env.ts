@@ -115,6 +115,17 @@ export interface Env {
    */
   OPENPRODUCT_AUTH_SEAM_SECRET?: string;
   /**
+   * Continue with GitHub, Continue with Google. Each pair is what the provider
+   * gave out when openproduct was registered with it, stored as secrets per
+   * environment. ABSENT, EITHER HALF: that way in does not exist here, and
+   * starting it answers 503. The website draws a button only where
+   * `NEXT_PUBLIC_SIGN_IN_PROVIDERS` names the provider.
+   */
+  GITHUB_SIGN_IN_CLIENT_ID?: string;
+  GITHUB_SIGN_IN_CLIENT_SECRET?: string;
+  GOOGLE_SIGN_IN_CLIENT_ID?: string;
+  GOOGLE_SIGN_IN_CLIENT_SECRET?: string;
+  /**
    * LC5 — where digest deliveries are posted, signed with the seam secret.
    *
    * ABSENT MEANS NO SENDING, deliberately: LC5's done-when says that if the

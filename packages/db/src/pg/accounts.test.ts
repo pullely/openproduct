@@ -130,3 +130,25 @@ describe("what a row can hold", () => {
     expect(await repo.createAccount({ subjectId: ADMIN, provider: "github", providerId: "42", at: LATER })).toBe(true);
   });
 });
+
+describe("a way in that is waiting for an answer", () => {
+  const HELD = { tokenHash: "h".repeat(64), provider: "github", providerId: "42", at: NOW, expiresAt: "2026-08-17T12:15:00.000Z" } as const;
+
+  it("is taken once", async () => {
+    await repo.holdPendingWay(HELD);
+    expect(await repo.takePendingWay(HELD.tokenHash, "2026-08-17T12:05:00.000Z")).toEqual({ provider: "github", providerId: "42" });
+    expect(await repo.takePendingWay(HELD.tokenHash, "2026-08-17T12:05:00.000Z")).toBeNull();
+  });
+
+  it("is worth nothing after its fifteen minutes, and goes when the next one is held", async () => {
+    await repo.holdPendingWay(HELD);
+    expect(await repo.takePendingWay(HELD.tokenHash, HELD.expiresAt)).toBeNull();
+    await repo.holdPendingWay({ ...HELD, tokenHash: "i".repeat(64), at: LATER, expiresAt: "2026-08-18T12:15:00.000Z" });
+    const left = await db.query(`SELECT token_hash FROM openproduct.pending_ways`);
+    expect(left.rows).toEqual([{ token_hash: "i".repeat(64) }]);
+  });
+
+  it("cannot hold an address", async () => {
+    await expect(repo.holdPendingWay({ ...HELD, providerId: "ada@example.com" })).rejects.toThrow(/pending_ways_id_check/);
+  });
+});

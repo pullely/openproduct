@@ -3013,6 +3013,12 @@ export interface OpenproductRepository {
   createAccount(input: { subjectId: string; provider: SignInProviderName; providerId: string; at: string }): Promise<boolean>;
   /** Add a way into an account that exists. */
   addSignInWay(input: { subjectId: string; provider: SignInProviderName; providerId: string; at: string }): Promise<AddSignInWayOutcome>;
+  /** Hold a proven provider id while the person says which account it is for.
+   *  Clears the ones nobody answered for in time. */
+  holdPendingWay(input: { tokenHash: string; provider: SignInProviderName; providerId: string; at: string; expiresAt: string }): Promise<void>;
+  /** Take it, EXACTLY ONCE: the row is deleted by the statement that reads it.
+   *  Null means spent, expired or never held. */
+  takePendingWay(tokenHash: string, at: string): Promise<{ provider: SignInProviderName; providerId: string } | null>;
   /** Take a way out. False when it was not there, or when it is the last way
    *  in: one statement on one row, so two removals cannot take both. */
   removeSignInWay(subjectId: string, provider: SignInProviderName): Promise<boolean>;

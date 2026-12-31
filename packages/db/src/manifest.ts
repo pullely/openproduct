@@ -692,5 +692,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: accounts, one row per recorded account with who made its id and the GitHub and Google ids that lead to it, filled from everybody known today; no address, and never without a way in",
     },
+    {
+      id: "2370_openproduct_pending_ways",
+      context: "openproduct",
+      path: "2370_openproduct_pending_ways/up.sql",
+      checksum:
+        "fe6badda91d577c0d9bca7db5599795f4b51025541341eafd479be16eed25855",
+      description:
+        "openproduct: pending_ways, a GitHub or Google id somebody just proved, held for fifteen minutes while they say which account it is for",
+    },
   ],
 };

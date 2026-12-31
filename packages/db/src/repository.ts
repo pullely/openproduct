@@ -6637,6 +6637,26 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       return holder === input.subjectId ? "already" : "taken";
     },
 
+    async holdPendingWay(input) {
+      await sql.execute(`DELETE FROM openproduct.pending_ways WHERE expires_at <= $1`, [input.at]);
+      await sql.execute(
+        `INSERT INTO openproduct.pending_ways (token_hash, provider, provider_id, created_at, expires_at)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [input.tokenHash, input.provider, input.providerId, input.at, input.expiresAt],
+      );
+    },
+
+    async takePendingWay(tokenHash, at) {
+      const res = await sql.execute<{ provider: string; provider_id: string }>(
+        `DELETE FROM openproduct.pending_ways
+          WHERE token_hash = $1 AND expires_at > $2
+        RETURNING provider, provider_id`,
+        [tokenHash, at],
+      );
+      const row = res.rows[0];
+      return row ? { provider: row.provider as SignInProviderName, providerId: row.provider_id } : null;
+    },
+
     async removeSignInWay(subjectId, provider) {
       const { id, addedAt } = SIGN_IN_COLUMNS[provider];
       const other = SIGN_IN_COLUMNS[provider === "github" ? "google" : "github"];
