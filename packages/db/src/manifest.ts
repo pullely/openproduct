@@ -674,5 +674,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: product_posts.image_ref, image_alt, image_width, image_height, one picture on a post with what it shows, all four or none (RD-4)",
     },
+    {
+      id: "2360_openproduct_orunbase_links",
+      context: "openproduct",
+      path: "2360_openproduct_orunbase_links/up.sql",
+      checksum:
+        "b6fc6ee7362dedb885693aca3f2f4eff714cb75eae9e78095dbba44facf93400",
+      description:
+        "openproduct: orunbase_links, one row per listing that follows an Orunbase project, filled from the grants stored on profiles today; the old columns stay and are still written",
+    },
   ],
 };
