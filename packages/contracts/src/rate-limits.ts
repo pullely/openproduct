@@ -71,6 +71,9 @@ export const AUTH_RATE_LIMITS = {
   authSignInSubject: { limit: 10, windowSec: 3600, keyedBy: "subject", guards: "sign-in to one account" },
   // Signing in with GitHub or Google: each round trip asks the provider twice.
   authProvider: { limit: 60, windowSec: 3600, keyedBy: "address", guards: "signing in with GitHub or Google" },
+  // Proving a repository: each try asks GitHub up to three times, out of the
+  // same allowance the hourly repository reads use.
+  repoProof: { limit: 20, windowSec: 3600, keyedBy: "subject", guards: "proving a repository" },
   // MC1 — the OAuth door. Registration is self-service and costs a row, so
   // it is bounded like sign-up; the token endpoint is called once an hour per
   // connected agent and on every refresh, so its ceiling only has to clear a

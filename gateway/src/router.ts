@@ -31,6 +31,7 @@ import {
   PROVIDER_COMPLETE_PATH,
   PROVIDER_CREATE_PATH,
   PROVIDER_START_PATH,
+  REPO_PROOFS_PATH,
   mcpChallenge,
   type ResolvedAgentCredential,
 } from "@openproduct/contracts";
@@ -58,6 +59,7 @@ import {
 } from "./auth.js";
 import { resolveSubjectByEmail } from "./auth-seam.js";
 import { handleProviderComplete, handleProviderCreate, handleProviderStart } from "./provider-sign-in.js";
+import { handleRepoProofs } from "./repo-proof.js";
 import { verifyPassword } from "./password.js";
 import { hashPassword } from "./password.js";
 import { anonKey, rateLimitGate } from "./ratelimit.js";
@@ -1473,6 +1475,12 @@ export async function route(
     return pathname === PROVIDER_COMPLETE_PATH
       ? handleProviderComplete(request, env, env.CORE, requestId)
       : handleProviderCreate(request, env, env.CORE, requestId);
+  }
+
+  // Proving a GitHub repository. Its own door rather than one of the signed-in
+  // plane's: those pass a body on to core as it came, and these never may.
+  if (pathname === REPO_PROOFS_PATH || pathname.startsWith(`${REPO_PROOFS_PATH}/`)) {
+    return handleRepoProofs(request, env, requestId, pathname);
   }
 
   // AG1 — the agent surface. Before the public read branch because it is a

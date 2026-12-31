@@ -701,5 +701,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: pending_ways, a GitHub or Google id somebody just proved, held for fifteen minutes while they say which account it is for",
     },
+    {
+      id: "2380_openproduct_repo_proofs",
+      context: "openproduct",
+      path: "2380_openproduct_repo_proofs/up.sql",
+      checksum:
+        "67a9c6e0d5dfaf67569e8e1c8ca21e5fc4dbe16df81684ca88983b8f3c33d575",
+      description:
+        "openproduct: repo_proofs, one row per person and GitHub repository they proved is theirs, and repo_proof_codes, the codes given out for it and not yet found; keyed by GitHub's number, codes as hashes only",
+    },
   ],
 };

@@ -67,6 +67,7 @@ platform. It applies CORS, rate limits and auth, then forwards to the
 | POST | `/mcp` | MCP server, tools `list_products`, `get_product`, `list_facets` |
 | POST | `/v1/openproduct/auth/{sign-up,verify,sign-in,sign-out}` | Password auth plane |
 | POST | `/v1/openproduct/auth/provider/{start,complete,create}` | Continue with GitHub and Google |
+| GET, POST | `/v1/openproduct/repo-proofs`, `/repo-proofs/{code,account,file}`, `/repo-proofs/{repoId}/check` | Prove that a public GitHub repository is yours. 404 unless `REPO_PROOF_ENABLED` is `"true"` |
 | various | `/v1/openproduct/me/**`, `/listings/{slug}/people`, `/reports/**`, `/threads/**`, `/comments`, `/posts/{id}/vote` | Signed-in contributor, roster, moderation and discussion routes |
 | various | `/v1/organizations/{org}/openproduct/profiles/**` | Maker routes for a listing, including media upload and `POST .../repo-check` (the S8 repository read) |
 | POST | `/seam/v1/{join-requests,workspace-events,workspace-purge,project-events}` | Signed platform webhooks (S6, S7, S14) |
@@ -86,7 +87,7 @@ platform. It applies CORS, rate limits and auth, then forwards to the
 - **Platform, over public HTTPS only:** api-edge (`PLATFORM_API_URL`) for
   `/v1/identity/me` and the subject-by-email seam call. The platform is never a
   binding.
-- **Outbound:** the GitHub API for repository observation, and the Cloudflare
+- **Outbound:** the GitHub API for repository observation and proofs, and the Cloudflare
   screenshot endpoint when `SCREENSHOT_CAPTURE_URL` is set.
 - **Build input:** [`openproduct-contracts`](../packages/contracts/README.md).
 - **Depended on by:** [`openproduct-web`](../web/README.md) (all reads and
@@ -116,7 +117,8 @@ gateway holds no wired resource IDs. The compatibility flag
 | `DIGEST_DELIVERY_URL` | optional | Where digest deliveries are posted; unset means nothing is sent |
 | `LISTING_SEAM_SECRET` | secret | Delivered by `secrets-live` from the `integrations/listing-seam/<env>` escrow doc (`secretsWorker: openproduct-gateway`) |
 | `OPENPRODUCT_AUTH_SEAM_SECRET` | secret | Key for the subject-by-email seam call; unset means sign-in refuses |
-| `GITHUB_TOKEN` | secret, optional | Raises the GitHub rate limit for ingestion |
+| `REPO_PROOF_ENABLED` | var, optional | `"true"` opens the repository proof routes; unset means they answer 404 |
+| `GITHUB_TOKEN` | secret, optional | Raises the GitHub rate limit for ingestion and repository proofs |
 | `GITHUB_SIGN_IN_CLIENT_ID`, `GITHUB_SIGN_IN_CLIENT_SECRET` | secrets, optional | Both must be set for Continue with GitHub; otherwise it answers 503 |
 | `GOOGLE_SIGN_IN_CLIENT_ID`, `GOOGLE_SIGN_IN_CLIENT_SECRET` | secrets, optional | The same for Google |
 | `SCREENSHOT_CAPTURE_URL`, `SCREENSHOT_CAPTURE_TOKEN` | secrets, optional | Both must be set for screenshot capture to run |

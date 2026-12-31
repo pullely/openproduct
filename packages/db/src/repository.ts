@@ -29,7 +29,15 @@ import {
   tombstoneSql,
   type SubjectColumn,
 } from "./subject-registry.js";
-import type { AccountHomeName, ProfileLink, SignInProviderName, TipLinkRecord } from "./types.js";
+import type {
+  AccountHomeName,
+  ProfileLink,
+  RepoProofLossName,
+  RepoProofMethodName,
+  RepoProofRecord,
+  SignInProviderName,
+  TipLinkRecord,
+} from "./types.js";
 import type {
   ActivityEventRecord,
   AgentCredentialRecord,
@@ -2000,6 +2008,45 @@ const SIGN_IN_COLUMNS: Record<SignInProviderName, { id: string; addedAt: string 
   github: { id: "github_id", addedAt: "github_added_at" },
   google: { id: "google_id", addedAt: "google_added_at" },
 };
+
+const REPO_PROOF_COLUMNS =
+  "github_repo_id, repo_name, github_owner_id, is_fork, method, code_hash, proven_at, checked_at, lost_at, lost_reason";
+
+interface RepoProofRow extends SqlRow {
+  github_repo_id: string;
+  repo_name: string;
+  github_owner_id: string;
+  is_fork: boolean;
+  method: string;
+  code_hash: string | null;
+  proven_at: string | Date;
+  checked_at: string | Date;
+  lost_at: string | Date | null;
+  lost_reason: string | null;
+}
+
+function repoProofOf(row: RepoProofRow): RepoProofRecord {
+  return {
+    repoId: row.github_repo_id,
+    name: row.repo_name,
+    ownerId: row.github_owner_id,
+    isFork: row.is_fork,
+    method: row.method as RepoProofMethodName,
+    codeHash: row.code_hash,
+    provenAt: iso(row.proven_at)!,
+    checkedAt: iso(row.checked_at)!,
+    lostAt: iso(row.lost_at),
+    lostReason: row.lost_reason as RepoProofLossName | null,
+  };
+}
+
+/** Proving a repository again starts its proof afresh, whichever way it was proven before. */
+const REPO_PROOF_REPLACES = `ON CONFLICT (subject_id, github_repo_id) DO UPDATE
+            SET repo_name = EXCLUDED.repo_name, github_owner_id = EXCLUDED.github_owner_id,
+                is_fork = EXCLUDED.is_fork, method = EXCLUDED.method, code_hash = EXCLUDED.code_hash,
+                proven_at = EXCLUDED.proven_at, checked_at = EXCLUDED.checked_at,
+                lost_at = NULL, lost_reason = NULL
+         RETURNING ${REPO_PROOF_COLUMNS}`;
 
 export function createOpenproductRepository(sql: SqlExecutor): OpenproductRepository {
   async function profileRow(text: string, params: unknown[]): Promise<ProfileRecord | null> {
@@ -6669,6 +6716,110 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         [subjectId],
       );
       return res.rows.length > 0;
+    },
+
+    async getAccountGithubId(subjectId) {
+      const res = await sql.execute<{ github_id: string | null }>(
+        `SELECT github_id FROM openproduct.accounts WHERE subject_id = $1`,
+        [subjectId],
+      );
+      return res.rows[0]?.github_id ?? null;
+    },
+
+    async holdRepoProofCode(input) {
+      await sql.execute(`DELETE FROM openproduct.repo_proof_codes WHERE expires_at <= $1`, [input.at]);
+      await sql.execute(
+        `INSERT INTO openproduct.repo_proof_codes
+           (subject_id, github_repo_id, github_owner_id, code_hash, created_at, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (subject_id, github_repo_id) DO UPDATE
+            SET github_owner_id = EXCLUDED.github_owner_id, code_hash = EXCLUDED.code_hash,
+                created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at`,
+        [input.subjectId, input.repoId, input.ownerId, input.codeHash, input.at, input.expiresAt],
+      );
+    },
+
+    async hasRepoProofCode(input) {
+      const res = await sql.execute<{ code_hash: string }>(
+        `SELECT code_hash FROM openproduct.repo_proof_codes
+          WHERE subject_id = $1 AND github_repo_id = $2 AND github_owner_id = $3 AND expires_at > $4`,
+        [input.subjectId, input.repoId, input.ownerId, input.at],
+      );
+      return res.rows.length > 0;
+    },
+
+    async proveRepoByCode(input) {
+      const res = await sql.execute<RepoProofRow>(
+        `WITH spent AS (
+           DELETE FROM openproduct.repo_proof_codes
+            WHERE subject_id = $1 AND github_repo_id = $2 AND github_owner_id = $3
+              AND code_hash = ANY($6::text[]) AND expires_at > $7::timestamptz
+           RETURNING code_hash
+         )
+         INSERT INTO openproduct.repo_proofs
+           (subject_id, github_repo_id, github_owner_id, repo_name, is_fork, method, code_hash, proven_at, checked_at)
+         SELECT $1::text, $2::text, $3::text, $4::text, $5::boolean, 'file', code_hash, $7::timestamptz, $7::timestamptz
+           FROM spent
+         ${REPO_PROOF_REPLACES}`,
+        [input.subjectId, input.repo.repoId, input.repo.ownerId, input.repo.name, input.repo.isFork, [...input.codeHashes], input.at],
+      );
+      return res.rows[0] ? repoProofOf(res.rows[0]) : null;
+    },
+
+    async proveRepoByAccount(input) {
+      const res = await sql.execute<RepoProofRow>(
+        `INSERT INTO openproduct.repo_proofs
+           (subject_id, github_repo_id, github_owner_id, repo_name, is_fork, method, code_hash, proven_at, checked_at)
+         VALUES ($1, $2, $3, $4, $5, 'account', NULL, $6, $6)
+         ${REPO_PROOF_REPLACES}`,
+        [input.subjectId, input.repo.repoId, input.repo.ownerId, input.repo.name, input.repo.isFork, input.at],
+      );
+      return repoProofOf(res.rows[0]!);
+    },
+
+    async getRepoProof(subjectId, repoId) {
+      const res = await sql.execute<RepoProofRow>(
+        `SELECT ${REPO_PROOF_COLUMNS} FROM openproduct.repo_proofs WHERE subject_id = $1 AND github_repo_id = $2`,
+        [subjectId, repoId],
+      );
+      return res.rows[0] ? repoProofOf(res.rows[0]) : null;
+    },
+
+    async listRepoProofs(subjectId) {
+      const res = await sql.execute<RepoProofRow>(
+        `SELECT ${REPO_PROOF_COLUMNS} FROM openproduct.repo_proofs
+          WHERE subject_id = $1 ORDER BY proven_at DESC, github_repo_id`,
+        [subjectId],
+      );
+      return res.rows.map(repoProofOf);
+    },
+
+    async recordRepoProofCheck(input) {
+      // A lost proof keeps the name and the owner it was proven under: what
+      // the repository is called by somebody else is not this person's.
+      const res = await sql.execute<RepoProofRow>(
+        `UPDATE openproduct.repo_proofs
+            SET checked_at = $5::timestamptz,
+                lost_at = CASE WHEN $6::text IS NULL THEN NULL ELSE COALESCE(lost_at, $5::timestamptz) END,
+                lost_reason = $6::text,
+                repo_name = COALESCE($7::text, repo_name),
+                github_owner_id = COALESCE($8::text, github_owner_id),
+                is_fork = COALESCE($9::boolean, is_fork)
+          WHERE subject_id = $1 AND github_repo_id = $2 AND method = $3 AND proven_at = $4::timestamptz
+         RETURNING ${REPO_PROOF_COLUMNS}`,
+        [
+          input.subjectId,
+          input.proof.repoId,
+          input.proof.method,
+          input.proof.provenAt,
+          input.at,
+          input.loss,
+          input.repo?.name ?? null,
+          input.repo?.ownerId ?? null,
+          input.repo?.isFork ?? null,
+        ],
+      );
+      return res.rows[0] ? repoProofOf(res.rows[0]) : null;
     },
 
     async issueAuthSession(input) {

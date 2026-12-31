@@ -126,6 +126,13 @@ export interface Env {
   GOOGLE_SIGN_IN_CLIENT_ID?: string;
   GOOGLE_SIGN_IN_CLIENT_SECRET?: string;
   /**
+   * Proving that a GitHub repository is somebody's (`repo-proof.ts`). Must be
+   * the string "true". ABSENT, or anything else: the routes do not exist here
+   * and answer 404. Not declared in wrangler.jsonc, so turning it on is
+   * something a person does to one environment.
+   */
+  REPO_PROOF_ENABLED?: string;
+  /**
    * LC5 — where digest deliveries are posted, signed with the seam secret.
    *
    * ABSENT MEANS NO SENDING, deliberately: LC5's done-when says that if the

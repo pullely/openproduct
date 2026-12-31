@@ -28,6 +28,7 @@ export type {
   AgentIdempotencyRecord,
   AgentUploadTicket,
   ConsumedOAuthCode,
+  RepoProofRecord,
   CreateAgentCredentialInput,
   IssueOAuthCodeInput,
   OAuthClientRecord,

@@ -152,6 +152,13 @@ export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
   ME_SIGN_IN_WAY_RE: { DELETE: excluded("credentials") },
   AUTH_PROVIDER_IDENTIFY_PATH: { POST: excluded("credentials") },
   AUTH_PROVIDER_CREATE_PATH: { POST: excluded("credentials") },
+  // Proving a repository: what the gateway read on GitHub, written down by it.
+  REPO_PROOFS_INTERNAL_PATH: { GET: excluded("observation") },
+  REPO_PROOF_CODE_PATH: { POST: excluded("observation") },
+  REPO_PROOF_ACCOUNT_PATH: { POST: excluded("observation") },
+  REPO_PROOF_FILE_PATH: { POST: excluded("observation") },
+  REPO_PROOF_RE: { GET: excluded("observation") },
+  REPO_PROOF_CHECK_RE: { POST: excluded("observation") },
   ME_OAUTH_GRANTS_PATH: { POST: excluded("agent_credentials") },
   ME_AGENT_CREDENTIALS_PATH: { GET: excluded("agent_credentials"), POST: excluded("agent_credentials") },
   ME_AGENT_CREDENTIAL_RE: { DELETE: excluded("agent_credentials") },

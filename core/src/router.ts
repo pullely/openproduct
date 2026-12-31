@@ -37,6 +37,15 @@ import {
   handleRemoveSignInWay,
   type AccountHandlerDeps,
 } from "./handlers/accounts.js";
+import {
+  handleAskRepoProofCode,
+  handleCheckRepoProof,
+  handleGetRepoProof,
+  handleListRepoProofs,
+  handleProveRepoByAccount,
+  handleProveRepoByFile,
+  type RepoProofHandlerDeps,
+} from "./handlers/repo-proofs.js";
 import { repoFor } from "./db.js";
 import { startRequestScope, type RequestScope } from "./request.js";
 
@@ -479,6 +488,14 @@ const ME_SIGN_IN_WAY_RE = /^\/internal\/openproduct\/me\/sign-in\/([a-z]{1,32})$
 // the gateway, which asked the provider, reaches these.
 const AUTH_PROVIDER_IDENTIFY_PATH = "/internal/openproduct/auth/provider/identify";
 const AUTH_PROVIDER_CREATE_PATH = "/internal/openproduct/auth/provider/create";
+// Whose a GitHub repository is. Not under `/me`, on purpose: the gateway passes
+// `/me` on as the caller sent it, and these say what the gateway read itself.
+const REPO_PROOFS_INTERNAL_PATH = "/internal/openproduct/repo-proofs";
+const REPO_PROOF_CODE_PATH = "/internal/openproduct/repo-proofs/code";
+const REPO_PROOF_ACCOUNT_PATH = "/internal/openproduct/repo-proofs/account";
+const REPO_PROOF_FILE_PATH = "/internal/openproduct/repo-proofs/file";
+const REPO_PROOF_RE = /^\/internal\/openproduct\/repo-proofs\/([1-9][0-9]{0,19})$/;
+const REPO_PROOF_CHECK_RE = /^\/internal\/openproduct\/repo-proofs\/([1-9][0-9]{0,19})\/check$/;
 const ME_OAUTH_GRANTS_PATH = "/internal/openproduct/me/oauth-grants";
 const ME_AGENT_CREDENTIALS_PATH = "/internal/openproduct/me/agent-credentials";
 const ME_AGENT_CREDENTIAL_RE = /^\/internal\/openproduct\/me\/agent-credentials\/(agc_[A-Za-z0-9_-]{1,64})$/;
@@ -1134,6 +1151,10 @@ async function dispatch(
     return meRoutes(request, url, env, requestId, scope, injected);
   }
 
+  if (url.pathname === REPO_PROOFS_INTERNAL_PATH || url.pathname.startsWith(`${REPO_PROOFS_INTERNAL_PATH}/`)) {
+    return repoProofRoutes(request, url.pathname, env, requestId, scope, injected);
+  }
+
   // The report door (openproduct-commons TS0): subject-keyed and org-free for
   // the same reason /me is — the only authority it uses is "this subject".
   // Before the maintainer family so `reports` never parses as an org segment.
@@ -1558,6 +1579,41 @@ async function reportRoutes(
     return handleSubmitReport(env, request, requestId, actor, deps);
   }
   return notFound(requestId, url.pathname);
+}
+
+/** Whose a GitHub repository is: the asker's own proofs, written by the gateway. */
+async function repoProofRoutes(
+  request: Request,
+  path: string,
+  env: Env,
+  requestId: string,
+  scope: RequestScope,
+  injected?: ProfileHandlerDeps,
+): Promise<Response> {
+  const actor = resolveActor(request);
+  if (!actor) return errorResponse("unauthenticated", "Missing actor context", 401, requestId);
+  if (!env.PLATFORM_DB && !injected) {
+    return errorResponse("internal_error", "Service unavailable", 503, requestId);
+  }
+  const deps = (injected as unknown as RepoProofHandlerDeps) ?? ({ repo: repoFor(env, scope) } as RepoProofHandlerDeps);
+
+  const one = REPO_PROOF_RE.exec(path);
+  if (path === REPO_PROOFS_INTERNAL_PATH || one) {
+    if (request.method !== "GET") return methodNotAllowed(requestId);
+    return one ? handleGetRepoProof(env, requestId, actor, one[1]!, deps) : handleListRepoProofs(env, requestId, actor, deps);
+  }
+  const check = REPO_PROOF_CHECK_RE.exec(path);
+  const write =
+    path === REPO_PROOF_CODE_PATH
+      ? handleAskRepoProofCode
+      : path === REPO_PROOF_ACCOUNT_PATH
+        ? handleProveRepoByAccount
+        : path === REPO_PROOF_FILE_PATH
+          ? handleProveRepoByFile
+          : null;
+  if (!check && !write) return notFound(requestId, path);
+  if (request.method !== "POST") return methodNotAllowed(requestId);
+  return check ? handleCheckRepoProof(env, request, requestId, actor, check[1]!, deps) : write!(env, request, requestId, actor, deps);
 }
 
 /**

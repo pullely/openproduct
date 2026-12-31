@@ -1773,6 +1773,34 @@ export interface AccountRecord {
  */
 export type AddSignInWayOutcome = "added" | "already" | "taken" | "full";
 
+/** `account`: their GitHub account owns it. `file`: their code was in a file there. */
+export type RepoProofMethodName = "account" | "file";
+/** Why a proof stopped being true. */
+export type RepoProofLossName = "not_public" | "owner_changed" | "github_disconnected" | "code_missing";
+
+/** What is kept of GitHub's answer about a public repository. */
+export interface ProvenRepoInput {
+  readonly repoId: string;
+  readonly name: string;
+  readonly ownerId: string;
+  readonly isFork: boolean;
+}
+
+/** One person's proof that a GitHub repository is theirs. */
+export interface RepoProofRecord {
+  readonly repoId: string;
+  readonly name: string;
+  readonly ownerId: string;
+  readonly isFork: boolean;
+  readonly method: RepoProofMethodName;
+  /** The hash of the code that proved it. Null for `account`. */
+  readonly codeHash: string | null;
+  readonly provenAt: string;
+  readonly checkedAt: string;
+  readonly lostAt: string | null;
+  readonly lostReason: RepoProofLossName | null;
+}
+
 export interface AuthSessionRecord {
   subjectId: string;
   expiresAt: string;
@@ -3022,6 +3050,29 @@ export interface OpenproductRepository {
   /** Take a way out. False when it was not there, or when it is the last way
    *  in: one statement on one row, so two removals cannot take both. */
   removeSignInWay(subjectId: string, provider: SignInProviderName): Promise<boolean>;
+
+  // ─── whose a GitHub repository is ────────────────────────────────────────
+
+  /** The GitHub account that leads here, or null. For comparing with a
+   *  repository's owner: never sent out. */
+  getAccountGithubId(subjectId: string): Promise<string | null>;
+  /** Keep the hash of a code just given out. A new one replaces the last for
+   *  the same person and repository. Clears the ones past their time. */
+  holdRepoProofCode(input: { subjectId: string; repoId: string; ownerId: string; codeHash: string; at: string; expiresAt: string }): Promise<void>;
+  /** Is a code still waiting, for this repository under this owner? */
+  hasRepoProofCode(input: { subjectId: string; repoId: string; ownerId: string; at: string }): Promise<boolean>;
+  /** Spend the waiting code if it is among these, and record the proof, in
+   *  ONE statement. Null when it is not, is too old, or the owner changed. */
+  proveRepoByCode(input: { subjectId: string; repo: ProvenRepoInput; codeHashes: readonly string[]; at: string }): Promise<RepoProofRecord | null>;
+  /** Record a proof by the person's own GitHub account. The caller compared the ids. */
+  proveRepoByAccount(input: { subjectId: string; repo: ProvenRepoInput; at: string }): Promise<RepoProofRecord>;
+  getRepoProof(subjectId: string, repoId: string): Promise<RepoProofRecord | null>;
+  /** Everything this person proved, lost ones included, newest first. */
+  listRepoProofs(subjectId: string): Promise<RepoProofRecord[]>;
+  /** Write down what a check of a proof found: `loss` null means it holds, and
+   *  `repo` is what GitHub says of it now. Null when the proof was replaced
+   *  since `proof` was read: what was found is about the old one. */
+  recordRepoProofCheck(input: { subjectId: string; proof: RepoProofRecord; at: string } & ({ loss: null; repo: ProvenRepoInput } | { loss: RepoProofLossName; repo: null })): Promise<RepoProofRecord | null>;
 
   // ─── AC2b — openproduct's own session ────────────────────────────────────
   //

@@ -1158,6 +1158,7 @@ export * from "./inbox.js";
  */
 export * from "./credentials.js";
 export * from "./accounts.js";
+export * from "./repo-proof.js";
 export * from "./sessions.js";
 
 /**
