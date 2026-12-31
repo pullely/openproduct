@@ -1317,6 +1317,8 @@ export * from "./product-links.js";
 export * from "./tip-links.js";
 /** SC-3 (openproduct-stages-crew) — crew roles, and the crew's own list. */
 export * from "./crew-roles.js";
+/** Joining a crew on openproduct itself: invites and seat requests. */
+export * from "./crew-invites.js";
 export * from "./orunbase-sync.js";
 /** AK-1 (openproduct-asks) — one-off help: asks, replies, credit. */
 export * from "./asks.js";

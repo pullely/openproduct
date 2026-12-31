@@ -51,7 +51,7 @@ import { startRequestScope, type RequestScope } from "./request.js";
 
 import type { ActorContext } from "./authorize.js";
 import type { Env } from "./env.js";
-import { readOnly } from "./env.js";
+import { crewInvitesOn, readOnly } from "./env.js";
 import { handleHealth } from "./handlers/health.js";
 import {
   handleSweepOutcome,
@@ -286,6 +286,18 @@ import {
   handleSetCrewRoles,
   type CrewHandlerDeps,
 } from "./handlers/crew.js";
+import {
+  handleAnswerCrewInvite,
+  handleDecideSeatRequest,
+  handleInviteToCrew,
+  handleLeaveCrew,
+  handleListCrewInvites,
+  handleMyCrewInvites,
+  handleRemoveFromCrew,
+  handleSeatRequest,
+  handleWithdrawCrewInvite,
+  type CrewInviteDeps,
+} from "./handlers/crew-invites.js";
 import {
   handleCloseAsk,
   handleDecideAskReply,
@@ -580,6 +592,18 @@ const PROFILE_LAUNCHES_RE =
 const PROFILE_LAUNCH_RE =
   /^\/internal\/openproduct\/orgs\/([^/]+)\/profiles\/([^/]+)\/launches\/([^/]+)$/;
 const ORG_ROSTER_SUBJECT_RE = /^\/internal\/openproduct\/listings\/([^/]+)\/people\/([^/]+)$/;
+// Joining a crew on openproduct itself. Keyed by slug like the roster: the
+// authority is a role on this listing, and no workspace is part of it.
+const LISTING_CREW_INVITES_RE = /^\/internal\/openproduct\/listings\/([^/]+)\/crew-invites$/;
+const LISTING_CREW_INVITE_RE = /^\/internal\/openproduct\/listings\/([^/]+)\/crew-invites\/([^/]+)$/;
+const LISTING_CREW_PERSON_RE = /^\/internal\/openproduct\/listings\/([^/]+)\/crew\/([^/]+)$/;
+const LISTING_SEAT_REQUEST_RE = /^\/internal\/openproduct\/listings\/([^/]+)\/seat-requests\/([^/]+)$/;
+// The person's own side: what they were invited to, their answer, a seat they
+// ask for, and leaving.
+const ME_CREW_INVITES_PATH = "/internal/openproduct/me/crew-invites";
+const ME_CREW_INVITE_ANSWER_RE = /^\/internal\/openproduct\/me\/crew-invites\/([^/]+)\/(accept|decline)$/;
+const ME_SEAT_REQUEST_RE = /^\/internal\/openproduct\/me\/seats\/([^/]+)\/request$/;
+const ME_CREW_RE = /^\/internal\/openproduct\/me\/crew\/([^/]+)$/;
 const ME_ROSTER_PATH = "/internal/openproduct/me/roster";
 const ME_ROSTER_ANSWER_RE = /^\/internal\/openproduct\/me\/roster\/([^/]+)\/(confirm|decline|leave)$/;
 // DS0 — the rebuild, deliberately NOT public: a read that writes is a read
@@ -794,7 +818,12 @@ export function routeLabel(pathname: string): string {
     .replace(/\/\d{4}-w\d{1,2}\b/gi, "/:week")
     .replace(/\/\d{4}-\d{2}-\d{2}\b/g, "/:day")
     .replace(/(\/projects|\/collections|\/topics)\/[^/]+/g, "$1/:slug")
-    .replace(/(\/people|\/contributors)\/[^/]+/g, "$1/:handle");
+    .replace(/\/me\/(crew-invites|crew)\/[^/]+/, "/me/$1/:slug")
+    .replace(/\/me\/seats\/[^/]+/, "/me/seats/:id")
+    .replace(/(\/people|\/contributors)\/[^/]+/g, "$1/:handle")
+    .replace(/(\/listings)\/[^/]+\/(crew-invites|crew|seat-requests)(\/[^/]+)?$/, (_all, head: string, kind: string, tail?: string) =>
+      `${head}/:slug/${kind}${tail ? "/:id" : ""}`,
+    );
 }
 
 async function dispatch(
@@ -1744,6 +1773,32 @@ async function meRoutes(
     );
   }
 
+  // Joining a crew on openproduct itself: the person's own side.
+  if (path === ME_CREW_INVITES_PATH || path.startsWith(`${ME_CREW_INVITES_PATH}/`) || ME_SEAT_REQUEST_RE.test(path) || ME_CREW_RE.test(path)) {
+    if (!crewInvitesOn(env)) return notFound(requestId, path);
+    const joinDeps = deps as unknown as CrewInviteDeps;
+    if (path === ME_CREW_INVITES_PATH) {
+      if (request.method !== "GET") return methodNotAllowed(requestId);
+      return handleMyCrewInvites(requestId, actor, joinDeps);
+    }
+    const inviteAnswer = ME_CREW_INVITE_ANSWER_RE.exec(path);
+    if (inviteAnswer) {
+      if (request.method !== "POST") return methodNotAllowed(requestId);
+      return handleAnswerCrewInvite(requestId, actor, inviteAnswer[1]!, inviteAnswer[2] as "accept" | "decline", joinDeps);
+    }
+    const seat = ME_SEAT_REQUEST_RE.exec(path);
+    if (seat) {
+      const openingId = parseRoleOpeningPublicId(seat[1]!);
+      if (!openingId) return notFound(requestId, path);
+      if (request.method !== "POST" && request.method !== "DELETE") return methodNotAllowed(requestId);
+      return handleSeatRequest(requestId, actor, openingId, request.method === "POST" ? "ask" : "withdraw", joinDeps);
+    }
+    const leaving = ME_CREW_RE.exec(path);
+    if (!leaving) return notFound(requestId, path);
+    if (request.method !== "DELETE") return methodNotAllowed(requestId);
+    return handleLeaveCrew(requestId, actor, leaving[1]!, joinDeps);
+  }
+
   const endorsedSlug = ME_ENDORSEMENT_SLUG_RE.exec(path);
   if (endorsedSlug) {
     // TS2 — THE SLUG MOVED FROM THE BODY INTO THE PATH. EN1 shipped
@@ -1920,6 +1975,32 @@ async function maintainerRoutes(
       decodeURIComponent(rosterCollection[1]!),
       deps as unknown as RosterHandlerDeps,
     );
+  }
+
+  // Joining a crew on openproduct itself: the crew's side. The bodies and the
+  // segments are checked in the handlers.
+  const crewInvites = LISTING_CREW_INVITES_RE.exec(path);
+  const crewInvite = LISTING_CREW_INVITE_RE.exec(path);
+  const crewPerson = LISTING_CREW_PERSON_RE.exec(path);
+  const seatRequest = LISTING_SEAT_REQUEST_RE.exec(path);
+  if (crewInvites || crewInvite || crewPerson || seatRequest) {
+    if (!crewInvitesOn(env)) return notFound(requestId, path);
+    const joinDeps = deps as unknown as CrewInviteDeps;
+    if (crewInvites) {
+      if (request.method === "GET") return handleListCrewInvites(requestId, actor, crewInvites[1]!, joinDeps);
+      if (request.method === "POST") return handleInviteToCrew(request, requestId, actor, crewInvites[1]!, joinDeps);
+      return methodNotAllowed(requestId);
+    }
+    if (crewInvite) {
+      if (request.method !== "DELETE") return methodNotAllowed(requestId);
+      return handleWithdrawCrewInvite(requestId, actor, crewInvite[1]!, crewInvite[2]!, joinDeps);
+    }
+    if (crewPerson) {
+      if (request.method !== "DELETE") return methodNotAllowed(requestId);
+      return handleRemoveFromCrew(requestId, actor, crewPerson[1]!, crewPerson[2]!, joinDeps);
+    }
+    if (request.method !== "PUT") return methodNotAllowed(requestId);
+    return handleDecideSeatRequest(request, requestId, actor, seatRequest![1]!, seatRequest![2]!, joinDeps);
   }
 
   // LC0 — the launch scheduler. Before ORG_PROFILE_RE so `/launches` never

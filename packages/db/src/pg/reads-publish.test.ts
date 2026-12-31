@@ -584,6 +584,13 @@ describe("eraseSubject — the subject's own exit, by the registry (OX5c; CS2)",
     await repo.inviteToRoster({ profileId: PROFILE, subjectId: ACTOR, roleLabel: "Maintainer", invitedBy: ADMIN, at: NOW });
     await repo.inviteToRoster({ profileId: PROFILE, subjectId: ADMIN, roleLabel: "Maintainer", invitedBy: ACTOR, at: NOW });
     await repo.retireRosterEdge(PROFILE, ADMIN, ACTOR, NOW);
+    // 2390 — invites to a crew, to them and from them. Written straight to the
+    // table: this listing is linked, and both are on its crew.
+    await sql.execute(
+      `INSERT INTO openproduct.crew_invites (profile_id, subject_id, handle, invited_by, invited_at)
+       VALUES ($1, $2, 'ada-leaves', $3, $4), ($1, $3, 'admin', $2, $4)`,
+      [PROFILE, ACTOR, ADMIN, NOW],
+    );
     await repo.setMaintainers(PROFILE, [{ subjectId: ACTOR, displayName: "Ada" }]);
     await repo.createCollection({ id: COLLECTION_X, slug: "ada-picks", title: "Ada's picks", blurb: null, curatorSubjectId: ACTOR, at: NOW });
     await repo.appendActivity({ id: ACTIVITY_X, profileId: PROFILE, kind: "thread", summary: "Opened a thread", actorSubjectId: ACTOR, source: "seam", occurredAt: NOW });

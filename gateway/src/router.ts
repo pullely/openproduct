@@ -205,6 +205,15 @@ const POST_VOTE_RE = /^\/v1\/openproduct\/posts\/([0-9a-fA-F-]{36})\/vote$/;
 /** CG3 — the maintainer's roster door. On the AUTHENTICATED plane: naming
  *  somebody on a listing is a write about a person, and it needs a subject. */
 const LISTING_ROSTER_RE = /^\/v1\/openproduct\/listings\/([A-Za-z0-9-]{1,64})\/people(?:\/[^/]+)?$/;
+/** Joining a crew on openproduct itself: the crew's side, by slug like the
+ *  roster above. The person's own side is under `/me`. Core answers 404 to
+ *  all of it while it is switched off. */
+const LISTING_CREW_RE =
+  /^\/v1\/openproduct\/listings\/([A-Za-z0-9-]{1,64})\/(?:crew-invites(?:\/[^/]+)?|crew\/[^/]+|seat-requests\/[^/]+)$/;
+/** A request for a seat. THE SEAT IS IN THE PATH, so a per-seat bound exists. */
+const ME_SEAT_REQUEST_RE = /^\/v1\/openproduct\/me\/seats\/(opr_[0-9a-f]{32})\/request$/;
+/** My answer to an invite, or my leaving a crew. */
+const ME_CREW_RE = /^\/v1\/openproduct\/me\/(?:crew-invites\/[^/]+\/(?:accept|decline)|crew\/[^/]+)$/;
 /**
  * TS3 — the report door and the moderation surface behind it.
  *
@@ -368,6 +377,15 @@ export function classifyWrite(pathname: string, method: string): WriteClassifica
   if (helpComment) return { action: "post", target: helpComment[1]! };
   if (ME_ASK_REPLY_NAMED_RE.test(pathname)) return { action: "profile-write", target: null };
 
+  // Asking for a seat is bounded as an answer to an ask is, per person and
+  // per seat. Answering an invite and leaving are about the person's own
+  // place; what a crew does here is a write on its own listing. How many
+  // invites a product sends in a day is bounded in core.
+  const seatRequest = ME_SEAT_REQUEST_RE.exec(pathname);
+  if (seatRequest) return { action: "post", target: seatRequest[1]! };
+  if (ME_CREW_RE.test(pathname)) return { action: "profile-write", target: null };
+  if (LISTING_CREW_RE.test(pathname)) return { action: "listing-write", target: null };
+
   // FL0 — a follow. NO TARGET BOUND, and that is the one place this departs
   // from the endorsement above: a target rule catches a brigade moving a
   // PUBLIC number, and a follower count ranks nothing and decides nothing
@@ -517,6 +535,7 @@ export function isPublicRoute(pathname: string): boolean {
 export function isAuthenticatedRoute(pathname: string): boolean {
   return (
     LISTING_ROSTER_RE.test(pathname) ||
+    LISTING_CREW_RE.test(pathname) ||
     ME_OPENPRODUCT_RE.test(pathname) ||
     REPORTS_RE.test(pathname) ||
     THREADS_WRITE_RE.test(pathname) ||
@@ -527,8 +546,9 @@ export function isAuthenticatedRoute(pathname: string): boolean {
 }
 
 export function internalPath(pathname: string): string | null {
-  // CG3 — the maintainer's roster door keeps its shape across the seam.
-  if (LISTING_ROSTER_RE.test(pathname)) {
+  // CG3 — the maintainer's roster door keeps its shape across the seam, and
+  // so does the crew's.
+  if (LISTING_ROSTER_RE.test(pathname) || LISTING_CREW_RE.test(pathname)) {
     return `/internal/openproduct${pathname.slice("/v1/openproduct".length)}`;
   }
   if (ME_OPENPRODUCT_RE.test(pathname)) {

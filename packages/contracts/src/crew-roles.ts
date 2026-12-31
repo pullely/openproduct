@@ -85,7 +85,7 @@ export interface CrewPerson {
   /** Changed only on Orunbase (an Orunbase admin, SC-4): no role picker. */
   locked: boolean;
   /** How they came onto the crew. */
-  source: "creator" | "seat" | "orunbase";
+  source: "creator" | "seat" | "orunbase" | "invite";
   /** Their own name, or the crew's word for them on the public roster;
    *  null when neither exists (the page writes "Someone on the crew"). */
   name: string | null;

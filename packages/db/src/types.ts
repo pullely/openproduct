@@ -1405,7 +1405,7 @@ export interface RecordApplicationInput {
 export type ListingRole = "lead" | "maintainer" | "member";
 
 /** How somebody came onto the crew (2290). */
-export type CrewSource = "creator" | "seat" | "orunbase";
+export type CrewSource = "creator" | "seat" | "orunbase" | "invite";
 
 /** SC-3 — one person on a crew, as the crew's own list reads it. The name is
  *  their own (`contributors`) or the crew's word for them on the public
@@ -1438,6 +1438,48 @@ export type CrewRoleChange =
   | { outcome: "changed"; from: ListingRole; to: ListingRole }
   | { outcome: "unchanged"; from: ListingRole; to: ListingRole }
   | { outcome: "absent" | "locked" | "last_lead" };
+
+// ─── joining a crew on openproduct itself (2390) ───
+//
+// `linked` below always means the same thing: the product has an Orunbase
+// link, its crew comes from there, and nothing was changed.
+
+/** What the crew's own doors need to know about a listing, draft or public. */
+export interface CrewListingRecord {
+  id: Uuid;
+  orgId: Uuid;
+  slug: string;
+}
+
+export interface InviteToCrewInput {
+  profileId: Uuid;
+  subjectId: string;
+  /** As the Lead typed it, checked and in lower case. */
+  handle: string;
+  invitedBy: string;
+  at: string;
+  /** The most invites in the day before `at`, counted from the audit log. */
+  perDay: number;
+}
+
+/** `waiting`: already invited, and nothing was written. */
+export type CrewInviteOutcome = "invited" | "waiting" | "on_crew" | "too_many" | "linked";
+
+export type CrewInviteAnswer = "joined" | "on_crew" | "absent" | "linked";
+
+/** `waiting`: already asked, and nothing was written. `declined`: the crew
+ *  said no to this person for this seat. `no_name`: they have not written a
+ *  name, so the crew could not tell who is asking. */
+export type SeatRequestOutcome =
+  | { outcome: "requested"; applicationId: string; profileId: Uuid; slug: string }
+  | { outcome: "waiting"; slug: string }
+  | { outcome: "on_crew" | "declined" | "no_name" | "linked" | "absent" };
+
+export type SeatDecision =
+  | { outcome: "decided"; subjectId: string; openingTitle: string | null; joined: boolean }
+  | { outcome: "answered" | "linked" | "absent" };
+
+export type CrewRemoval = "removed" | "last_lead" | "locked" | "linked" | "absent";
 
 // ─── SC-4 (openproduct-stages-crew): synced from Orunbase (seam S14) ───
 
@@ -2059,7 +2101,7 @@ export type SignalSourceName = "linked_repo" | "declared_repo" | "manifest" | "o
  * origin of a fact without being something you could ever poll. Kept as a
  * separate type so nothing can register a seam as a signal source.
  */
-export type ActivitySourceName = SignalSourceName | "seam";
+export type ActivitySourceName = SignalSourceName | "seam" | "crew";
 
 export interface SignalSourceRecord {
   profileId: string;
@@ -3400,6 +3442,40 @@ export interface OpenproductRepository {
     retiredBy: string,
     at: string,
   ): Promise<RosterEdgeRecord | null>;
+
+  // ---- joining a crew on openproduct itself (2390) ----
+  /** A listing by its slug, draft or public. The caller checks the crew role. */
+  getCrewListing(slug: string): Promise<CrewListingRecord | null>;
+  /** A Lead's invite. Refused for a linked product, for somebody on the crew,
+   *  and past the day's bound. */
+  inviteToCrew(input: InviteToCrewInput): Promise<CrewInviteOutcome>;
+  /** The product's open invites, newest first. */
+  listCrewInvites(profileId: Uuid): Promise<Array<{ handle: string; invitedAt: string }>>;
+  /** Takes an invite back. False when there is none for that handle. */
+  withdrawCrewInvite(profileId: Uuid, handle: string): Promise<boolean>;
+  /** One person's open invites, newest first, whatever the listing's state. */
+  listCrewInvitesFor(subjectId: string): Promise<Array<{ slug: string; tagline: string | null; invitedAt: string }>>;
+  /** The person's yes: onto the crew as a Member, and the invite is gone. */
+  acceptCrewInvite(profileId: Uuid, subjectId: string, at: string): Promise<CrewInviteAnswer>;
+  /** The person's no. The row goes, and nothing says it was there. */
+  declineCrewInvite(profileId: Uuid, subjectId: string): Promise<boolean>;
+  /** A person asks for an open seat on a listed product. */
+  requestSeat(input: { id: Uuid; subjectId: string; openingId: Uuid; at: string }): Promise<SeatRequestOutcome>;
+  /** They take it back, while it waits and only if this crew decides it. */
+  withdrawSeatRequest(subjectId: string, openingId: Uuid): Promise<boolean>;
+  /** The crew's answer, once. An acceptance puts the person on the crew as a
+   *  Member in the same statement. */
+  decideSeatRequest(input: {
+    profileId: Uuid;
+    applicationId: Uuid;
+    status: "approved" | "denied";
+    decidedBy: string;
+    at: string;
+  }): Promise<SeatDecision>;
+  /** Off the crew, by a Lead or by themselves. Never the last Lead. Their
+   *  place on the public roster ends with it. */
+  removeFromCrew(profileId: Uuid, subjectId: string, removedBy: string, at: string): Promise<CrewRemoval>;
+
   /** CG4's `contributes to`: confirmed edges on PUBLIC listings this subject
    *  holds, ever — retired included, because they did the work. */
   countRosterMemberships(subjectId: string): Promise<number>;

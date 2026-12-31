@@ -82,7 +82,12 @@ import type {
   CrewPageRecord,
   CrewPersonRecord,
   CrewRoleChange,
+  CrewInviteAnswer,
+  CrewInviteOutcome,
+  CrewRemoval,
   CrewSource,
+  SeatDecision,
+  SeatRequestOutcome,
   StoredLinkGrant,
   CreateProfileInput,
   MaintainerInput,
@@ -1031,6 +1036,16 @@ function latestUpvotesLateral(profileCol: string, sinceParam: string): string {
 function listed(alias: string): string {
   const a = alias ? `${alias}.` : "";
   return `${a}visibility = 'public' AND ${a}moderation_state = 'visible'`;
+}
+
+/**
+ * Does this listing have an Orunbase link? EITHER RECORD counts, the
+ * `orunbase_links` row or the grant on the listing, as in
+ * `revokeWorkspaceEligibility`.
+ */
+function linked(alias: string): string {
+  return `(${alias}.link_grant IS NOT NULL
+           OR EXISTS (SELECT 1 FROM openproduct.orunbase_links ol WHERE ol.profile_id = ${alias}.id))`;
 }
 
 /**
@@ -7918,6 +7933,289 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
         [profileId, subjectId, at, retiredBy],
       );
       return res.rows[0] ? rosterEdgeOf(res.rows[0]) : null;
+    },
+
+    // ---- joining a crew on openproduct itself (2390) ----
+    //
+    // Every write is ONE STATEMENT that reads the link, the crew and the row
+    // it acts on, so two answers at once cannot both count.
+
+    async getCrewListing(slug) {
+      const res = await sql.execute<{ id: string; org_id: string; slug: string }>(
+        `SELECT id, org_id, slug FROM openproduct.profiles WHERE lower(slug) = lower($1)`,
+        [slug],
+      );
+      const row = res.rows[0];
+      return row ? { id: row.id as Uuid, orgId: row.org_id as Uuid, slug: row.slug } : null;
+    },
+
+    async inviteToCrew(input) {
+      // The day's count is read from the audit log, where each invite sent is
+      // an entry, because an invite that was taken back has no row here.
+      const res = await sql.execute<{ outcome: string }>(
+        `WITH facts AS (
+           SELECT ${linked("p")} AS linked,
+                  EXISTS (SELECT 1 FROM openproduct.listing_maintainers lm
+                           WHERE lm.profile_id = p.id AND lm.subject_id = $2) AS on_crew,
+                  EXISTS (SELECT 1 FROM openproduct.crew_invites i
+                           WHERE i.profile_id = p.id AND i.subject_id = $2) AS waiting,
+                  (SELECT count(*) FROM openproduct.audit_log a
+                    WHERE a.profile_id = p.id
+                      AND a.type = 'openproduct.crew.invited'
+                      AND a.occurred_at > $5::timestamptz - interval '1 day') >= $6::int AS too_many
+             FROM openproduct.profiles p
+            WHERE p.id = $1
+         ),
+         written AS (
+           INSERT INTO openproduct.crew_invites (profile_id, subject_id, handle, invited_by, invited_at)
+           SELECT $1, $2, $3, $4, $5::timestamptz FROM facts
+            WHERE NOT linked AND NOT on_crew AND NOT waiting AND NOT too_many
+           ON CONFLICT (profile_id, subject_id) DO NOTHING
+           RETURNING subject_id
+         )
+         SELECT CASE
+                  WHEN f.linked THEN 'linked'
+                  WHEN f.on_crew THEN 'on_crew'
+                  WHEN EXISTS (SELECT 1 FROM written) THEN 'invited'
+                  WHEN f.too_many AND NOT f.waiting THEN 'too_many'
+                  ELSE 'waiting'
+                END AS outcome
+           FROM facts f`,
+        [input.profileId, input.subjectId, input.handle, input.invitedBy, input.at, input.perDay],
+      );
+      return (res.rows[0]?.outcome ?? "linked") as CrewInviteOutcome;
+    },
+
+    async listCrewInvites(profileId) {
+      const res = await sql.execute<{ handle: string; invited_at: string | Date }>(
+        `SELECT handle, invited_at FROM openproduct.crew_invites
+          WHERE profile_id = $1
+          ORDER BY invited_at DESC, handle
+          LIMIT 200`,
+        [profileId],
+      );
+      return res.rows.map((row) => ({ handle: row.handle, invitedAt: iso(row.invited_at)! }));
+    },
+
+    async withdrawCrewInvite(profileId, handle) {
+      const res = await sql.execute<{ handle: string }>(
+        `DELETE FROM openproduct.crew_invites WHERE profile_id = $1 AND handle = $2 RETURNING handle`,
+        [profileId, handle],
+      );
+      return res.rows.length > 0;
+    },
+
+    async listCrewInvitesFor(subjectId) {
+      // Whatever the listing's visibility, as with the roster: somebody asked
+      // to join a draft still has to be able to answer. One that was linked
+      // since is left out, because it can no longer be accepted.
+      const res = await sql.execute<{ slug: string; tagline: string | null; invited_at: string | Date }>(
+        `SELECT p.slug, p.tagline, i.invited_at
+           FROM openproduct.crew_invites i
+           JOIN openproduct.profiles p ON p.id = i.profile_id
+          WHERE i.subject_id = $1 AND NOT ${linked("p")}
+          ORDER BY i.invited_at DESC, p.slug
+          LIMIT 200`,
+        [subjectId],
+      );
+      return res.rows.map((row) => ({ slug: row.slug, tagline: row.tagline, invitedAt: iso(row.invited_at)! }));
+    },
+
+    async acceptCrewInvite(profileId, subjectId, at) {
+      const res = await sql.execute<{ outcome: string }>(
+        `WITH facts AS (
+           SELECT ${linked("p")} AS linked,
+                  EXISTS (SELECT 1 FROM openproduct.listing_maintainers lm
+                           WHERE lm.profile_id = p.id AND lm.subject_id = $2) AS on_crew,
+                  EXISTS (SELECT 1 FROM openproduct.crew_invites i
+                           WHERE i.profile_id = p.id AND i.subject_id = $2) AS invited
+             FROM openproduct.profiles p
+            WHERE p.id = $1
+         ),
+         taken AS (
+           DELETE FROM openproduct.crew_invites i
+            WHERE i.profile_id = $1 AND i.subject_id = $2
+              AND EXISTS (SELECT 1 FROM facts WHERE NOT linked)
+           RETURNING i.invited_by
+         ),
+         joined AS (
+           INSERT INTO openproduct.listing_maintainers (profile_id, subject_id, role, source, added_by)
+           SELECT $1, $2, 'member', 'invite', invited_by FROM taken
+           ON CONFLICT (profile_id, subject_id) DO NOTHING
+           RETURNING subject_id
+         ),
+         -- They are on the crew now, so a request of theirs that was still
+         -- waiting for it has its answer.
+         settled AS (
+           UPDATE openproduct.applications SET status = 'approved', updated_at = $3::timestamptz
+            WHERE profile_id = $1 AND subject_id IN (SELECT subject_id FROM joined)
+              AND status = 'pending' AND jr_request_ref IS NULL
+         )
+         SELECT CASE
+                  WHEN EXISTS (SELECT 1 FROM joined) THEN 'joined'
+                  WHEN f.on_crew THEN 'on_crew'
+                  WHEN f.invited AND f.linked THEN 'linked'
+                  ELSE 'absent'
+                END AS outcome
+           FROM facts f`,
+        [profileId, subjectId, at],
+      );
+      return (res.rows[0]?.outcome ?? "absent") as CrewInviteAnswer;
+    },
+
+    async declineCrewInvite(profileId, subjectId) {
+      const res = await sql.execute<{ handle: string }>(
+        `DELETE FROM openproduct.crew_invites WHERE profile_id = $1 AND subject_id = $2 RETURNING handle`,
+        [profileId, subjectId],
+      );
+      return res.rows.length > 0;
+    },
+
+    async requestSeat(input): Promise<SeatRequestOutcome> {
+      // `jr_request_ref` NULL is what makes the request this crew's to decide.
+      // A row still waiting on Orunbase, from before the product stood on its
+      // own, is taken over: nobody there can answer it any more.
+      const res = await sql.execute<{ outcome: string; id: string | null; profile_id: string; slug: string }>(
+        `WITH seat AS (
+           SELECT o.id AS opening_id, p.id AS profile_id, p.slug, ${linked("p")} AS linked,
+                  EXISTS (SELECT 1 FROM openproduct.listing_maintainers lm
+                           WHERE lm.profile_id = p.id AND lm.subject_id = $2) AS on_crew,
+                  EXISTS (SELECT 1 FROM openproduct.contributors c
+                           WHERE c.subject_id = $2 AND btrim(coalesce(c.display_name, '')) <> '') AS named,
+                  a.status,
+                  a.status = 'pending' AND a.jr_request_ref IS NULL AS waiting
+             FROM openproduct.role_openings o
+             JOIN openproduct.profiles p ON p.id = o.profile_id
+             LEFT JOIN openproduct.applications a ON a.role_opening_id = o.id AND a.subject_id = $2
+            WHERE o.id = $3 AND o.status = 'open' AND ${listed("p")}
+         ),
+         written AS (
+           INSERT INTO openproduct.applications (id, subject_id, profile_id, role_opening_id, jr_request_ref)
+           SELECT $1, $2, profile_id, opening_id, NULL FROM seat
+            WHERE NOT linked AND NOT on_crew AND named
+              AND status IS DISTINCT FROM 'denied' AND waiting IS NOT TRUE
+           ON CONFLICT (subject_id, role_opening_id) DO UPDATE
+             SET status = 'pending', jr_request_ref = NULL, updated_at = $4::timestamptz
+             WHERE applications.status <> 'denied'
+               AND NOT (applications.status = 'pending' AND applications.jr_request_ref IS NULL)
+           RETURNING id
+         )
+         SELECT CASE
+                  WHEN s.linked THEN 'linked'
+                  WHEN s.on_crew THEN 'on_crew'
+                  WHEN EXISTS (SELECT 1 FROM written) THEN 'requested'
+                  WHEN s.status = 'denied' THEN 'declined'
+                  WHEN NOT s.named AND s.waiting IS NOT TRUE THEN 'no_name'
+                  ELSE 'waiting'
+                END AS outcome,
+                (SELECT id FROM written) AS id, s.profile_id, s.slug
+           FROM seat s`,
+        [input.id, input.subjectId, input.openingId, input.at],
+      );
+      const row = res.rows[0];
+      if (!row) return { outcome: "absent" };
+      if (row.outcome === "requested") {
+        return { outcome: row.outcome, applicationId: row.id!, profileId: row.profile_id as Uuid, slug: row.slug };
+      }
+      // Also the second of two presses at once, which wrote nothing.
+      if (row.outcome === "waiting") return { outcome: row.outcome, slug: row.slug };
+      return { outcome: row.outcome as "on_crew" | "declined" | "no_name" | "linked" };
+    },
+
+    async withdrawSeatRequest(subjectId, openingId) {
+      const res = await sql.execute<{ id: string }>(
+        `UPDATE openproduct.applications SET status = 'withdrawn', updated_at = now()
+          WHERE subject_id = $1 AND role_opening_id = $2 AND status = 'pending' AND jr_request_ref IS NULL
+         RETURNING id`,
+        [subjectId, openingId],
+      );
+      return res.rows.length > 0;
+    },
+
+    async decideSeatRequest(input): Promise<SeatDecision> {
+      const res = await sql.execute<{
+        linked: boolean;
+        subject_id: string | null;
+        opening_title: string | null;
+        joined: boolean;
+      }>(
+        `WITH request AS (
+           SELECT a.id, ${linked("p")} AS linked
+             FROM openproduct.applications a
+             JOIN openproduct.profiles p ON p.id = a.profile_id
+            WHERE a.id = $2 AND a.profile_id = $1 AND a.jr_request_ref IS NULL
+         ),
+         decided AS (
+           UPDATE openproduct.applications a SET status = $3, updated_at = $5::timestamptz
+             FROM request r
+            WHERE a.id = r.id AND a.status = 'pending' AND a.jr_request_ref IS NULL AND NOT r.linked
+           RETURNING a.subject_id, a.role_opening_id
+         ),
+         joined AS (
+           INSERT INTO openproduct.listing_maintainers (profile_id, subject_id, role, source, added_by)
+           SELECT $1, subject_id, 'member', 'seat', $4 FROM decided WHERE $3 = 'approved'
+           ON CONFLICT (profile_id, subject_id) DO NOTHING
+           RETURNING subject_id
+         ),
+         -- An invite to somebody who is on the crew now has nothing to ask.
+         settled AS (
+           DELETE FROM openproduct.crew_invites
+            WHERE profile_id = $1 AND subject_id IN (SELECT subject_id FROM joined)
+         )
+         SELECT r.linked, d.subject_id, o.title AS opening_title,
+                EXISTS (SELECT 1 FROM joined) AS joined
+           FROM request r
+           LEFT JOIN decided d ON true
+           LEFT JOIN openproduct.role_openings o ON o.id = d.role_opening_id`,
+        [input.profileId, input.applicationId, input.status, input.decidedBy, input.at],
+      );
+      const row = res.rows[0];
+      if (!row) return { outcome: "absent" };
+      if (row.subject_id === null) return { outcome: row.linked ? "linked" : "answered" };
+      return { outcome: "decided", subjectId: row.subject_id, openingTitle: row.opening_title, joined: row.joined === true };
+    },
+
+    async removeFromCrew(profileId, subjectId, removedBy, at) {
+      // `leads` locks every Lead row first, as in `setCrewRole`: two Leads
+      // leaving at once are serialised, and the second is refused.
+      const res = await sql.execute<{ outcome: string }>(
+        `WITH leads AS (
+           SELECT subject_id FROM openproduct.listing_maintainers
+            WHERE profile_id = $1 AND role = 'lead'
+            FOR UPDATE
+         ),
+         target AS (
+           SELECT lm.role, lm.locked, ${linked("p")} AS linked,
+                  (SELECT count(*) FROM leads WHERE subject_id <> $2) AS other_leads
+             FROM openproduct.listing_maintainers lm
+             JOIN openproduct.profiles p ON p.id = lm.profile_id
+            WHERE lm.profile_id = $1 AND lm.subject_id = $2
+         ),
+         removed AS (
+           DELETE FROM openproduct.listing_maintainers lm
+            USING target t
+            WHERE lm.profile_id = $1 AND lm.subject_id = $2
+              AND NOT t.linked AND NOT t.locked
+              AND (t.role <> 'lead' OR t.other_leads > 0)
+           RETURNING lm.subject_id
+         ),
+         retired AS (
+           UPDATE openproduct.product_people pp
+              SET state = 'retired', retired_at = $4::timestamptz, retired_by = $3
+            WHERE pp.profile_id = $1
+              AND pp.state IN ('pending', 'confirmed')
+              AND pp.subject_id IN (SELECT subject_id FROM removed)
+         )
+         SELECT CASE
+                  WHEN EXISTS (SELECT 1 FROM removed) THEN 'removed'
+                  WHEN t.linked THEN 'linked'
+                  WHEN t.locked THEN 'locked'
+                  ELSE 'last_lead'
+                END AS outcome
+           FROM target t`,
+        [profileId, subjectId, removedBy, at],
+      );
+      return (res.rows[0]?.outcome ?? "absent") as CrewRemoval;
     },
 
     async countRosterMemberships(subjectId) {

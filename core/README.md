@@ -57,6 +57,7 @@ headers the gateway sets after resolving the bearer.
 | GET, PUT, POST, PATCH, DELETE | `/internal/openproduct/orgs/{org}/profiles/**` | Maker writes on a listing (publish, review, maintainers, link-grant, media, role-openings, launches, threads, repo-observation) |
 | various | `/internal/openproduct/me/**` | The signed-in contributor's own data |
 | various | `/internal/openproduct/listings/{slug}/people[/{subject}]` | A listing's roster |
+| various | `/internal/openproduct/listings/{slug}/{crew-invites[/{handle}],crew/{subject},seat-requests/{id}}` | Joining and leaving a crew on openproduct itself; 404 unless `OPENPRODUCT_CREW_INVITES` is `"true"` |
 | various | `/internal/openproduct/reports/**` | Reports, moderation acts, triage, flags and appeals |
 | POST, PUT, DELETE | `/internal/openproduct/threads/**`, `/comments`, `/posts/{id}/vote` | Discussion writes |
 | POST | `/internal/openproduct/auth/{sign-up,verify}` | Password sign-up and email verification |
@@ -104,6 +105,7 @@ From `wrangler.template.jsonc` and `src/env.ts`:
 | `OPENPRODUCT_FRESHNESS_THRESHOLD` | var, optional | How many listings make a window worth naming |
 | `WORKSPACE_PURGE_ENABLED` | var | Must be `"true"` for the purge route to delete anything; set per environment in `intent.yaml` (`environments.<env>.env`), rendered into the template's vars; off unless exactly `"true"` |
 | `READ_ONLY` | var, not templated | `"true"` makes every non-GET/HEAD request answer 503 (cutover freeze) |
+| `OPENPRODUCT_CREW_INVITES` | var, not templated | `"true"` turns on crew invites and seat requests for products with no Orunbase link; off unless exactly `"true"` |
 
 Placement is `smart` with an `apac` hint, so the worker runs near the database.
 `workers_dev` is off in stage and prod.

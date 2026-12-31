@@ -710,5 +710,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: repo_proofs, one row per person and GitHub repository they proved is theirs, and repo_proof_codes, the codes given out for it and not yet found; keyed by GitHub's number, codes as hashes only",
     },
+    {
+      id: "2390_openproduct_crew_invites",
+      context: "openproduct",
+      path: "2390_openproduct_crew_invites/up.sql",
+      checksum:
+        "6e7b0e231417185ff0f3a8edccfed5e6288ef090e436f462ce4a7983ff4c1b40",
+      description:
+        "openproduct: crew_invites, a Lead's open invite to one person, gone once it is answered or taken back; 'invite' as a way onto a crew; three inbox kinds about joining one",
+    },
   ],
 };

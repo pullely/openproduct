@@ -29,6 +29,10 @@ describe("the four kinds", () => {
       "ask.reply",
       "ask.accepted",
       "ask.thanked",
+      // Joining a crew on openproduct itself.
+      "crew.invite",
+      "crew.request",
+      "crew.answer",
     ]);
   });
 
@@ -45,6 +49,19 @@ describe("the four kinds", () => {
     for (const kind of ["ask.reply", "ask.accepted", "ask.thanked"] as const) {
       expect(inboxHref({ kind, targetKind: "listing", targetRef: "acme-thing" })).toBe("/acme-thing/asks");
     }
+  });
+
+  it("a row about joining a crew names the product and nobody, and goes where the reader can answer", () => {
+    const row = (kind: "crew.invite" | "crew.request" | "crew.answer") =>
+      ({ kind, actor: "ada", targetKind: "listing", targetRef: "acme-thing", figure: null }) as const;
+    expect(inboxSentence(row("crew.invite"))).toBe("acme-thing invited you to join its crew.");
+    expect(inboxSentence(row("crew.request"))).toBe("Somebody asked for a seat on acme-thing.");
+    // Not which answer: that is read on the page.
+    expect(inboxSentence(row("crew.answer"))).toBe("The crew of acme-thing answered your request for a seat.");
+    // A draft's page would be a 404 to somebody who was only invited.
+    expect(inboxHref(row("crew.invite"))).toBe("/me?section=seats");
+    expect(inboxHref(row("crew.answer"))).toBe("/me?section=seats");
+    expect(inboxHref(row("crew.request"))).toBe("/acme-thing");
   });
 
   it("a private thread's row names the product and the person, and links to the thread's own address", () => {

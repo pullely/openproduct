@@ -152,6 +152,7 @@ export const OPENPRODUCT_SUBJECT_REGISTRY: readonly SubjectColumn[] = [
   { table: "trust_levels", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "The ladder's assessment of them (TS1). Goes with them: CS-5 pseudonymises every record of them, so a returning subject starts where a new one does, and a level kept under a tombstone would apply to nobody." },
   { table: "listing_maintainers", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their membership of a listing's roster. The listing belongs to its workspace and stays (OX5c)." },
   { table: "product_people", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their consented place on a listing's public roster (CG3). Consent leaves with them." },
+  { table: "crew_invites", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their open invites to a crew, not yet answered. Nobody is left to answer them." },
   { table: "published_maintainers", column: "subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their credit line on a listing's page (CG3 reconciles it with consent; no consent, no line)." },
   { table: "collections", column: "curator_subject_id", class: "theirs", export: "rows", nullable: false, reason: "Their curation (XP3). Its items cascade with it." },
 
@@ -165,6 +166,7 @@ export const OPENPRODUCT_SUBJECT_REGISTRY: readonly SubjectColumn[] = [
   { table: "listing_maintainers", column: "added_by", class: "anonymise", export: "omit", nullable: false, reason: "Who added a maintainer — another maintainer's edge, carrying the adder." },
   { table: "product_people", column: "invited_by", class: "anonymise", export: "omit", nullable: false, reason: "Who invited a roster member — the edge is theirs, the inviter is context." },
   { table: "product_people", column: "retired_by", class: "anonymise", export: "omit", nullable: true, reason: "Who retired a roster member." },
+  { table: "crew_invites", column: "invited_by", class: "anonymise", export: "omit", nullable: false, reason: "Who sent an invite to a crew. The invite is the product's and still stands." },
   { table: "trust_levels", column: "set_by", class: "anonymise", export: "omit", nullable: false, reason: "Who set somebody else's level ('automatic' is not a subject and is untouched)." },
 
   // ── record: kept, pseudonymised, and the reason says why (CS-5, OS-5) ──

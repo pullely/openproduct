@@ -211,6 +211,12 @@ export function purgeTagsForWrite(pathname: string, action: string): string[] {
   // again within the document's sixty seconds. Purging the listing family on
   // every reply would spend the purge budget on a number few can see move.
   if (/^\/v1\/openproduct\/me\/asks\/[^/]+\/reply$/.test(pathname)) return [];
+  // A request for a seat is as private as a reply to an ask, and is counted
+  // the same way.
+  if (/^\/v1\/openproduct\/me\/seats\/[^/]+\/request$/.test(pathname)) return [];
+  // Leaving a crew, or being taken off one, ends that person's place on the
+  // public roster. The page and theirs must stop saying it.
+  if (/^\/v1\/openproduct\/(?:me\/crew|listings\/[^/]+\/crew)\/[^/]+$/.test(pathname)) return [TAG_LISTING, TAG_PEOPLE];
   // AK-1 — choosing to be named (or not) is what puts a name under Helped on
   // the product's page, and the person who chose is looking at that page.
   if (/^\/v1\/openproduct\/me\/ask-replies\/[^/]+\/named$/.test(pathname)) return [TAG_LISTING];
