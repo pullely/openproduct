@@ -29,6 +29,7 @@ import {
   handleConsumeUploadTicket,
   type AgentCredentialDeps,
 } from "./handlers/agent-credentials.js";
+import { handleGetSignInWays, type AccountHandlerDeps } from "./handlers/accounts.js";
 import { repoFor } from "./db.js";
 import { startRequestScope, type RequestScope } from "./request.js";
 
@@ -464,6 +465,8 @@ const AGENT_IDEMPOTENCY_STORE_PATH = "/internal/openproduct/agent-idempotency/st
 // MC4 — an image an agent PUTs, by one-time ticket. The gateway's alone.
 const AGENT_UPLOAD_TICKETS_PATH = "/internal/openproduct/agent-upload-tickets";
 const AGENT_UPLOAD_TICKET_CONSUME_PATH = "/internal/openproduct/agent-upload-tickets/consume";
+// How the asker can sign in: names and dates, for their settings page.
+const ME_SIGN_IN_PATH = "/internal/openproduct/me/sign-in";
 const ME_OAUTH_GRANTS_PATH = "/internal/openproduct/me/oauth-grants";
 const ME_AGENT_CREDENTIALS_PATH = "/internal/openproduct/me/agent-credentials";
 const ME_AGENT_CREDENTIAL_RE = /^\/internal\/openproduct\/me\/agent-credentials\/(agc_[A-Za-z0-9_-]{1,64})$/;
@@ -1560,6 +1563,10 @@ async function meRoutes(
     injected ?? { repo: repoFor(env, scope) };
 
   const path = url.pathname;
+  if (path === ME_SIGN_IN_PATH) {
+    if (request.method !== "GET") return methodNotAllowed(requestId);
+    return handleGetSignInWays(env, requestId, actor, deps as unknown as AccountHandlerDeps);
+  }
   // MC1 — the person's own agents, and their Allow on the consent screen.
   if (path === ME_OAUTH_GRANTS_PATH || path === ME_AGENT_CREDENTIALS_PATH || ME_AGENT_CREDENTIAL_RE.test(path)) {
     const agentDeps = (injected as unknown as AgentCredentialDeps) ?? ({ repo: deps.repo } as unknown as AgentCredentialDeps);

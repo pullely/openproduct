@@ -683,5 +683,14 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: orunbase_links, one row per listing that follows an Orunbase project, filled from the grants stored on profiles today; the old columns stay and are still written",
     },
+    {
+      id: "2365_openproduct_accounts",
+      context: "openproduct",
+      path: "2365_openproduct_accounts/up.sql",
+      checksum:
+        "a44876a82f2928163315e81aefa327f638539c60de19d10cc09e27da91db4c09",
+      description:
+        "openproduct: accounts, one row per recorded account with who made its id and the GitHub and Google ids that lead to it, filled from everybody known today; no address, and never without a way in",
+    },
   ],
 };
