@@ -2,7 +2,7 @@ import { fetchHelp } from "../help/help-api";
 import { FOCUS, PAGE_TITLE, SECTION_PAGE } from "../ui/design";
 import { FailurePanel } from "../ui/failure";
 import { AppLink } from "../ui/link";
-import { CONTRIBUTORS_COLLECTION, CONTRIBUTORS_GUIDE, HELP_HEADING } from "./help-copy";
+import { CONTRIBUTORS_COLLECTION, CONTRIBUTORS_GUIDE, FIND_A_PROJECT_GUIDE, HELP_HEADING } from "./help-copy";
 import { HelpList } from "./help-list";
 import { atSeatStage, seatsPath, type SeatStageFilter } from "./seats";
 
@@ -39,9 +39,13 @@ export async function HelpWantedView({ stage = "all" }: { stage?: SeatStageFilte
           <p className="m-0 -mt-1.5 mb-5 max-w-[68ch] text-[15px] leading-[1.6] text-copy">
             These come from people building a product in the open, so you can read the code before you offer anything. An
             ask is a one-off job with the time it takes, a poll is a quick opinion, and a seat is an ongoing role on the
-            crew. Open a card to see what is needed, then sign in to answer. For what each project needs in one line, see the collection of{" "}
+            crew. Open a card to see what is needed, then sign in to answer. Our{" "}
             <AppLink href={CONTRIBUTORS_COLLECTION} className={`text-foreground underline underline-offset-4 ${FOCUS}`}>
-              open source projects looking for contributors
+              collection of projects looking for contributors
+            </AppLink>{" "}
+            says what each needs in one line. New to this? Read{" "}
+            <AppLink href={FIND_A_PROJECT_GUIDE} className={`text-foreground underline underline-offset-4 ${FOCUS}`}>
+              how to find a project to contribute to
             </AppLink>
             . Need help on your own project? Read{" "}
             <AppLink href={CONTRIBUTORS_GUIDE} className={`text-foreground underline underline-offset-4 ${FOCUS}`}>

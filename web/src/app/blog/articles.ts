@@ -301,7 +301,7 @@ const FIND_CONTRIBUTORS: Article = {
     },
     {
       kind: "p",
-      text: "This guide walks through the steps in the order they pay off: make the project easy to understand, make the first task easy to find, ask for more than code, post the request where builders already look, and keep the people who show up. Three of the steps come with a template to copy: a good first issue, a one-off ask and an ongoing role.",
+      text: "This guide walks through the steps in the order they pay off: make the project easy to understand, make the first task easy to find, ask for more than code, post the request where builders already look, and keep the people who show up. Three of the steps come with a template to copy: a good first issue, a one-off ask and an ongoing role. Looking for a project to join instead? Read [how to find an open source project to contribute to](/blog/how-to-find-an-open-source-project-to-contribute-to).",
     },
     { kind: "h2", text: "1. Make the project understandable in a minute" },
     {
@@ -615,17 +615,176 @@ const BUILD_IN_PUBLIC: Article = {
   ],
 };
 
+const FIND_A_PROJECT: Article = {
+  slug: "how-to-find-an-open-source-project-to-contribute-to",
+  title: "How to find an open source project to contribute to",
+  metaTitle: "Find an open source project to contribute to",
+  description:
+    "How to find open source projects to contribute to: where to look, how to check a project is active, a first message to copy, and small jobs that aren't code.",
+  keyword: "find open source projects to contribute to",
+  keywords: ["open source projects to contribute to", "first open source contribution", "good first issue", "contribute without code", "help wanted"],
+  published: "2026-12-31",
+  updated: "2026-12-31",
+  checked: "2026-12-31",
+  body: [
+    {
+      kind: "p",
+      text: "The best first project is usually one you already use. You know what it is for, you have opinions about it, and you have probably met one of its rough edges. If nothing comes to mind, there are good places to search, and a five-minute check that tells you whether a project will answer you.",
+    },
+    {
+      kind: "p",
+      text: "This guide covers where to look, how to tell that a project is active, what to write first, and what you can do without writing code. If you are on the other side, with a project that needs people, read [how to find contributors](/blog/how-to-find-contributors-for-open-source-projects) instead.",
+    },
+    { kind: "h2", text: "1. Decide what you want from it" },
+    {
+      kind: "p",
+      text: "Projects differ, and so do the reasons for helping one. Pick yours before you search, because it rules out most of the list:",
+    },
+    {
+      kind: "ul",
+      items: [
+        "**To learn a language or tool:** look for a project with tests, reviews that explain things, and small open issues.",
+        "**To fix something that bothers you:** go to the tool that bothers you. You already have the context most newcomers lack.",
+        "**To meet people and join something:** look for a small project that says who runs it and what it needs next.",
+        "**To give an hour now and then:** look for one-off tasks with a time on them, not an open-ended role.",
+      ],
+    },
+    { kind: "h2", text: "2. Look in these places" },
+    {
+      kind: "p",
+      text: "**The tools you use.** Open the repository of something you ran this week. [Open Source Guides](https://opensource.guide/how-to-contribute/) has a shortcut for GitHub: add `/contribute` to the end of a repository's address, and you see the issues it suggests for newcomers.",
+    },
+    {
+      kind: "p",
+      text: "**GitHub's labels and topics.** Maintainers mark approachable work with the labels `good first issue` and `help wanted`. [GitHub's documentation](https://docs.github.com/en/get-started/exploring-projects-on-github/finding-ways-to-contribute-to-open-source-on-github) also points to github.com/explore, which suggests projects from your past activity, and to topic pages, at github.com/topics/ followed by a subject you care about.",
+    },
+    {
+      kind: "p",
+      text: "**Help wanted on openproduct.** Our own [Help wanted](/help-wanted) page collects what projects built in public are asking for: one-off asks with the time each takes, quick polls, and open seats on a crew. It is a small list, and much of it isn't code.",
+    },
+    { kind: "h2", text: "3. Check that the project is active" },
+    {
+      kind: "p",
+      text: "A good fix sent to a silent project helps nobody. Before you spend an evening, look at these. The first four come from the checklist in Open Source Guides:",
+    },
+    {
+      kind: "ol",
+      items: [
+        "**Licence.** There is a LICENSE file. Without one, the project isn't open source, whatever its README says.",
+        "**Commits.** The latest one is recent, and they arrive regularly.",
+        "**Issues.** Maintainers answer them, and some get closed.",
+        "**Pull requests.** Some from outside the core team were merged lately. This is the strongest sign of the lot.",
+        "**Tone.** Read two or three threads. If people are curt with newcomers there, they will be curt with you.",
+      ],
+    },
+    {
+      kind: "p",
+      text: "A quiet project isn't always a dead one. A small, finished library may need few changes. If you can't tell, ask one short question in an issue and see what comes back before you write any code.",
+    },
+    { kind: "h2", text: "4. Read before you write" },
+    {
+      kind: "p",
+      text: "Ten minutes here saves a rejected pull request. Read the README and the CONTRIBUTING file, then search the open and closed issues for your idea. Read every comment on the issue you want, in case somebody has already started.",
+    },
+    {
+      kind: "p",
+      text: "Then check whether you need permission. [GitHub's guide to contributing](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-open-source) treats `help wanted` and `good first issue` as open to outside contributors. For an issue without either label, it suggests asking the maintainers there whether you can open a pull request.",
+    },
+    { kind: "h2", text: "5. Send a first message" },
+    {
+      kind: "p",
+      text: "Write in the issue itself, not in a private message, so that others can find the answer later. Keep it short, show that you have read the thread, and say what you will do and by when. Copy this and replace the square brackets:",
+    },
+    {
+      kind: "template",
+      label: "First message on an issue",
+      text: `Hi! I'd like to work on this.
+
+I've read the thread and [reproduced it on version X / found where it happens, in path/to/file].
+My plan is to [the change, in one sentence], and to [add a test / update the docs] with it.
+
+Does that fit what you had in mind? If so, I'll open a draft pull request by [day]. If I get stuck or run out of time, I'll say so here so someone else can take it.`,
+    },
+    {
+      kind: "p",
+      text: "If nobody has answered after a week, ask once more, politely, in the same thread. If it stays quiet, move on. That tells you about the maintainers' time, not about your message.",
+    },
+    { kind: "h2", text: "6. Help without writing code" },
+    {
+      kind: "p",
+      text: "Open Source Guides notes that the other parts of a project are often the most neglected. That makes them a good way in, and many take less than an hour:",
+    },
+    {
+      kind: "ul",
+      items: [
+        "Follow the setup instructions on a clean machine, and report the first step that fails.",
+        "Fix a page of the documentation that confused you while it is still fresh.",
+        "Reproduce a bug that somebody else reported, and add the exact steps.",
+        "Link duplicate issues to each other, or ask the question that an unclear one needs.",
+        "Translate a page, or answer a question from another user.",
+        "Try the product as a newcomer, and write down where you stopped.",
+      ],
+    },
+    {
+      kind: "p",
+      text: "To show what such a request looks like, these were open on our [Help wanted](/help-wanted) page on 31 December 2026. All three products are made by our own team, so take them as examples and not as recommendations:",
+    },
+    {
+      kind: "ul",
+      items: [
+        "[Read desky.work cold and tell us what you think it is](/desky/help/ask_ecfa38cfd9514d709431a05bb8e6d422): about 10 minutes, and all of it reading.",
+        "[Try the BrokeCRM demo and tell us where you got stuck](/broke-crm/help/ask_e7c25f3ee901415896c9eb917d3cc5cd): about 15 minutes, on made-up data.",
+        "[Compare one Coolify screen you know well with Freeploy's](/freeploy/help/ask_908a98e1b2a2438c8d738559baa3ab74): about 30 minutes, for people who already use Coolify.",
+      ],
+    },
+    {
+      kind: "p",
+      text: "Each says what to do, how long it takes and what you get for it, which here is credit on the project's page. A reply goes to the project's crew only. If one has closed by the time you read this, the page shows what is open now.",
+    },
+    { kind: "h2", text: "7. Make the first change small" },
+    {
+      kind: "p",
+      text: "A small first pull request gets reviewed sooner, and it teaches you how the project works while little is at stake. Fix one thing. Follow the style that is already there, even where you would do it differently. Run the tests, and mention the issue in the description.",
+    },
+    {
+      kind: "p",
+      text: "If you used an AI assistant, read every line before you send it. Open Source Guides is clear that contributors remain responsible for the changes they submit, and a reviewer will ask you, not the tool, why a line is there.",
+    },
+    {
+      kind: "p",
+      text: "Expect to be asked for changes. That is what review is for, and it usually means that somebody wants to merge your work. Push the edits to the same pull request. If you can't finish, say so, so that someone else can pick it up.",
+    },
+    { kind: "h2", text: "A short checklist" },
+    {
+      kind: "ol",
+      items: [
+        "Write down why you want to contribute, in one line.",
+        "List three tools you used this week, and open their repositories.",
+        "Check the licence, recent commits, answered issues and merged pull requests.",
+        "Pick one issue, or one job that isn't code, that fits in an afternoon.",
+        "Search for earlier discussion, then post your first message.",
+        "Send a small change, and answer the review.",
+      ],
+    },
+  ],
+  sources: [
+    { label: "Open Source Guides — How to contribute to open source", href: "https://opensource.guide/how-to-contribute/" },
+    { label: "GitHub Docs — Finding ways to contribute to open source on GitHub", href: "https://docs.github.com/en/get-started/exploring-projects-on-github/finding-ways-to-contribute-to-open-source-on-github" },
+    { label: "GitHub Docs — Contributing to open source", href: "https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-open-source" },
+  ],
+};
+
 const WHERE_TO_LAUNCH: Article = {
   slug: "where-to-launch-a-side-project",
-  title: "Where to launch a side project: Product Hunt, Show HN, BetaList and more",
-  metaTitle: "Where to launch a side project",
+  title: "Where to launch a side project: ten places, free and paid",
+  metaTitle: "Where to launch a side project, free and paid",
   description:
-    "Where to launch a side project, compared from each site's own rules: Product Hunt, Show HN, BetaList, Indie Hackers, DEV and openproduct, plus a launch plan.",
+    "Where to launch a side project, free and paid: what Product Hunt, Show HN, BetaList, Peerlist, DevHunt, Uneed and four more charge and ask of you.",
   keyword: "where to launch a side project",
-  keywords: ["where to launch a side project", "product hunt alternatives", "show hn", "launch sites", "startup directories"],
+  keywords: ["where to launch a side project", "product hunt alternatives", "show hn", "free launch sites", "startup directories"],
   published: "2026-12-20",
-  updated: "2026-12-20",
-  checked: "2026-12-20",
+  updated: "2026-12-31",
+  checked: "2026-12-31",
   body: [
     {
       kind: "p",
@@ -633,7 +792,7 @@ const WHERE_TO_LAUNCH: Article = {
     },
     {
       kind: "p",
-      text: "This guide compares the best-known options using what each site says about itself, then suggests a simple launch sequence. Rules change, so check each site's own guidelines before you post; the pages we read are listed at the end.",
+      text: "This guide compares ten options, with what each costs, using what each site says about itself. Then it suggests a simple launch sequence. One of the ten, openproduct, is our own site. Prices and rules change, so check each site before you post; the pages we read are listed at the end.",
     },
     { kind: "h2", text: "First, decide what the launch is for" },
     {
@@ -653,10 +812,27 @@ const WHERE_TO_LAUNCH: Article = {
       kind: "p",
       text: "Pick one main goal. It decides where you post, what you write, and what you count as success.",
     },
+    { kind: "h2", text: "Free or paid, at a glance" },
+    {
+      kind: "table",
+      head: ["Place", "Free or paid", "Best for", "What it asks of you"],
+      rows: [
+        ["Product Hunt", "Free", "Early adopters of new tech products", "A scheduled launch day; featuring is editorial"],
+        ["Show HN", "No fee in its rules", "Technical products people can try now", "Something people can try, ideally without sign-up"],
+        ["BetaList", "Paid only; refunded if not selected", "Early-stage startups seeking early adopters", "Your own domain, and a product new to its audience"],
+        ["Peerlist", "No launch fee listed", "Makers with a public work profile", "A verified personal profile"],
+        ["DevHunt", "Free listing; a launch is $49", "Tools for developers", "A developer tool, and a launch week"],
+        ["Uneed", "Free after 50 days or more; $19.99 or $39.99 sooner", "Small products that can wait for a date", "Enough votes on the day, if you launch free"],
+        ["Fazier", "Free with a link back; from $29 without", "A first listing on a small budget", "A link to Fazier on your site, if you list free"],
+        ["Indie Hackers", "Free account; $198 a year to post from day one", "Ongoing updates to other founders", "Regular build-in-public posts"],
+        ["DEV", "No fee listed", "Developer tools with a story", "A genuinely useful article"],
+        ["openproduct (ours)", "Free; nothing can be bought", "Open builds looking for collaborators", "A public repository and workspace"],
+      ],
+    },
     { kind: "h2", text: "Product Hunt" },
     {
       kind: "p",
-      text: "[Product Hunt](https://help.producthunt.com/en/articles/17734306-1-how-product-hunt-works) runs daily launches of new tech products. According to its help centre, every launch goes live at 12:01 AM Pacific Time on the day you schedule, and the team reviews every launch and hand-picks which ones to feature on the homepage leaderboard. Featuring is described as an editorial decision, so meeting the guidelines does not guarantee a spot. Position depends on points, comments, time since launch and other signals, and the exact formula is not published.",
+      text: "[Product Hunt](https://help.producthunt.com/en/articles/17734306-1-how-product-hunt-works) runs daily launches of new tech products. According to its help centre, every launch goes live at 12:01 AM Pacific Time on the day you schedule, and the team reviews every launch and hand-picks which ones to feature on the homepage leaderboard. Featuring is described as an editorial decision, so meeting the guidelines does not guarantee a spot. Position depends on points, comments, time since launch and other signals, and the exact formula is not published. [Launching is free](https://help.producthunt.com/en/articles/17734646-8-launch-faq-and-myths).",
     },
     {
       kind: "p",
@@ -674,16 +850,36 @@ const WHERE_TO_LAUNCH: Article = {
     { kind: "h2", text: "BetaList" },
     {
       kind: "p",
-      text: "[BetaList](https://betalist.com/help) describes itself as the place for early adopters to discover new internet startups. Its help page says all submissions are paid and there is no free option, with an automatic full refund if a startup is not selected; plans differ mainly in how quickly a startup is featured and whether a newsletter spot is guaranteed. A product does not need to have launched, but it must be new to BetaList's audience and have its own domain. Products that are already widely known are not a fit.",
+      text: "[BetaList](https://betalist.com/help) describes itself as the place for early adopters to discover new internet startups. Its help page says all submissions are paid and there is no free option, with an automatic full refund if a startup is not selected; current prices are shown at the end of its submission form. A product does not need to have launched, but it must be new to BetaList's audience and have its own domain. Products that are already widely known are not a fit.",
     },
     {
       kind: "p",
       text: "It suits early-stage startups that want early adopters on a waiting list before or around launch.",
     },
+    { kind: "h2", text: "Peerlist Launchpad" },
+    {
+      kind: "p",
+      text: "Launchpad is the launch section of Peerlist, a professional network. A [launch window](https://help.peerlist.io/individual/launchpad/frequently-asked-questions-about-spotlight-by-peerlist) opens every Monday and runs for a week. Its [rules](https://help.peerlist.io/individual/launchpad/guidelines-faqs) allow launches from personal profiles only, not company ones, and tell makers not to ask for upvotes. You need a [verified profile](https://help.peerlist.io/individual/launchpad/how-to-launch-a-project-on-peerlist-launchpad) first. Peerlist's help pages list no fee for launching; verifying through your workplace is free, and verifying your identity has a small one-time fee.",
+    },
+    { kind: "h2", text: "DevHunt" },
+    {
+      kind: "p",
+      text: "[DevHunt](https://devhunt.org/faq) takes tools for developers and nothing else. Listing a tool is free and gives it a permanent page. A launch costs $49 once, for the week you choose and a place in the newsletter. Votes are counted over the week, and voters have to sign in with GitHub or Google.",
+    },
+    { kind: "h2", text: "Uneed" },
+    {
+      kind: "p",
+      text: "[Uneed](https://www.uneed.best/how-it-works) runs daily launches. The free line gives you a date at least 50 days away, and the product has to earn an upvote score of 10 on the day to stay published. For $19.99 you get a date about two weeks out, and for $39.99 you pick the day; paid launches stay published whatever the score. Plan the free route early, or treat it as a second launch.",
+    },
+    { kind: "h2", text: "Fazier" },
+    {
+      kind: "p",
+      text: "[Fazier](https://fazier.com/submit) lists a product for free within 30 days if you put a link to Fazier on your homepage or in your footer. Without the link, plans start at $29, paid once, and you choose when it goes live. Decide whether a badge on your homepage is worth it to you before you pick the free plan.",
+    },
     { kind: "h2", text: "Indie Hackers" },
     {
       kind: "p",
-      text: "[Indie Hackers](https://www.indiehackers.com/) is a community where founders post build-in-public updates. Its Build Board is described as a daily leaderboard of build-in-public posts. It suits makers who want to post regular updates and hear from other founders, rather than a single launch-day spike.",
+      text: "[Indie Hackers](https://www.indiehackers.com/) is a community where founders post build-in-public updates. Its Build Board is described as a daily leaderboard of build-in-public posts. It suits makers who want to post regular updates and hear from other founders, rather than a single launch-day spike. You can join without paying, but new members wait before they can post; the [Plus membership](https://www.indiehackers.com/plus), $198 a year, removes the wait.",
     },
     { kind: "h2", text: "DEV Community" },
     {
@@ -697,20 +893,7 @@ const WHERE_TO_LAUNCH: Article = {
     },
     {
       kind: "p",
-      text: "Each day's launches have their own board, ordered by the endorsements they received during the day. Only endorsements from accounts that already existed when the launch went live move a position. Every launch also appears in the [weekly digest](/digest), and open seats and one-off asks from every listing are collected on the [Help wanted](/help-wanted) page. It suits open builds that want a lasting public record and want to find collaborators, not just a day of traffic.",
-    },
-    { kind: "h2", text: "Compared at a glance" },
-    {
-      kind: "table",
-      head: ["Place", "Best for", "What it asks of you"],
-      rows: [
-        ["Product Hunt", "Early adopters of new tech products", "A scheduled launch day; featuring is editorial"],
-        ["Show HN", "Technical products people can try now", "Something playable, ideally without sign-up"],
-        ["BetaList", "Early-stage startups seeking early adopters", "A paid submission and your own domain"],
-        ["Indie Hackers", "Ongoing updates to other founders", "Regular build-in-public posts"],
-        ["DEV", "Developer tools with a story", "A genuinely useful article"],
-        ["openproduct", "Open builds looking for collaborators", "A public repository and workspace"],
-      ],
+      text: "Each day's launches have their own board, ordered by the endorsements they received during the day. Only endorsements from accounts that already existed when the launch went live move a position. Every launch also appears in the [weekly digest](/digest), and open seats and one-off asks from every listing are collected on the [Help wanted](/help-wanted) page. It suits open builds that want a lasting public record and want to find collaborators, not just a day of traffic. It is our site, so weigh this section with that in mind. Listing and launching are free, and [no placement is for sale](/about).",
     },
     { kind: "h2", text: "A simple launch sequence" },
     {
@@ -740,15 +923,26 @@ const WHERE_TO_LAUNCH: Article = {
   ],
   sources: [
     { label: "Product Hunt Help — How Product Hunt works", href: "https://help.producthunt.com/en/articles/17734306-1-how-product-hunt-works" },
+    { label: "Product Hunt Help — Launch FAQ and myths", href: "https://help.producthunt.com/en/articles/17734646-8-launch-faq-and-myths" },
     { label: "Hacker News — Show HN guidelines", href: "https://news.ycombinator.com/showhn.html" },
     { label: "BetaList — Help", href: "https://betalist.com/help" },
+    { label: "Peerlist Help — Launchpad rules and guidelines", href: "https://help.peerlist.io/individual/launchpad/guidelines-faqs" },
+    { label: "Peerlist Help — How to launch a project", href: "https://help.peerlist.io/individual/launchpad/how-to-launch-a-project-on-peerlist-launchpad" },
+    { label: "Peerlist Help — Launchpad questions", href: "https://help.peerlist.io/individual/launchpad/frequently-asked-questions-about-spotlight-by-peerlist" },
+    { label: "Peerlist Help — every article, profile verification included", href: "https://help.peerlist.io/llms-full.txt" },
+    { label: "DevHunt — FAQ", href: "https://devhunt.org/faq" },
+    { label: "Uneed — How it works", href: "https://www.uneed.best/how-it-works" },
+    { label: "Fazier — Submit your product", href: "https://fazier.com/submit" },
+    { label: "Indie Hackers — Plus membership", href: "https://www.indiehackers.com/plus" },
     { label: "Indie Hackers", href: "https://www.indiehackers.com/" },
     { label: "DEV — About", href: "https://dev.to/about" },
+    { label: "DEV Help — Getting started", href: "https://dev.to/help/getting-started" },
   ],
 };
 
 /** Every guide, newest first (and, for a tie, in the order they are best read). */
 export const ARTICLES: readonly Article[] = [
+  FIND_A_PROJECT,
   REWRITE_CHALLENGE,
   FIND_CONTRIBUTORS,
   BUILD_IN_PUBLIC,

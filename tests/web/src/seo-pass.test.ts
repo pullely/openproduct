@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { robotsTxt, DISALLOWED } from "@openproduct-web/app/robots.txt/robots";
 import { llmsTxt } from "@openproduct-web/app/llms.txt/llms";
 import { ARTICLES, articlePath, inlineParts, plainText, wordCount } from "@openproduct-web/app/blog/articles";
-import { CONTRIBUTORS_GUIDE, HELP_DESCRIPTION, HELP_HEADING, HELP_TITLE } from "@openproduct-web/app/help-wanted/help-copy";
+import { CONTRIBUTORS_GUIDE, FIND_A_PROJECT_GUIDE, HELP_DESCRIPTION, HELP_HEADING, HELP_TITLE } from "@openproduct-web/app/help-wanted/help-copy";
 import { HOME_DESCRIPTION, HOME_HEADING } from "@openproduct-web/app/feed/feed-copy";
 import { PRODUCTS_DESCRIPTION, PRODUCTS_TITLE } from "@openproduct-web/app/feed/products";
 import { TOPICS_TITLE, topicPageCopy } from "@openproduct-web/app/topics/topic-copy";
@@ -50,8 +50,11 @@ describe("Help wanted says who is asking", () => {
     expect(HELP_HEADING).toContain("contributors");
     // The list changes every minute; the words above it count nothing.
     expect(HELP_DESCRIPTION).not.toMatch(/\d/);
-    expect(ARTICLES.map((article) => articlePath(article.slug))).toContain(CONTRIBUTORS_GUIDE);
+    for (const guide of [CONTRIBUTORS_GUIDE, FIND_A_PROJECT_GUIDE]) {
+      expect(ARTICLES.map((article) => articlePath(article.slug))).toContain(guide);
+    }
     expect(code("help-wanted/seats-view.tsx")).toContain("href={CONTRIBUTORS_GUIDE}");
+    expect(code("help-wanted/seats-view.tsx")).toContain("href={FIND_A_PROJECT_GUIDE}");
   });
 });
 

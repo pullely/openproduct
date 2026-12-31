@@ -18,3 +18,6 @@ export const HELP_DESCRIPTION =
 export const CONTRIBUTORS_COLLECTION = "/collections/open-source-projects-looking-for-contributors";
 
 export const CONTRIBUTORS_GUIDE = "/blog/how-to-find-contributors-for-open-source-projects";
+
+/** The other half of the pair: for the person looking for a project. */
+export const FIND_A_PROJECT_GUIDE = "/blog/how-to-find-an-open-source-project-to-contribute-to";
