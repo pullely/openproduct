@@ -1881,7 +1881,7 @@ export const ROUTES = [
   { path: `/people/${SAMPLE_HANDLE}/history/2026-05-01T09%3A00%3A00.000Z`, name: "maker · history (earlier)", expect: "Confirmed a role on" },
   // Everything the epic added afterwards. The walk covers all of them; the
   // budgets hold the four above and assert only "it rendered" on these.
-  { path: "/topics", name: "topics index", expect: "Every category a listed product has chosen" },
+  { path: "/topics", name: "topics index", expect: "Products built in public, by topic" },
   // VC1 — the stack half of the audit's missing filters. Both walked, because
   // the index and one value are two different documents: the index is a grid
   // of addresses, the value page is the directory filtered.

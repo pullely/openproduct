@@ -10,6 +10,7 @@ import { ProductList } from "./product-list";
 import {
   DEFAULT_PRODUCT_SORT,
   DEFAULT_PRODUCT_STAGE,
+  PRODUCTS_TITLE,
   filterByStage,
   productStageCounts,
   productsCountLine,
@@ -23,8 +24,9 @@ import { SortControl } from "./sort-control";
 
 import { fetchHelp } from "../help/help-api";
 import { fetchAllDirectoryProjects, fetchDirectoryPage } from "../public-api";
-import { PAGE_TITLE, SECTION_PAGE } from "../ui/design";
+import { FOCUS, PAGE_TITLE, SECTION_PAGE } from "../ui/design";
 import { FailurePanel } from "../ui/failure";
+import { AppLink } from "../ui/link";
 
 /**
  * The Products page's body (openproduct-redesign OPR1; boards `Products`,
@@ -110,6 +112,8 @@ export async function readProducts(
   };
 }
 
+const LINK = `text-foreground underline underline-offset-4 ${FOCUS}`;
+
 export async function ProductsView({
   sort,
   stage = DEFAULT_PRODUCT_STAGE,
@@ -139,13 +143,30 @@ export async function ProductsView({
     );
   }
   const everything = directory?.projects ?? products.cards;
+  // The whole list, at its own address, opens with what it holds; an ordered
+  // or a filtered one is the section's plain list, as on Help wanted.
+  const whole = sort === DEFAULT_PRODUCT_SORT && stage === DEFAULT_PRODUCT_STAGE;
   // OS5 — when the catalogue was computed, read out beside the count.
   const moment = catalogueMomentCopy(products.computedAt);
   return (
     <main className={SECTION_PAGE}>
       <div className={SECTION_COLUMNS}>
         <div className="min-w-0" data-products-body>
-          <h1 className={`${PAGE_TITLE} mb-4`}>Products</h1>
+          <h1 className={`${PAGE_TITLE} mb-4`}>{whole ? PRODUCTS_TITLE : "Products"}</h1>
+          {whole ? (
+            <p className="m-0 -mt-1.5 mb-5 max-w-[68ch] text-[15px] leading-[1.6] text-copy">
+              Every product here is listed by the people building it, at any stage from an idea to one in production. Open
+              one to see its code, what has shipped, what is planned and what help it wants. Read{" "}
+              <AppLink href="/about" className={LINK}>
+                how a listing qualifies
+              </AppLink>
+              , or{" "}
+              <AppLink href="/submit" className={LINK}>
+                list your product
+              </AppLink>
+              .
+            </p>
+          ) : null}
           <ProductList
             key={`${stage}:${sort}`}
             cards={products.cards}

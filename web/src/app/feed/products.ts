@@ -241,3 +241,15 @@ export const PRODUCTS_EMPTY = "No products are listed yet.";
 export const PRODUCTS_MORE_LABEL = "Show more";
 export const PRODUCTS_MORE_LOADING = "Loading more products";
 export const PRODUCTS_MORE_FAILED = "The next products could not be loaded.";
+
+// ─── what the page says about itself ───────────────────────────────────────
+
+/** The whole list's title and heading (SEO pass, 2026-12-31): what is listed,
+ *  in the words people search with. The section is still "Products" in the
+ *  bar, and on the list's filtered and ordered addresses. */
+export const PRODUCTS_TITLE = "Products built in public";
+
+/** Under 158 characters, so a result shows it whole. It counts nothing: the
+ *  list changes. */
+export const PRODUCTS_DESCRIPTION =
+  "Browse products built in public: see each one's code, what has shipped, what is planned and where its makers want help. Free to browse, no sign-in.";

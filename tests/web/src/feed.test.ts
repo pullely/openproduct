@@ -70,7 +70,7 @@ describe("`/` is the feed, and `/products` lists the products (openproduct-redes
   it("the view is titled Products, with one h1, the sort, the stage filter and the count", () => {
     const view = read("feed/products-view.tsx");
     expect(view.match(/<h1\b/g)).toHaveLength(1);
-    expect(view).toContain("<h1 className={`${PAGE_TITLE} mb-4`}>Products</h1>");
+    expect(view).toContain('<h1 className={`${PAGE_TITLE} mb-4`}>{whole ? PRODUCTS_TITLE : "Products"}</h1>');
     // The count is said, not drawn: each stage's own count is on the filter.
     expect(view).toMatch(/<p className="sr-only" data-products-count>\s*\{productsCountLine\(products\.count, products\.belowFloor, products\.stages\)\}/);
     // OPR-3 — the sort keeps the stage filter the page is on.

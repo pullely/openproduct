@@ -7,6 +7,7 @@
 // launch because the thing really is a launch (a topic follow notifies on
 // launches, NF0), the word stays.
 
+import { TOPICS_INTRO } from "@openproduct-web/app/topics/topic-copy";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -99,7 +100,10 @@ describe("a build is a build in the words too", () => {
     const topics = code("topics/page.tsx");
     expect(topics).toContain('<FollowButton');
     expect(topics).toContain('kind="topic"');
-    expect(topics).not.toContain("PAGE_SUBTITLE");
+    // The one line under the title says what the page lists (SEO pass,
+    // 2026-12-31), and nothing about following.
+    expect(topics.match(/PAGE_SUBTITLE\}/g)).toHaveLength(1);
+    expect(TOPICS_INTRO).not.toMatch(/follow|notif/i);
     expect(topics).not.toContain("in your notifications");
   });
 });
