@@ -156,7 +156,8 @@ export default async function SettingsPage(props: {
   const ways = signIn.kind === "ok" ? signIn.data.ways : [];
   // Mail is sent by the platform, to the address it holds. An account made here
   // has none, so a digest switch on it would promise mail that never comes.
-  const mailable = ways.length === 0 || ways.some((w) => w.way === "orunbase");
+  // Nor does it have a workspace to go to.
+  const onOrunbase = ways.length === 0 || ways.some((w) => w.way === "orunbase");
   const agentCount = agents.kind === "ok" ? agents.data.credentials.length : null;
   // A dead token (expired mid-session, revoked from the console) reads as
   // signed out; a service failure renders as one, never as a redirect loop.
@@ -371,7 +372,7 @@ export default async function SettingsPage(props: {
                 own form, as it always was: the switch IS the submit, it posts
                 to the route that reads the session, and comes back here —
                 nothing about it waits for Save. */}
-            {mailable ? (
+            {onOrunbase ? (
               <form method="post" action="/me/digest" className={SWITCH_ROW}>
                 <input type="hidden" name="return_to" value={HERE} />
                 <input type="hidden" name="subscribed" value={String(!subscribed)} />
@@ -497,7 +498,7 @@ export default async function SettingsPage(props: {
               </div>
             ) : null}
             <div className="flex flex-wrap items-center gap-2.5 border-t border-line pt-[18px] max-sm:flex-col max-sm:items-stretch max-sm:pt-2.5">
-              {workspace ? (
+              {workspace && onOrunbase ? (
                 <a href={workspace} rel="noreferrer noopener" className={BTN_SOFT}>
                   Your workspace on Orunbase
                   <Glyph d={GLYPH_OUT} size={13} className="text-muted-foreground" />

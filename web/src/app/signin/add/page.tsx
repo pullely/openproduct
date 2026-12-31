@@ -34,7 +34,7 @@ export default async function AddWayPage(props: { searchParams: Promise<{ error?
   if (me.kind === "unavailable") return <MeUnavailable />;
 
   const provider = SIGN_IN_WAY_WORDS[way.provider];
-  const { contributor, subjectId } = me.data;
+  const { contributor } = me.data;
   const account = contributor?.displayName ?? session.displayName ?? (contributor?.handle ? `@${contributor.handle}` : null);
   const failed = (await props.searchParams).error === "unavailable";
 
@@ -46,7 +46,7 @@ export default async function AddWayPage(props: { searchParams: Promise<{ error?
           <dt className="text-muted-foreground">{provider}</dt>
           <dd className="m-0 break-words font-semibold">{way.name ?? "The account you just used"}</dd>
           <dt className="text-muted-foreground">openproduct</dt>
-          <dd className="m-0 break-all font-semibold">{account ?? subjectId}</dd>
+          <dd className="m-0 break-words font-semibold">{account ?? "The account you are signed in to"}</dd>
         </dl>
         <p className="m-0 text-[14px] text-copy">From then on, that {provider} account signs in here as you.</p>
         {failed ? (
