@@ -2854,14 +2854,24 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
     // ---------------------------------------------------------------------
 
     async createProfile(input: CreateProfileInput): Promise<ProfileRecord> {
+      // The listing and its link to Orunbase, in ONE statement: a listing
+      // created with a grant is never seen without its `orunbase_links` row.
       const created = await profileRow(
-        `INSERT INTO openproduct.profiles
+        `WITH created AS (
+         INSERT INTO openproduct.profiles
            (id, org_id, project_id, slug, tagline, pitch_body, pitch_digest,
             repo_url, live_url, try_url, stack, stack_canonical, link_grant, created_by)
          -- OPR-3 — a new listing's "Try it" address starts as the address it
          -- declared, as 2265's backfill did for the listings before it.
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10::text::jsonb, $11::text::jsonb, $12::text::jsonb, $13)
-         RETURNING ${PROFILE_COLUMNS}`,
+         RETURNING ${PROFILE_COLUMNS}
+         ), linked AS (
+           INSERT INTO openproduct.orunbase_links
+             (profile_id, org_id, project_id, door_ref, granted_by, granted_at)
+           SELECT id, org_id, project_id, $14::text, $15::text, $16::timestamptz
+             FROM created WHERE $12::text IS NOT NULL
+         )
+         SELECT ${PROFILE_COLUMNS} FROM created`,
         [
           input.id,
           input.orgId,
@@ -2878,6 +2888,9 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
           JSON.stringify(canonicaliseStack(input.stack ?? []).canonical),
           input.linkGrant ? JSON.stringify(input.linkGrant) : null,
           input.createdBy,
+          input.linkGrant?.doorRef ?? null,
+          input.linkGrant?.grantedBy ?? null,
+          input.linkGrant?.grantedAt ?? null,
         ],
       );
       // INSERT ... RETURNING always yields a row or throws.
@@ -3076,10 +3089,21 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
 
     async setProfileLinkGrant(profileId: Uuid, grant: StoredLinkGrant): Promise<ProfileRecord | null> {
       return profileRow(
-        `UPDATE openproduct.profiles SET link_grant = $2::text::jsonb, updated_at = now()
-          WHERE id = $1
-         RETURNING ${PROFILE_COLUMNS}`,
-        [profileId, JSON.stringify(grant)],
+        `WITH updated AS (
+           UPDATE openproduct.profiles SET link_grant = $2::text::jsonb, updated_at = $6::timestamptz
+            WHERE id = $1
+           RETURNING ${PROFILE_COLUMNS}
+         ), linked AS (
+           INSERT INTO openproduct.orunbase_links
+             (profile_id, org_id, project_id, door_ref, granted_by, granted_at)
+           SELECT id, org_id, project_id, $3::text, $4::text, $5::timestamptz FROM updated
+           ON CONFLICT (profile_id) DO UPDATE
+             SET org_id = EXCLUDED.org_id, project_id = EXCLUDED.project_id,
+                 door_ref = EXCLUDED.door_ref, granted_by = EXCLUDED.granted_by,
+                 granted_at = EXCLUDED.granted_at, linked_at = $6::timestamptz
+         )
+         SELECT ${PROFILE_COLUMNS} FROM updated`,
+        [profileId, JSON.stringify(grant), grant.doorRef, grant.grantedBy, grant.grantedAt, new Date().toISOString()],
       );
     },
 
@@ -3088,16 +3112,24 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // page still serving. A private workspace with a live listing is the
       // drift the visibility_narrowed event exists to prevent.
       //
-      // THE GRANT IS WHAT MAKES A LISTING THE PLATFORM'S TO TAKE DOWN. A row
+      // THE LINK IS WHAT MAKES A LISTING THE PLATFORM'S TO TAKE DOWN. A row
       // without one was never linked, or is not linked any more, so nothing
       // the platform says about a workspace is about it: a public listing
-      // with no grant stays up.
+      // with no link stays up.
+      //
+      // LINKED MEANS EITHER RECORD: the `orunbase_links` row, or the grant on
+      // the listing that the code before 2360 wrote. Asking both is what keeps
+      // a listing linked during a deploy from outliving its workspace.
       const res = await sql.execute<{ id: string }>(
-        `UPDATE openproduct.profiles
-            SET link_grant = NULL, visibility = 'private', updated_at = now()
-          WHERE org_id = $1 AND link_grant IS NOT NULL
-         RETURNING id`,
-        [orgId],
+        `WITH unlinked AS (
+           DELETE FROM openproduct.orunbase_links WHERE org_id = $1 RETURNING profile_id
+         )
+         UPDATE openproduct.profiles p
+            SET link_grant = NULL, visibility = 'private', updated_at = $2::timestamptz
+          WHERE p.id IN (SELECT profile_id FROM unlinked)
+             OR (p.org_id = $1 AND p.link_grant IS NOT NULL)
+         RETURNING p.id`,
+        [orgId, new Date().toISOString()],
       );
       return res.rows.map((row) => row.id);
     },
@@ -3107,8 +3139,9 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
       // LX6 — the reconcile's set: exactly the rows `revokeWorkspaceEligibility`
       // would change, so the sweep asks about nothing it could not act on.
       const res = await sql.execute<{ org_id: string }>(
-        `SELECT DISTINCT org_id FROM openproduct.profiles
-          WHERE link_grant IS NOT NULL
+        `SELECT org_id FROM openproduct.orunbase_links
+          UNION
+         SELECT org_id FROM openproduct.profiles WHERE link_grant IS NOT NULL
           ORDER BY org_id`,
         [],
       );
@@ -3118,13 +3151,17 @@ export function createOpenproductRepository(sql: SqlExecutor): OpenproductReposi
     // ---- synced from Orunbase (SC-4, seam S14) ----
 
     async listProfilesLinkedToProject(orgId, projectId) {
-      // THE STORED GRANT IS THE PROOF. A listing that never completed the
-      // link flow (or whose workspace went private, which clears the grant)
-      // names no project the platform can speak for, and gets nothing.
+      // THE LINK IS THE PROOF. A listing that never completed the link flow
+      // (or whose workspace went private, which removes the link) names no
+      // project the platform can speak for, and gets nothing. Either record
+      // counts, as in `revokeWorkspaceEligibility`.
       const res = await sql.execute<{ id: string; slug: string }>(
-        `SELECT id, slug FROM openproduct.profiles
-          WHERE org_id = $1 AND project_id = $2 AND link_grant IS NOT NULL
-          ORDER BY id`,
+        `SELECT p.id, p.slug
+           FROM openproduct.profiles p
+           LEFT JOIN openproduct.orunbase_links l ON l.profile_id = p.id
+          WHERE (l.org_id = $1 AND l.project_id = $2)
+             OR (p.org_id = $1 AND p.project_id = $2 AND p.link_grant IS NOT NULL)
+          ORDER BY p.id`,
         [orgId, projectId],
       );
       return res.rows.map((row) => ({ id: row.id, slug: row.slug }));
