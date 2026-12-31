@@ -10,6 +10,10 @@ import { llmsTxt } from "@openproduct-web/app/llms.txt/llms";
 import { ARTICLES, articlePath, inlineParts, plainText, wordCount } from "@openproduct-web/app/blog/articles";
 import { CONTRIBUTORS_GUIDE, FIND_A_PROJECT_GUIDE, HELP_DESCRIPTION, HELP_HEADING, HELP_TITLE } from "@openproduct-web/app/help-wanted/help-copy";
 import { HOME_DESCRIPTION, HOME_HEADING } from "@openproduct-web/app/feed/feed-copy";
+import { PRODUCTS_DESCRIPTION, PRODUCTS_TITLE } from "@openproduct-web/app/feed/products";
+import { TOPICS_TITLE, topicPageCopy } from "@openproduct-web/app/topics/topic-copy";
+import { TOPICS_DESCRIPTION } from "@openproduct-web/app/ui/og";
+import { TOPIC_FACET, facet } from "@openproduct/contracts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APP_DIR = resolve(__dirname, "../../../web/src/app");
@@ -19,6 +23,7 @@ const code = (file: string) =>
     .replace(/^\s*\/\/.*$/gm, "");
 
 const APEX = "https://openproduct.live";
+const TOPIC_VALUES = facet(TOPIC_FACET)!.values;
 
 describe("the front page says what the site is", () => {
   it("has a title and description a result shows whole", () => {
@@ -50,6 +55,39 @@ describe("Help wanted says who is asking", () => {
     }
     expect(code("help-wanted/seats-view.tsx")).toContain("href={CONTRIBUTORS_GUIDE}");
     expect(code("help-wanted/seats-view.tsx")).toContain("href={FIND_A_PROJECT_GUIDE}");
+  });
+});
+
+describe("Products and the topics say what they list", () => {
+  it("have titles and descriptions a result shows whole, and count nothing", () => {
+    const pages = [
+      [PRODUCTS_TITLE, PRODUCTS_DESCRIPTION],
+      [TOPICS_TITLE, TOPICS_DESCRIPTION],
+      ...TOPIC_VALUES.map(({ value, label }) => {
+        const copy = topicPageCopy(value, label);
+        return [copy.heading, copy.description];
+      }),
+    ] as [string, string][];
+    for (const [title, description] of pages) {
+      expect([title, `${title} · openproduct`.length <= 60]).toEqual([title, true]);
+      expect([title, description.length <= 158]).toEqual([title, true]);
+      expect(title).toContain("built in public");
+      expect(description).not.toMatch(/\d/);
+    }
+    expect(new Set(pages.map(([title]) => title)).size).toBe(pages.length);
+  });
+
+  it("open with those words, and lead on to About, the submit page and Help wanted", () => {
+    const products = code("feed/products-view.tsx");
+    for (const href of ["/about", "/submit"]) expect(products).toContain(`href="${href}"`);
+    expect(code("products/page.tsx")).toContain("title: PRODUCTS_TITLE,");
+    for (const file of ["topics/page.tsx", "topics/[topic]/page.tsx"]) {
+      expect([file, code(file).includes('href="/help-wanted"')]).toEqual([file, true]);
+    }
+  });
+
+  it("names every published collection in the sitemap", () => {
+    expect(code("sitemap.xml/route.ts")).toContain("path: `collections/${collection.slug}`");
   });
 });
 

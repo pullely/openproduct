@@ -7,9 +7,10 @@ import { fetchTopics, publicApexOrigin, type TopicsDocument } from "../public-ap
 import { JsonLd } from "../ui/json-ld";
 import { TOPICS_DESCRIPTION, listOpenGraph } from "../ui/og";
 import { FollowButton } from "../ui/follow-button";
-import { EMPTY_NOTE, FOCUS, PAGE, PAGE_TITLE, TILE } from "../ui/design";
+import { EMPTY_NOTE, FOCUS, PAGE, PAGE_SUBTITLE, PAGE_TITLE, TILE } from "../ui/design";
 
 import { AppLink } from "../ui/link";
+import { TOPICS_INTRO, TOPICS_TITLE } from "./topic-copy";
 
 /**
  * `/topics` (openproduct-launch TP0) — every topic a live listing has chosen.
@@ -36,7 +37,7 @@ import { AppLink } from "../ui/link";
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: "Topics",
+  title: TOPICS_TITLE,
   description: TOPICS_DESCRIPTION,
   ...(publicApexOrigin()
     ? { alternates: { canonical: `${publicApexOrigin()}/topics` } }
@@ -58,7 +59,7 @@ export default async function TopicsPage() {
       <JsonLd
         data={collectionPageJsonLd(
           {
-            name: "Topics",
+            name: TOPICS_TITLE,
             description: TOPICS_DESCRIPTION,
             path: "/topics",
             paths: doc.topics.map((topic) => topicPath(topic.value)),
@@ -66,7 +67,14 @@ export default async function TopicsPage() {
           publicApexOrigin(),
         )}
       />
-      <h1 className={PAGE_TITLE}>Topics</h1>
+      <h1 className={PAGE_TITLE}>{TOPICS_TITLE}</h1>
+      <p className={PAGE_SUBTITLE}>
+        {TOPICS_INTRO} To find one to join, go to{" "}
+        <AppLink href="/help-wanted" className={`text-foreground underline underline-offset-4 ${FOCUS}`}>
+          Help wanted
+        </AppLink>
+        .
+      </p>
 
       {doc.topics.length === 0 ? (
         <p className={`mt-8 ${EMPTY_NOTE}`}>

@@ -440,7 +440,7 @@ To talk about it, [comment here / email name@example.com].`,
     },
     {
       kind: "p",
-      text: "[openproduct](/) is built for this step. A listing for a product built in public can open seats, which are ongoing roles on the product's crew, and asks, which are one-off pieces of help, each tagged as product, build, test, grow or advise work. An ask says what is needed, how long it takes and what the helper gets. Every open seat and every open ask across the directory is collected on one [Help wanted](/help-wanted) page, so a person looking for somewhere to help can browse them all at once. Replies to an ask are private to the product's crew, and a helper's name is shown as credit only when the crew accepts the reply and the helper agrees.",
+      text: "[openproduct](/) is built for this step. A listing for a product built in public can open seats, which are ongoing roles on the product's crew, and asks, which are one-off pieces of help, each tagged as product, build, test, grow or advise work. An ask says what is needed, how long it takes and what the helper gets. Every open seat and every open ask across the directory is collected on one [Help wanted](/help-wanted) page, so a person can browse them all at once. A few are in our collection of [projects looking for contributors](/collections/open-source-projects-looking-for-contributors). Replies to an ask are private to the product's crew, and a helper's name is shown as credit only when the crew accepts the reply and the helper agrees.",
     },
     {
       kind: "p",

@@ -75,7 +75,9 @@ export async function generateMetadata({
   const collection = await fetchCollection(slug);
   if (!collection) return { title: "Collection" };
   return {
-    title: collection.title,
+    // Says what kind of page it is, so a collection never has the same title
+    // as the section it draws from.
+    title: `Collection: ${collection.title}`,
     description: collection.blurb ?? COLLECTION_PROVENANCE_NOTE,
     alternates: { canonical: `/collections/${collection.slug}` },
   };

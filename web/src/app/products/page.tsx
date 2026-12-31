@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { ProductsView } from "../feed/products-view";
-import { DEFAULT_PRODUCT_SORT, productsPath } from "../feed/products";
+import { DEFAULT_PRODUCT_SORT, PRODUCTS_DESCRIPTION, PRODUCTS_TITLE, productsPath } from "../feed/products";
 import { publicApexOrigin } from "../public-api";
 
 /**
@@ -35,8 +35,8 @@ export const revalidate = 60;
 export function generateMetadata(): Metadata {
   const origin = publicApexOrigin();
   return {
-    title: "Products",
-    description: "Products built in the open: what each one is, what moved this week, and the seats it has open.",
+    title: PRODUCTS_TITLE,
+    description: PRODUCTS_DESCRIPTION,
     ...(origin ? { alternates: { canonical: `${origin}${productsPath()}` } } : {}),
   };
 }

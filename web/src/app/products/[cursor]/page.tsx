@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { breadcrumbJsonLd, catalogueMomentCopy, cataloguePagePath, frontPageEligible } from "@openproduct/contracts";
 
 import { PRODUCT_LIST, ProductCard } from "../../feed/product-card";
-import { PRODUCTS_MORE_LABEL, PRODUCTS_ORDER_SEGMENT, PRODUCTS_STAGE_SEGMENT, productsShownLine } from "../../feed/products";
+import { PRODUCTS_MORE_LABEL, PRODUCTS_ORDER_SEGMENT, PRODUCTS_STAGE_SEGMENT, PRODUCTS_TITLE, productsShownLine } from "../../feed/products";
 import { fetchDirectoryPage, publicApexOrigin } from "../../public-api";
 import { BOARD_PAGE, BTN_SOFT, EMPTY_NOTE, FOCUS, PAGE_TITLE } from "../../ui/design";
 import { JsonLd } from "../../ui/json-ld";
@@ -78,7 +78,7 @@ export default async function CataloguePage({ params }: { params: Promise<{ curs
         )}
       />
       <div className="flex flex-wrap items-baseline gap-x-[18px] gap-y-1.5 max-sm:px-[2px]">
-        <h1 className={PAGE_TITLE}>Products</h1>
+        <h1 className={PAGE_TITLE}>{PRODUCTS_TITLE}</h1>
         <p className="m-0 font-mono text-label uppercase tracking-[0.1em] text-muted-foreground">
           Continued
           {/* OS5 — the catalogue's moment, as on the first page. */}

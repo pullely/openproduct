@@ -1,4 +1,5 @@
 import {
+  fetchCollections,
   fetchDigestWeeks,
   fetchAllDirectoryProjects,
   fetchPublicPeople,
@@ -47,7 +48,7 @@ export async function GET(request: Request): Promise<Response> {
   const origin = new URL(request.url).origin;
   // Both reads, concurrently: the sitemap is one document and a serial pair
   // of 60s-cached reads would make it twice as slow to build for no benefit.
-  const [projects, people, weeks, topicDoc, days, feed] = await Promise.all([
+  const [projects, people, weeks, topicDoc, days, feed, collections] = await Promise.all([
     // OS1 — the WHOLE catalogue, page by page: the sitemap is the one place
     // every listed product belongs, and a first page is not a sitemap.
     fetchAllDirectoryProjects(),
@@ -72,6 +73,10 @@ export async function GET(request: Request): Promise<Response> {
     // twenty posts on every build of this document. Null is "could not be
     // read", and the sitemap goes out without posts rather than not at all.
     fetchFeedPage(),
+    // LC4 — the published collections, each a page of its own. Null is "could
+    // not be read", and the sitemap goes out without them rather than not at
+    // all: every one is linked from `/collections`.
+    fetchCollections(),
   ]);
 
   // FAILURE IS A 503, NEVER A PARTIAL SITEMAP. If either read failed we
@@ -148,6 +153,7 @@ export async function GET(request: Request): Promise<Response> {
     { path: "docs/posting", lastmod: null },
     { path: "docs/mcp", lastmod: null },
     { path: "collections", lastmod: null },
+    ...(collections ?? []).map((collection) => ({ path: `collections/${collection.slug}`, lastmod: null })),
     { path: "digest", lastmod: null },
     { path: "people", lastmod: null },
     { path: "transparency", lastmod: null },

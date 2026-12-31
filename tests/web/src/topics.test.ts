@@ -150,8 +150,8 @@ describe("what is absent", () => {
   });
 
   it("an empty window says nothing LAUNCHED, not that nothing is here", () => {
-    // The topic's products are one click away, so an empty list would make the
-    // wrong claim silently.
+    // The topic's products are on the page, so an empty list would make the
+    // wrong claim silently. The note stands under them.
     const page = read("topics/[topic]/page.tsx");
     expect(page).toContain("doc.entries.length === 0");
     expect(page).toContain("{doc.emptyNote}");

@@ -14,6 +14,9 @@ export const HELP_HEADING = "Projects looking for contributors and feedback";
 export const HELP_DESCRIPTION =
   "Projects built in the open that want help now: one-off asks with the time each takes, quick polls, and open seats on a crew. Free to browse.";
 
+/** The collection of these projects, each with one line on what it needs. */
+export const CONTRIBUTORS_COLLECTION = "/collections/open-source-projects-looking-for-contributors";
+
 export const CONTRIBUTORS_GUIDE = "/blog/how-to-find-contributors-for-open-source-projects";
 
 /** The other half of the pair: for the person looking for a project. */

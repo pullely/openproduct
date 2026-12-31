@@ -452,7 +452,7 @@ export const SITE_CARD_ALT = "openproduct — products built in the open, lookin
  * the page does not is a claim with nowhere to check it.
  */
 export const TOPICS_DESCRIPTION =
-  "Every category a listed product has chosen, with how many products carry it.";
+  "Products built in public, grouped by topic. Open one to see each product's code, what has shipped and what help it wants.";
 
 export const LIST_CARDS = {
   leaderboard: { title: "Leaderboard", description: firstSentence(LEADERBOARD_MEANING) },

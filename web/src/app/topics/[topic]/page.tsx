@@ -25,15 +25,18 @@ import { fetchPublicDirectory, fetchTopic, publicApexOrigin } from "../../public
 import {
   CARD,
   EMPTY_NOTE,
+  FOCUS,
   H2,
   HEAD_META,
   PAGE,
   PAGE_HEAD,
+  PAGE_SUBTITLE,
   PAGE_TITLE,
 } from "../../ui/design";
 import { FollowButton } from "../../ui/follow-button";
 import { JsonLd } from "../../ui/json-ld";
 import { cardMeta, topicCopy } from "../../ui/og";
+import { topicPageCopy } from "../topic-copy";
 
 /**
  * `/topics/{value}` (openproduct-launch TP0) — one topic.
@@ -101,13 +104,14 @@ export async function generateMetadata({
     `/og/topic/${encodeURIComponent(doc.value)}`,
     topicCopy(doc.value, doc.label, doc.description).alt,
   );
+  const { heading, description } = topicPageCopy(doc.value, doc.label);
   return {
-    title: doc.label,
-    description: doc.description,
+    title: heading,
+    description,
     ...(origin ? { alternates: { canonical: `${origin}/topics/${doc.value}` } } : {}),
     ...(card
       ? {
-          openGraph: { title: doc.label, description: doc.description, type: "website", images: card.images },
+          openGraph: { title: heading, description, type: "website", images: card.images },
           twitter: card.twitter,
         }
       : {}),
@@ -132,6 +136,7 @@ export default async function TopicPage({ params }: { params: Promise<{ topic: s
 
   const today = dayFromId(doc.today);
   const returnTo = topicPath(doc.value);
+  const copy = topicPageCopy(doc.value, doc.label);
   const origin = publicApexOrigin();
 
   return (
@@ -157,8 +162,8 @@ export default async function TopicPage({ params }: { params: Promise<{ topic: s
       <JsonLd
         data={collectionPageJsonLd(
           {
-            name: doc.label,
-            description: doc.description,
+            name: copy.heading,
+            description: copy.description,
             path: topicPath(doc.value),
             paths: doc.entries.map((entry) => `/${entry.slug}`),
           },
@@ -174,11 +179,16 @@ export default async function TopicPage({ params }: { params: Promise<{ topic: s
           Follow control bottom-aligned on the right. */}
       <header className={`mt-[18px] ${PAGE_HEAD}`}>
         <div>
-          <h1 className={PAGE_TITLE}>{doc.label}</h1>
-          {/* CT0's own published sentence for the facet, unedited. A topic
-              page that wrote its own description would be a second
-              definition of a facet whose first definition is already on
-              `/docs`. */}
+          <h1 className={PAGE_TITLE}>{copy.heading}</h1>
+          {/* What the page lists (`topic-copy.ts`). The facet's own
+              definition, how a category is picked, stays on `/docs`. */}
+          <p className={PAGE_SUBTITLE}>
+            {copy.intro} If you want to join one, its open tasks and seats are on{" "}
+            <AppLink href="/help-wanted" className={`text-foreground underline underline-offset-4 ${FOCUS}`}>
+              Help wanted
+            </AppLink>
+            .
+          </p>
         </div>
         {/* FL0 — the design's Follow button, at last. TP0 left it out
             because a control that looks live and does nothing is worse than
@@ -193,15 +203,7 @@ export default async function TopicPage({ params }: { params: Promise<{ topic: s
       </header>
 
       <div className="mt-5 min-w-0">
-        {doc.entries.length === 0 ? (
-          // "Nothing launched here recently" and "there is nothing here" are
-          // different claims, and an empty list makes the second one
-          // silently. The note is core's own sentence, in the design's
-          // dashed panel.
-          <p className={EMPTY_NOTE}>
-            {doc.emptyNote}
-          </p>
-        ) : (
+        {doc.entries.length > 0 ? (
           <section aria-label="Recent launches" className="mb-7">
             <div className={SECTION_HEAD}>
               <h2 className={H2}>Launched in the last {doc.windowDays} days</h2>
@@ -221,7 +223,7 @@ export default async function TopicPage({ params }: { params: Promise<{ topic: s
               ))}
             </ul>
           </section>
-        )}
+        ) : null}
 
         {/* AG2 — THE GRID, and the list above stays. They answer different
             questions: the list's subject is TIME (what launched here recently,
@@ -324,6 +326,11 @@ export default async function TopicPage({ params }: { params: Promise<{ topic: s
             </ul>
           </section>
         ) : null}
+        {/* "Nothing launched here recently" and "there is nothing here" are
+            different claims, and an empty list makes the second one silently.
+            The note is core's own sentence, under the products it is about,
+            so a quiet month is not the first thing a reader is told. */}
+        {doc.entries.length === 0 ? <p className={`mt-7 ${EMPTY_NOTE}`}>{doc.emptyNote}</p> : null}
       </div>
     </main>
   );

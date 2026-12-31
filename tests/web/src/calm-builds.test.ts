@@ -101,7 +101,7 @@ describe("the Products view is the toolbar over the list, on the section pages' 
   // so moving between the three swaps only the content. Each says which it is
   // with one visible title.
   it.each([
-    ["feed/products-view.tsx", "Products"],
+    ["feed/products-view.tsx", '{whole ? PRODUCTS_TITLE : "Products"}'],
     ["help-wanted/seats-view.tsx", '{stage === "all" ? HELP_HEADING : "Help wanted"}'],
   ])("%s is the section shell, titled %s", (file, title) => {
     const source = code(file);
