@@ -296,6 +296,8 @@ describe("settings holds the settings that existed", () => {
         // the digest's own form
         "return_to",
         "subscribed",
+        // which way in a Remove is about
+        "provider",
       ].sort(),
     );
     // The switches post as checkboxes do: `on` when set, nothing when not.

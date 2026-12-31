@@ -189,7 +189,7 @@ export interface SeamWorkspaceDeps {
  * POST /internal/openproduct/seam/workspace-event — the platform's workspace
  * lifecycle deliveries (today exactly one type). `visibility_narrowed` is the
  * one-way door's only legal transition, and its consequence here is total:
- * every listing in the org loses its grant AND its public page in one
+ * every linked listing in the org loses its grant AND its public page in one
  * statement — a private workspace with a live listing is precisely the drift
  * the event exists to prevent. Idempotent by construction (an already-revoked
  * org matches no rows), audited per listing in the LOCAL log.
@@ -267,7 +267,7 @@ async function revokeOrg(
 // is still public, and hands back the ones that answered `private` or
 // `missing`. Two internal routes, both reached only by the sweep:
 //
-//   GET  …/reconcile/orgs    the orgs to ask about (public or granted rows)
+//   GET  …/reconcile/orgs    the orgs to ask about (rows that hold a grant)
 //   POST …/reconcile/revoke  the orgs the platform said are not public
 //
 // THE PLATFORM'S ANSWER IS THE ONLY INPUT THAT TAKES ANYTHING DOWN. The

@@ -1,17 +1,27 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { TIP_LINKS_HINT, tipLinksToText } from "@openproduct/contracts";
+import {
+  SIGN_IN_WAY_WORDS,
+  TIP_LINKS_HINT,
+  addWaySentence,
+  isSignInProvider,
+  tipLinksToText,
+  type SignInProvider,
+} from "@openproduct/contracts";
 
 import { consoleOrigin, mcpEndpoint } from "@/lib/platform";
 
+import { sessionKind } from "../../auth/auth";
+import { enabledProviders } from "../../auth/provider/provider";
 import { readSession } from "../../auth/session-server";
-import { BOARD_CARD_TITLE, BTN_SOFT, EYEBROW, NOTICE_WARN, PAGE_TITLE } from "../../ui/design";
+import { BOARD_CARD_TITLE, BTN_SOFT, BTN_SOFT_SMALL, EYEBROW, NOTICE, NOTICE_WARN, PAGE_TITLE } from "../../ui/design";
 import { AppLink } from "../../ui/link";
 import { GLYPH_BACK, GLYPH_BELL, GLYPH_LOCK, GLYPH_OUT, GLYPH_PERSON, GLYPH_PLUG, Glyph } from "../glyph";
 import { fetchAgentCredentials } from "../agents-api";
 import { CopyField } from "./agents/copy-field";
 import { fetchDigestStanding, fetchMe } from "../me-api";
+import { fetchSignInWays } from "../sign-in-api";
 import { SETTINGS_MAIN } from "../nav";
 import { signInFor } from "../section";
 import { MeUnavailable } from "../unavailable";
@@ -126,7 +136,7 @@ function SwitchField({
 }
 
 export default async function SettingsPage(props: {
-  searchParams: Promise<{ error?: string; field?: string; message?: string; saved?: string }>;
+  searchParams: Promise<{ error?: string; field?: string; message?: string; saved?: string; sign_in?: string; provider?: string }>;
 }) {
   const session = await readSession();
   if (!session) redirect(signInFor(HERE));
@@ -135,12 +145,19 @@ export default async function SettingsPage(props: {
   // "never asked" state rather than taking the page down — the standing is a
   // preference, and being unable to read it is not a reason to lose the
   // profile somebody came here to edit.
-  const [result, digest, agents] = await Promise.all([
+  const [result, digest, agents, signIn] = await Promise.all([
     fetchMe(session.accessToken),
     fetchDigestStanding(session.accessToken),
     fetchAgentCredentials(session.accessToken),
+    fetchSignInWays(session.accessToken),
   ]);
   // A failed agents read draws the section without a count, never takes the page down.
+  // The same for the ways in: a failed read leaves the list out.
+  const ways = signIn.kind === "ok" ? signIn.data.ways : [];
+  // Mail is sent by the platform, to the address it holds. An account made here
+  // has none, so a digest switch on it would promise mail that never comes.
+  // Nor does it have a workspace to go to.
+  const onOrunbase = ways.length === 0 || ways.some((w) => w.way === "orunbase");
   const agentCount = agents.kind === "ok" ? agents.data.credentials.length : null;
   // A dead token (expired mid-session, revoked from the console) reads as
   // signed out; a service failure renders as one, never as a redirect loop.
@@ -149,6 +166,9 @@ export default async function SettingsPage(props: {
   const me = result.data;
   const params = await props.searchParams;
   const notice = noticeFor(params);
+  const signInNotice = signInNoticeFor(params.sign_in, params.provider);
+  // Providers this build offers that this account does not have yet.
+  const connectable = signIn.kind === "ok" ? enabledProviders().filter((p) => !ways.some((w) => w.way === p)) : [];
 
   const authored = me.contributor;
   // What renders when nothing is authored yet: the OI display name, clearly
@@ -352,24 +372,30 @@ export default async function SettingsPage(props: {
                 own form, as it always was: the switch IS the submit, it posts
                 to the route that reads the session, and comes back here —
                 nothing about it waits for Save. */}
-            <form method="post" action="/me/digest" className={SWITCH_ROW}>
-              <input type="hidden" name="return_to" value={HERE} />
-              <input type="hidden" name="subscribed" value={String(!subscribed)} />
-              <span className="min-w-0 flex-1 font-semibold">Weekly digest</span>
-              <button
-                type="submit"
-                aria-pressed={subscribed}
-                aria-label="Weekly digest"
-                data-digest-switch
-                className="grid h-10 w-14 shrink-0 cursor-pointer place-items-center border-0 bg-transparent p-0 max-sm:-mr-1.5 max-sm:h-11"
-              >
-                <span className={`${TRACK} ${subscribed ? "bg-primary" : "bg-foreground/[0.14]"}`}>
-                  <span
-                    className={`${KNOB} ${subscribed ? "translate-x-[18px] bg-brand-amber-inverted" : "bg-card"}`}
-                  />
-                </span>
-              </button>
-            </form>
+            {onOrunbase ? (
+              <form method="post" action="/me/digest" className={SWITCH_ROW}>
+                <input type="hidden" name="return_to" value={HERE} />
+                <input type="hidden" name="subscribed" value={String(!subscribed)} />
+                <span className="min-w-0 flex-1 font-semibold">Weekly digest</span>
+                <button
+                  type="submit"
+                  aria-pressed={subscribed}
+                  aria-label="Weekly digest"
+                  data-digest-switch
+                  className="grid h-10 w-14 shrink-0 cursor-pointer place-items-center border-0 bg-transparent p-0 max-sm:-mr-1.5 max-sm:h-11"
+                >
+                  <span className={`${TRACK} ${subscribed ? "bg-primary" : "bg-foreground/[0.14]"}`}>
+                    <span
+                      className={`${KNOB} ${subscribed ? "translate-x-[18px] bg-brand-amber-inverted" : "bg-card"}`}
+                    />
+                  </span>
+                </button>
+              </form>
+            ) : (
+              <p className="m-0 border-t border-line px-1 py-3.5 text-[14px] text-muted-foreground">
+                The weekly digest goes out by email, and this account has no email address.
+              </p>
+            )}
           </section>
 
           <section
@@ -424,15 +450,55 @@ export default async function SettingsPage(props: {
                 </svg>
               </span>
               <span className="flex min-w-0 flex-[1_1_180px] flex-col">
-                <span className="font-semibold leading-[1.3]">Signed in with Orunbase</span>
+                <span className="font-semibold leading-[1.3]">
+                  {sessionKind(session) === "platform" ? "Signed in with Orunbase" : "Signed in"}
+                </span>
                 <span className="break-all font-mono text-[13px] text-muted-foreground">{me.subjectId}</span>
               </span>
               <a href="/auth/signout" className={`${BTN_SOFT} max-sm:w-full`}>
                 Sign out
               </a>
             </div>
+            {ways.length > 0 ? (
+              <div className="flex flex-col" data-sign-in-ways>
+                <h3 className="m-0 mb-1.5 text-[14px] font-semibold">How you sign in</h3>
+                {signInNotice ? (
+                  <p role="status" className={`m-0 mb-2.5 ${signInNotice.good ? NOTICE : NOTICE_WARN}`}>
+                    {signInNotice.text}
+                  </p>
+                ) : null}
+                <ul className="m-0 flex list-none flex-col p-0">
+                  {ways.map(({ way, addedAt }) => (
+                    <li key={way} className={SWITCH_ROW} data-way={way}>
+                      <span className="min-w-0 flex-1 font-semibold">{SIGN_IN_WAY_WORDS[way]}</span>
+                      {addedAt ? (
+                        <span className="text-[13px] text-muted-foreground">since {day(addedAt)}</span>
+                      ) : null}
+                      {/* Never the last way in: core refuses it, and the
+                          button is not drawn where it would be refused. */}
+                      {isSignInProvider(way) && ways.length > 1 ? (
+                        <form method="post" action="/me/sign-in/remove">
+                          <input type="hidden" name="provider" value={way} />
+                          <button type="submit" className={BTN_SOFT_SMALL} aria-label={`Remove ${SIGN_IN_WAY_WORDS[way]}`}>
+                            Remove
+                          </button>
+                        </form>
+                      ) : null}
+                    </li>
+                  ))}
+                  {connectable.map((provider) => (
+                    <li key={provider} className={SWITCH_ROW} data-connect={provider}>
+                      <span className="min-w-0 flex-1 text-muted-foreground">{SIGN_IN_WAY_WORDS[provider]}</span>
+                      <a href={`/auth/provider/start?provider=${provider}&connecting=1`} className={BTN_SOFT_SMALL}>
+                        Connect
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-center gap-2.5 border-t border-line pt-[18px] max-sm:flex-col max-sm:items-stretch max-sm:pt-2.5">
-              {workspace ? (
+              {workspace && onOrunbase ? (
                 <a href={workspace} rel="noreferrer noopener" className={BTN_SOFT}>
                   Your workspace on Orunbase
                   <Glyph d={GLYPH_OUT} size={13} className="text-muted-foreground" />
@@ -491,6 +557,36 @@ function noticeFor(params: { error?: string; field?: string; message?: string; s
     };
   }
   return null;
+}
+
+/** What came of connecting or removing a way in: fixed sentences by code,
+ *  never text from the address. */
+function signInNoticeFor(code: string | undefined, provider: string | undefined): { good: boolean; text: string } | null {
+  if (!code || !isSignInProvider(provider)) return null;
+  const name = SIGN_IN_WAY_WORDS[provider satisfies SignInProvider];
+  switch (code) {
+    case "added":
+    case "already":
+      return { good: true, text: addWaySentence(code, provider) };
+    case "known":
+    case "taken":
+    case "full":
+    case "expired":
+      return { good: false, text: addWaySentence(code, provider) };
+    case "removed":
+      return { good: true, text: `${name} is removed. It no longer signs in to this account.` };
+    case "kept":
+      return { good: false, text: `${name} was not removed, because it is the only way into this account.` };
+    case "denied":
+      return { good: false, text: `You cancelled at ${name}, and nothing changed.` };
+    default:
+      return { good: false, text: `Connecting ${name} did not work, and nothing changed. Try again in a moment.` };
+  }
+}
+
+/** A day, as settings say one: 31 Dec 2026. */
+function day(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 function fieldLabel(field: string | undefined): string | null {

@@ -139,8 +139,8 @@ describe("the three classes", () => {
     for (const e of OPENPRODUCT_SUBJECT_REGISTRY) expect(e.reason.length).toBeGreaterThan(20);
     // The record class is the transparency record and the listing's own
     // provenance: the moderation tables, the integrity decisions, the audit
-    // trail, the launches, the listing's created/updated/reviewed columns and
-    // the digest's editorial. Named here so adding one is a reviewed act.
+    // trail, the launches, the listing's created/updated/reviewed columns, who
+    // linked it to Orunbase, and the digest's editorial. Named here so adding one is a reviewed act.
     expect([...new Set(subjectColumnsOf("record").map((e) => e.table))].sort()).toEqual([
       "appeals",
       "audit_log",
@@ -149,6 +149,7 @@ describe("the three classes", () => {
       "flags",
       "launches",
       "moderation_acts",
+      "orunbase_links",
       "profiles",
       "reports",
     ]);

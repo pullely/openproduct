@@ -56,6 +56,7 @@ const FILES = walk(WEB_SRC).map((f) => relative(WEB_SRC, f).split(sep).join("/")
 const WRITERS = [
   "app/auth/callback/route.ts",
   "app/auth/password/route.ts",
+  "app/auth/provider/session.ts",
   "app/auth/session/route.ts",
   "app/auth/signout/route.ts",
 ];

@@ -1750,6 +1750,57 @@ export interface IssueAuthSessionInput {
 }
 
 /** A session row as stored — no address, no name, no user agent. */
+/** Who made a subject id: the platform, or openproduct itself. */
+export type AccountHomeName = "orunbase" | "openproduct";
+/** A provider openproduct asks who somebody is. */
+export type SignInProviderName = "github" | "google";
+
+/** One recorded account. The provider ids stay inside the database layer's callers and are never shown. */
+export interface AccountRecord {
+  readonly subjectId: string;
+  readonly home: AccountHomeName;
+  readonly githubAddedAt: string | null;
+  readonly googleAddedAt: string | null;
+}
+
+/**
+ * What adding a way in came to.
+ *
+ * `added`    it leads here now
+ * `already`  it led here before
+ * `taken`    it leads to another account, and stays there
+ * `full`     this account already has a different one from the same provider
+ */
+export type AddSignInWayOutcome = "added" | "already" | "taken" | "full";
+
+/** `account`: their GitHub account owns it. `file`: their code was in a file there. */
+export type RepoProofMethodName = "account" | "file";
+/** Why a proof stopped being true. */
+export type RepoProofLossName = "not_public" | "owner_changed" | "github_disconnected" | "code_missing";
+
+/** What is kept of GitHub's answer about a public repository. */
+export interface ProvenRepoInput {
+  readonly repoId: string;
+  readonly name: string;
+  readonly ownerId: string;
+  readonly isFork: boolean;
+}
+
+/** One person's proof that a GitHub repository is theirs. */
+export interface RepoProofRecord {
+  readonly repoId: string;
+  readonly name: string;
+  readonly ownerId: string;
+  readonly isFork: boolean;
+  readonly method: RepoProofMethodName;
+  /** The hash of the code that proved it. Null for `account`. */
+  readonly codeHash: string | null;
+  readonly provenAt: string;
+  readonly checkedAt: string;
+  readonly lostAt: string | null;
+  readonly lostReason: RepoProofLossName | null;
+}
+
 export interface AuthSessionRecord {
   subjectId: string;
   expiresAt: string;
@@ -2466,11 +2517,13 @@ export interface OpenproductRepository {
   /** Store the platform's verified link attestation (S4/S5). */
   setProfileLinkGrant(profileId: Uuid, grant: StoredLinkGrant): Promise<ProfileRecord | null>;
   /** The workspace narrowed to private (seam `workspace.visibility_narrowed`,
-   *  OX5c): every listing in the org loses its grant AND its public page in
-   *  one statement — a private workspace with a live listing is exactly the
-   *  drift the event exists to prevent. Returns the affected profile ids. */
+   *  OX5c): every LINKED listing in the org loses its grant AND its public
+   *  page in one statement — a private workspace with a live listing is
+   *  exactly the drift the event exists to prevent. A listing with no grant
+   *  is not the platform's to take down and is left alone. Returns the
+   *  affected profile ids. */
   revokeWorkspaceEligibility(orgId: Uuid): Promise<string[]>;
-  /** LX6 — every org with a listing that is public or holds a link grant: what the reconcile asks the platform about. */
+  /** LX6 — every org with a listing that holds a link grant: what the reconcile asks the platform about. */
   listListedOrgIds(): Promise<string[]>;
 
   // ---- synced from Orunbase (SC-4, seam S14) ----
@@ -2975,6 +3028,51 @@ export interface OpenproductRepository {
   /** AC1 — drop unconsumed tokens past their window. An abandoned sign-up
    *  leaves a hashed password nobody is coming back for. */
   expireCredentialTokens(before: string): Promise<number>;
+
+  // ─── accounts and the ways into them (openproduct on its own, step 3) ────
+
+  /** The recorded account, or null. Null is an account the platform made that
+   *  nobody has added a way to: never read it as "no such person". */
+  getAccount(subjectId: string): Promise<AccountRecord | null>;
+  /** Whose account this provider's id leads to. */
+  findAccountByProvider(provider: SignInProviderName, providerId: string): Promise<string | null>;
+  /** Make an account here, with the way in that made it. False when that way
+   *  already leads somewhere (two tabs, a double press): read it, make nothing. */
+  createAccount(input: { subjectId: string; provider: SignInProviderName; providerId: string; at: string }): Promise<boolean>;
+  /** Add a way into an account that exists. */
+  addSignInWay(input: { subjectId: string; provider: SignInProviderName; providerId: string; at: string }): Promise<AddSignInWayOutcome>;
+  /** Hold a proven provider id while the person says which account it is for.
+   *  Clears the ones nobody answered for in time. */
+  holdPendingWay(input: { tokenHash: string; provider: SignInProviderName; providerId: string; at: string; expiresAt: string }): Promise<void>;
+  /** Take it, EXACTLY ONCE: the row is deleted by the statement that reads it.
+   *  Null means spent, expired or never held. */
+  takePendingWay(tokenHash: string, at: string): Promise<{ provider: SignInProviderName; providerId: string } | null>;
+  /** Take a way out. False when it was not there, or when it is the last way
+   *  in: one statement on one row, so two removals cannot take both. */
+  removeSignInWay(subjectId: string, provider: SignInProviderName): Promise<boolean>;
+
+  // ─── whose a GitHub repository is ────────────────────────────────────────
+
+  /** The GitHub account that leads here, or null. For comparing with a
+   *  repository's owner: never sent out. */
+  getAccountGithubId(subjectId: string): Promise<string | null>;
+  /** Keep the hash of a code just given out. A new one replaces the last for
+   *  the same person and repository. Clears the ones past their time. */
+  holdRepoProofCode(input: { subjectId: string; repoId: string; ownerId: string; codeHash: string; at: string; expiresAt: string }): Promise<void>;
+  /** Is a code still waiting, for this repository under this owner? */
+  hasRepoProofCode(input: { subjectId: string; repoId: string; ownerId: string; at: string }): Promise<boolean>;
+  /** Spend the waiting code if it is among these, and record the proof, in
+   *  ONE statement. Null when it is not, is too old, or the owner changed. */
+  proveRepoByCode(input: { subjectId: string; repo: ProvenRepoInput; codeHashes: readonly string[]; at: string }): Promise<RepoProofRecord | null>;
+  /** Record a proof by the person's own GitHub account. The caller compared the ids. */
+  proveRepoByAccount(input: { subjectId: string; repo: ProvenRepoInput; at: string }): Promise<RepoProofRecord>;
+  getRepoProof(subjectId: string, repoId: string): Promise<RepoProofRecord | null>;
+  /** Everything this person proved, lost ones included, newest first. */
+  listRepoProofs(subjectId: string): Promise<RepoProofRecord[]>;
+  /** Write down what a check of a proof found: `loss` null means it holds, and
+   *  `repo` is what GitHub says of it now. Null when the proof was replaced
+   *  since `proof` was read: what was found is about the old one. */
+  recordRepoProofCheck(input: { subjectId: string; proof: RepoProofRecord; at: string } & ({ loss: null; repo: ProvenRepoInput } | { loss: RepoProofLossName; repo: null })): Promise<RepoProofRecord | null>;
 
   // ─── AC2b — openproduct's own session ────────────────────────────────────
   //
