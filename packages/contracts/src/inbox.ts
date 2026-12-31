@@ -55,6 +55,12 @@ export const INBOX_KINDS = [
   "ask.reply",
   "ask.accepted",
   "ask.thanked",
+  // Joining a crew on openproduct itself: a Lead invited you; somebody asked
+  // for a seat (to the crew); the crew answered (to that person). NOBODY IS
+  // NAMED, and the last one does not say which answer it was.
+  "crew.invite",
+  "crew.request",
+  "crew.answer",
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
@@ -137,6 +143,12 @@ export function inboxSentence(item: Pick<InboxItem, "kind" | "actor" | "targetRe
       return `The crew of ${item.targetRef} accepted your help. Choose whether your name is shown.`;
     case "ask.thanked":
       return `The crew of ${item.targetRef} thanked you for your help.`;
+    case "crew.invite":
+      return `${item.targetRef} invited you to join its crew.`;
+    case "crew.request":
+      return `Somebody asked for a seat on ${item.targetRef}.`;
+    case "crew.answer":
+      return `The crew of ${item.targetRef} answered your request for a seat.`;
     case "rank.first":
       return item.figure === null
         ? `${item.targetRef} reached #1 on its launch day.`
@@ -173,6 +185,9 @@ export function inboxHref(item: Pick<InboxItem, "kind" | "targetKind" | "targetR
   if (item.kind === "ask.reply" || item.kind === "ask.accepted" || item.kind === "ask.thanked") {
     return `/${item.targetRef}/asks`;
   }
+  // An invite and an answer are the reader's own, so they go to the reader's
+  // seats and not to a product page that may still be a draft.
+  if (item.kind === "crew.invite" || item.kind === "crew.answer") return "/me?section=seats";
   // OPR-4 — a private thread's own address. The page there decides who may
   // read it; for anybody else it is the site's not-found.
   if (item.targetKind === "thread") {

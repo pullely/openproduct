@@ -9,12 +9,16 @@
 //
 //   a tool       the MCP tool that stands for it
 //   excluded     a reason from `AGENT_EXCLUSIONS` (design §5)
+//   behind       the switch that keeps the route off. An agent is not offered
+//                a tool that could only fail, so its tools are due in the
+//                change that turns the switch on
 //
 // `tests/core/src/agent-parity.test.ts` reads the router's source and fails
 // when a constant is missing here, when an entry names a tool the registry
 // does not have, or when an entry names a constant that no longer exists.
-// Until MC8 there was a third kind, "not yet", naming the milestone that
-// would bring a route's tool; MC7 emptied it and MC8 deleted it.
+// Until MC8 there was another kind, "not yet", naming the milestone that
+// would bring a route's tool; MC7 emptied it and MC8 deleted it. `behind` is
+// not that: it is allowed only while core reads the switch it names.
 
 export type RouteMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -34,12 +38,20 @@ export const AGENT_EXCLUSIONS = {
 } as const;
 export type AgentExclusion = keyof typeof AGENT_EXCLUSIONS;
 
-export type RouteUse = { readonly tool: string } | { readonly excluded: AgentExclusion };
+/** The switches of `core/src/env.ts` that a catalogued route may wait behind. */
+export const AGENT_ROUTE_SWITCHES = ["OPENPRODUCT_CREW_INVITES"] as const;
+export type AgentRouteSwitch = (typeof AGENT_ROUTE_SWITCHES)[number];
+
+export type RouteUse =
+  | { readonly tool: string }
+  | { readonly excluded: AgentExclusion }
+  | { readonly behind: AgentRouteSwitch };
 
 export type RouteEntry = Partial<Record<RouteMethod, RouteUse>>;
 
 const tool = (name: string): RouteUse => ({ tool: name });
 const excluded = (reason: AgentExclusion): RouteUse => ({ excluded: reason });
+const behind = (name: AgentRouteSwitch): RouteUse => ({ behind: name });
 
 /** Keyed by the route's constant in `core/src/router.ts`. */
 export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
@@ -86,6 +98,15 @@ export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
   THREAD_MANAGE_RE: { POST: tool("moderate_thread") },
   ORG_ROSTER_RE: { POST: tool("name_on_roster") },
   ORG_ROSTER_SUBJECT_RE: { DELETE: tool("remove_from_roster") },
+  // ── joining a crew on openproduct itself: off for now ──
+  LISTING_CREW_INVITES_RE: { GET: behind("OPENPRODUCT_CREW_INVITES"), POST: behind("OPENPRODUCT_CREW_INVITES") },
+  LISTING_CREW_INVITE_RE: { DELETE: behind("OPENPRODUCT_CREW_INVITES") },
+  LISTING_CREW_PERSON_RE: { DELETE: behind("OPENPRODUCT_CREW_INVITES") },
+  LISTING_SEAT_REQUEST_RE: { PUT: behind("OPENPRODUCT_CREW_INVITES") },
+  ME_CREW_INVITES_PATH: { GET: behind("OPENPRODUCT_CREW_INVITES") },
+  ME_CREW_INVITE_ANSWER_RE: { POST: behind("OPENPRODUCT_CREW_INVITES") },
+  ME_SEAT_REQUEST_RE: { POST: behind("OPENPRODUCT_CREW_INVITES"), DELETE: behind("OPENPRODUCT_CREW_INVITES") },
+  ME_CREW_RE: { DELETE: behind("OPENPRODUCT_CREW_INVITES") },
   // ── the contributor's side ──
   THREADS_PATH: { POST: tool("create_thread") },
   THREAD_POSTS_RE: { POST: tool("reply") },
@@ -148,6 +169,17 @@ export const AGENT_ROUTE_CATALOGUE: Record<string, RouteEntry> = {
   AGENT_IDEMPOTENCY_STORE_PATH: { POST: excluded("agent_credentials") },
   AGENT_UPLOAD_TICKETS_PATH: { POST: excluded("agent_credentials") },
   AGENT_UPLOAD_TICKET_CONSUME_PATH: { POST: excluded("agent_credentials") },
+  ME_SIGN_IN_PATH: { GET: excluded("credentials"), POST: excluded("credentials") },
+  ME_SIGN_IN_WAY_RE: { DELETE: excluded("credentials") },
+  AUTH_PROVIDER_IDENTIFY_PATH: { POST: excluded("credentials") },
+  AUTH_PROVIDER_CREATE_PATH: { POST: excluded("credentials") },
+  // Proving a repository: what the gateway read on GitHub, written down by it.
+  REPO_PROOFS_INTERNAL_PATH: { GET: excluded("observation") },
+  REPO_PROOF_CODE_PATH: { POST: excluded("observation") },
+  REPO_PROOF_ACCOUNT_PATH: { POST: excluded("observation") },
+  REPO_PROOF_FILE_PATH: { POST: excluded("observation") },
+  REPO_PROOF_RE: { GET: excluded("observation") },
+  REPO_PROOF_CHECK_RE: { POST: excluded("observation") },
   ME_OAUTH_GRANTS_PATH: { POST: excluded("agent_credentials") },
   ME_AGENT_CREDENTIALS_PATH: { GET: excluded("agent_credentials"), POST: excluded("agent_credentials") },
   ME_AGENT_CREDENTIAL_RE: { DELETE: excluded("agent_credentials") },

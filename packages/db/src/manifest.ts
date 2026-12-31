@@ -674,5 +674,50 @@ export const manifest: MigrationManifest = {
       description:
         "openproduct: product_posts.image_ref, image_alt, image_width, image_height, one picture on a post with what it shows, all four or none (RD-4)",
     },
+    {
+      id: "2360_openproduct_orunbase_links",
+      context: "openproduct",
+      path: "2360_openproduct_orunbase_links/up.sql",
+      checksum:
+        "b6fc6ee7362dedb885693aca3f2f4eff714cb75eae9e78095dbba44facf93400",
+      description:
+        "openproduct: orunbase_links, one row per listing that follows an Orunbase project, filled from the grants stored on profiles today; the old columns stay and are still written",
+    },
+    {
+      id: "2365_openproduct_accounts",
+      context: "openproduct",
+      path: "2365_openproduct_accounts/up.sql",
+      checksum:
+        "a44876a82f2928163315e81aefa327f638539c60de19d10cc09e27da91db4c09",
+      description:
+        "openproduct: accounts, one row per recorded account with who made its id and the GitHub and Google ids that lead to it, filled from everybody known today; no address, and never without a way in",
+    },
+    {
+      id: "2370_openproduct_pending_ways",
+      context: "openproduct",
+      path: "2370_openproduct_pending_ways/up.sql",
+      checksum:
+        "fe6badda91d577c0d9bca7db5599795f4b51025541341eafd479be16eed25855",
+      description:
+        "openproduct: pending_ways, a GitHub or Google id somebody just proved, held for fifteen minutes while they say which account it is for",
+    },
+    {
+      id: "2380_openproduct_repo_proofs",
+      context: "openproduct",
+      path: "2380_openproduct_repo_proofs/up.sql",
+      checksum:
+        "67a9c6e0d5dfaf67569e8e1c8ca21e5fc4dbe16df81684ca88983b8f3c33d575",
+      description:
+        "openproduct: repo_proofs, one row per person and GitHub repository they proved is theirs, and repo_proof_codes, the codes given out for it and not yet found; keyed by GitHub's number, codes as hashes only",
+    },
+    {
+      id: "2390_openproduct_crew_invites",
+      context: "openproduct",
+      path: "2390_openproduct_crew_invites/up.sql",
+      checksum:
+        "6e7b0e231417185ff0f3a8edccfed5e6288ef090e436f462ce4a7983ff4c1b40",
+      description:
+        "openproduct: crew_invites, a Lead's open invite to one person, gone once it is answered or taken back; 'invite' as a way onto a crew; three inbox kinds about joining one",
+    },
   ],
 };

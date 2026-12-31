@@ -77,6 +77,10 @@ const SUBSET_OF: Record<InboxKind, "comments" | "launches"> = {
   "ask.reply": "comments",
   "ask.accepted": "comments",
   "ask.thanked": "comments",
+  // Joining a crew on openproduct itself: between the reader and a crew.
+  "crew.invite": "comments",
+  "crew.request": "comments",
+  "crew.answer": "comments",
 };
 
 const TABS = [
@@ -111,6 +115,9 @@ const TILE_OF: Record<InboxKind, { glyph: string; tile: string }> = {
   "ask.reply": { glyph: GLYPH_REPLY, tile: "bg-seat-soft text-seat-ink" },
   "ask.accepted": { glyph: GLYPH_REPLY, tile: "bg-seat-soft text-seat-ink" },
   "ask.thanked": { glyph: GLYPH_REPLY, tile: "bg-seat-soft text-seat-ink" },
+  "crew.invite": { glyph: GLYPH_REPLY, tile: "bg-seat-soft text-seat-ink" },
+  "crew.request": { glyph: GLYPH_REPLY, tile: "bg-seat-soft text-seat-ink" },
+  "crew.answer": { glyph: GLYPH_REPLY, tile: "bg-seat-soft text-seat-ink" },
 };
 
 /** A kind this build does not know — the service can learn one before the

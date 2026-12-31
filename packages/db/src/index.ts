@@ -28,6 +28,7 @@ export type {
   AgentIdempotencyRecord,
   AgentUploadTicket,
   ConsumedOAuthCode,
+  RepoProofRecord,
   CreateAgentCredentialInput,
   IssueOAuthCodeInput,
   OAuthClientRecord,
@@ -175,7 +176,14 @@ export type {
   // openproduct-stages-crew SC-3 — crew roles
   CrewPageRecord,
   CrewPersonRecord,
+  CrewInviteAnswer,
+  CrewInviteOutcome,
+  CrewListingRecord,
+  CrewRemoval,
   CrewRoleChange,
+  InviteToCrewInput,
+  SeatDecision,
+  SeatRequestOutcome,
   CrewSource,
   // openproduct-stages-crew SC-4 — synced from Orunbase
   CrewSyncChange,

@@ -1157,6 +1157,8 @@ export * from "./inbox.js";
  * module says what that buys and what it costs.
  */
 export * from "./credentials.js";
+export * from "./accounts.js";
+export * from "./repo-proof.js";
 export * from "./sessions.js";
 
 /**
@@ -1315,6 +1317,8 @@ export * from "./product-links.js";
 export * from "./tip-links.js";
 /** SC-3 (openproduct-stages-crew) — crew roles, and the crew's own list. */
 export * from "./crew-roles.js";
+/** Joining a crew on openproduct itself: invites and seat requests. */
+export * from "./crew-invites.js";
 export * from "./orunbase-sync.js";
 /** AK-1 (openproduct-asks) — one-off help: asks, replies, credit. */
 export * from "./asks.js";

@@ -243,7 +243,7 @@ describe("SC-3 — crew roles (2290)", () => {
     ]);
   });
 
-  it("the schema holds three roles, three sources, and a lock only on a Lead", async () => {
+  it("the schema holds three roles, four sources, and a lock only on a Lead", async () => {
     await seedDraft();
     const insert = (role: string, source: string, locked: boolean) =>
       sql.execute(

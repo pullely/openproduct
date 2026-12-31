@@ -1269,7 +1269,10 @@ export async function handleChangeStage(
  * GET …/needs-you — what waits on the crew, in one read: pending requests to
  * join, and the product's drafts.
  *
- * A REQUEST IS DECIDED ON ORUNBASE, NOT HERE. A request to join is a join
+ * A REQUEST WITH NO `requestRef` WAS MADE HERE, on a product with no Orunbase
+ * link, and this crew answers it (`crew-invites.ts`).
+ *
+ * ANY OTHER IS DECIDED ON ORUNBASE, NOT HERE. A request to join is a join
  * request of the workspace behind the listing; this estate holds a snapshot
  * of its status, written by the platform's seam events, and has no binding
  * through which to approve or deny one. Each row carries `requestRef`, the

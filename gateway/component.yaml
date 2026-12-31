@@ -54,6 +54,9 @@ spec:
   #   AWS. A rotation writes one fresh value to both workspaces, then
   #   redeploys this Worker and the platform's consumer.
   #   SCREENSHOT_CAPTURE_URL/TOKEN the capture service, set by the owner
+  #   GITHUB_/GOOGLE_SIGN_IN_CLIENT_ID/SECRET what each provider gives out when
+  #                                openproduct is registered with it; not stored
+  #                                means that way in answers 503
   # GITHUB_TOKEN (the repository reads, OX-D) is NOT listed yet, on purpose:
   # secrets-live reads each name from the job's environment, and CI's
   # `orun run` step exports the workflow's own short-lived GITHUB_TOKEN, so an
@@ -64,6 +67,10 @@ spec:
     OPENPRODUCT_AUTH_SEAM_SECRET: "secret://ws_VTNEQKAP/openproduct/{{ .environment }}/OPENPRODUCT_AUTH_SEAM_SECRET"
     SCREENSHOT_CAPTURE_URL: "secret://ws_VTNEQKAP/openproduct/{{ .environment }}/SCREENSHOT_CAPTURE_URL"
     SCREENSHOT_CAPTURE_TOKEN: "secret://ws_VTNEQKAP/openproduct/{{ .environment }}/SCREENSHOT_CAPTURE_TOKEN"
+    GITHUB_SIGN_IN_CLIENT_ID: "secret://ws_VTNEQKAP/openproduct/{{ .environment }}/GITHUB_SIGN_IN_CLIENT_ID"
+    GITHUB_SIGN_IN_CLIENT_SECRET: "secret://ws_VTNEQKAP/openproduct/{{ .environment }}/GITHUB_SIGN_IN_CLIENT_SECRET"
+    GOOGLE_SIGN_IN_CLIENT_ID: "secret://ws_VTNEQKAP/openproduct/{{ .environment }}/GOOGLE_SIGN_IN_CLIENT_ID"
+    GOOGLE_SIGN_IN_CLIENT_SECRET: "secret://ws_VTNEQKAP/openproduct/{{ .environment }}/GOOGLE_SIGN_IN_CLIENT_SECRET"
   # DEPLOYS ON (OPN2). Pull requests verify stage and prod; the merge to main,
   # and a dispatch from Orunbase, deploys them. stack-tectonic defines no
   # `skip` profile (IMPLEMENTATION-STATUS, departure 2).
@@ -107,7 +114,7 @@ spec:
 
     # The runtime keys, pushed after deploy from optionalSecretEnv (above).
     # A verify lane never pushes one.
-    runtimeSecrets: "LISTING_SEAM_SECRET,OPENPRODUCT_AUTH_SEAM_SECRET,SCREENSHOT_CAPTURE_URL,SCREENSHOT_CAPTURE_TOKEN"
+    runtimeSecrets: "LISTING_SEAM_SECRET,OPENPRODUCT_AUTH_SEAM_SECRET,SCREENSHOT_CAPTURE_URL,SCREENSHOT_CAPTURE_TOKEN,GITHUB_SIGN_IN_CLIENT_ID,GITHUB_SIGN_IN_CLIENT_SECRET,GOOGLE_SIGN_IN_CLIENT_ID,GOOGLE_SIGN_IN_CLIENT_SECRET"
     # infra/media owns the R2 buckets, and the brokered workers-deploy token
     # has no R2 permission, so wrangler must not read the MEDIA binding's
     # bucket over the API before the upload (--x-provision=false).
