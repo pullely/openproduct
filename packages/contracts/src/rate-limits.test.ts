@@ -27,9 +27,11 @@ describe("the published buckets", () => {
     expect(RATE_LIMIT_SENTENCE).toContain("429 with a Retry-After header");
   });
 
-  it("keeps the auth plane's seven beside them, per hour, and off the sentence", () => {
+  it("keeps the auth plane's eight beside them, per hour, and off the sentence", () => {
     // MC1 added the OAuth door's two: registration and the token endpoint.
+    // Continue with GitHub and Google has one of its own.
     expect(Object.keys(AUTH_RATE_LIMITS).sort()).toEqual([
+      "authProvider",
       "authSignIn",
       "authSignInSubject",
       "authSignUp",
